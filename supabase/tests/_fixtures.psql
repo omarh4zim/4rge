@@ -1,0 +1,83 @@
+-- Shared helpers + fixtures for the pgTAP suite. Included by every
+-- *.test.sql with `\ir _fixtures.psql` right after `begin;`, so everything
+-- here is rolled back with the test. Not itself a test file (no .sql suffix).
+
+create extension if not exists pgtap with schema extensions;
+
+create schema tests;
+grant usage on schema tests to anon, authenticated, service_role;
+
+-- Impersonation. Switch back to postgres with a top-level `reset role;`.
+create function tests.as_user(p_uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+create function tests.as_anon() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+  perform set_config('role', 'anon', true);
+end $$;
+create function tests.as_service() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+  perform set_config('role', 'service_role', true);
+end $$;
+grant execute on all functions in schema tests to anon, authenticated, service_role;
+
+-- Users (profiles come from the on_auth_user_created trigger).
+insert into auth.users (id, email, aud, role, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000ad', 'admin@test.local',    'authenticated', 'authenticated', '{"full_name":"Admin"}'),
+  ('00000000-0000-0000-0000-00000000000a', 'teacher.a@test.local','authenticated', 'authenticated', '{"full_name":"Teacher A"}'),
+  ('00000000-0000-0000-0000-00000000000b', 'teacher.b@test.local','authenticated', 'authenticated', '{"full_name":"Teacher B"}'),
+  ('00000000-0000-0000-0000-000000000051', 'student@test.local',  'authenticated', 'authenticated', '{"full_name":"Student"}'),
+  ('00000000-0000-0000-0000-000000000057', 'stranger@test.local', 'authenticated', 'authenticated', '{"full_name":"Stranger"}');
+
+update public.profiles set is_admin = true, account_type = 'teacher', username = 'admin'
+  where id = '00000000-0000-0000-0000-0000000000ad';
+update public.profiles set account_type = 'teacher', username = 'teacher_a'
+  where id = '00000000-0000-0000-0000-00000000000a';
+update public.profiles set account_type = 'teacher', username = 'teacher_b'
+  where id = '00000000-0000-0000-0000-00000000000b';
+update public.profiles set account_type = 'student', username = 'student_one'
+  where id = '00000000-0000-0000-0000-000000000051';
+update public.profiles set account_type = 'student', username = 'stranger'
+  where id = '00000000-0000-0000-0000-000000000057';
+
+-- Courses
+--   c1 public published (admin)   c2 public draft (admin)
+--   c3 A private published, code ABCD2345, student enrolled
+--   c4 A private draft, code DRAFT234   c5 B private published, code BBBB2345
+--   c6 A private published, code disabled (OFFF2345)
+insert into public.courses (id, owner_id, slug, title, visibility, status, join_code, join_code_enabled) values
+  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000ad', 'pub-live',  'Public live',  'public',  'published', null, true),
+  ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000ad', 'pub-draft', 'Public draft', 'public',  'draft',     null, true),
+  ('00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-00000000000a', 'a-live',    'A live',       'private', 'published', 'ABCD2345', true),
+  ('00000000-0000-0000-0000-0000000000c4', '00000000-0000-0000-0000-00000000000a', 'a-draft',   'A draft',      'private', 'draft',     'DRAFT234', true),
+  ('00000000-0000-0000-0000-0000000000c5', '00000000-0000-0000-0000-00000000000b', 'b-live',    'B live',       'private', 'published', 'BBBB2345', true),
+  ('00000000-0000-0000-0000-0000000000c6', '00000000-0000-0000-0000-00000000000a', 'a-closed',  'A closed',     'private', 'published', 'OFFF2345', false);
+
+-- c3 modules: m1 released, m2 releases in the future
+insert into public.course_modules (id, course_id, title, position, release_at) values
+  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000c3', 'Week 1', 1, null),
+  ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000c3', 'Week 9', 2, now() + interval '30 days'),
+  ('00000000-0000-0000-0000-0000000000e5', '00000000-0000-0000-0000-0000000000c5', 'B week', 1, null);
+
+insert into public.quests (id, author_id, track, instructions_md, starter_code) values
+  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000a', 'dart', 'Sum evens', 'int f() => 0;');
+insert into public.quest_secrets (quest_id, solution_code, test_code) values
+  ('00000000-0000-0000-0000-0000000000f1', 'int f() => 42;', 'void main() {}');
+
+-- items: i1 published quest (m1), i2 unpublished (m1), i3 published but in unreleased m2, i5 in B's course
+insert into public.course_items (id, module_id, kind, title, position, published, quest_id) values
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e1', 'quest',  'Q1',        1, true,  '00000000-0000-0000-0000-0000000000f1'),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000e1', 'lesson', 'Hidden',    2, false, null),
+  ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000e2', 'lesson', 'Later',     1, true,  null),
+  ('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-0000000000e5', 'lesson', 'B lesson',  1, true,  null);
+insert into public.quiz_secrets (item_id, answers) values
+  ('00000000-0000-0000-0000-0000000000a2', '{"q1":"b"}');
+
+insert into public.enrollments (user_id, course_id) values
+  ('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-0000000000c3');
+insert into public.submissions (user_id, item_id, code, passed) values
+  ('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-0000000000a1', 'int f() => 42;', true);

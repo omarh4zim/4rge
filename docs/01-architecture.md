@@ -71,11 +71,11 @@ docs/                   specs, decisions (ADRs), verification reports
 
 ## Key risks
 
-| Risk                                            | Mitigation                                                                            |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Compile service cold starts during a lecture    | Min 1 warm instance; content-hash caching; measured in R0                             |
-| Version drift between compiler and frame assets | One pinned tag for both; upgrades are deliberate PRs (skill `code-runner-change`)     |
-| Untrusted code                                  | Run frame on separate origin; runner isolation + limits (07)                          |
-| Self-selected "Teacher" abused                  | All teacher powers are scoped to owned courses; public courses admin-only (00)        |
-| Email not delivered → no one can sign up        | Custom SMTP is part of R2, not launch polish                                          |
-| Agent claims "done" without proof               | `verify-phase` skill + independent `verifier` subagent + human stop after every phase |
+| Risk                                            | Mitigation                                                                                                              |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Compile service cold starts during a lecture    | Min 1 warm instance; content-hash caching; measured in R0                                                               |
+| Version drift between compiler and frame assets | One pin for both (dart-pad commit + Flutter version, ADR-003); upgrades are deliberate PRs (skill `code-runner-change`) |
+| Untrusted code                                  | Run frame on separate origin; runner isolation + limits (07)                                                            |
+| Self-selected "Teacher" abused                  | All teacher powers are scoped to owned courses; public courses admin-only (00)                                          |
+| Email not delivered → no one can sign up        | Custom SMTP is part of R2, not launch polish                                                                            |
+| Agent claims "done" without proof               | `verify-phase` skill + independent `verifier` subagent + human stop after every phase                                   |

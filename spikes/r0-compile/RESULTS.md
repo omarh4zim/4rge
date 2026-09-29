@@ -26,7 +26,7 @@ Throwaway harness. Proves the design in `docs/13-sandbox-and-compile.md` §1–2
 | 5   | `05-syntax-error.png`                 | Missing `;`: HTTP 400 from the reload endpoint, readable message `main.dart:26:26: Error: Expected ';' after this.`, phone keeps the last good app (no white screen) |
 | 6   | `06-spike-375px.png`                  | Same page at 375 px                                                                                                                                                  |
 
-Driver output (`node spikes/r0-compile/run-spike.mjs`):
+Driver output (`node spikes/r0-compile/run-spike.mjs`, first run). The committed screenshots come from a **second run** on the committed, Prettier-formatted files (commit `b18641d`). That run gave the same results (`count=1..4`, same compile error, no JS errors), with app start 20.6 s and hot reload 0.9 s. The per-request times in the screenshots' console (e.g. 1201 / 799 ms) are from that run.
 
 ```
 browser: 154.0.8037.58

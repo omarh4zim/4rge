@@ -41,7 +41,7 @@ Industry-standard, three screens, progress bar across all of them.
 
 - 6-digit code input (auto-advance, paste-friendly), "Resend code" with 60s cool-down.
 - Use Supabase's email OTP: the confirmation email template shows `{{ .Token }}`; the page calls `verifyOtp`. The user never leaves the tab.
-- **Blocker:** Supabase's built-in email only delivers to your project team and about 2 emails/hour. Real students will never receive the code until **custom SMTP** (Resend, Postmark, or similar) is configured. This is phase R1 work, not launch polish.
+- **Blocker:** Supabase's built-in email only delivers to your project team and about 2 emails/hour. Real students will never receive the code until **custom SMTP** (Resend, Postmark, or similar) is configured. This is phase R2 work, not launch polish (see `docs/decisions/ADR-004-auth-email.md`).
 
 **3. Onboarding (`/onboarding`)** — also where OAuth users land first
 

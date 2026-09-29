@@ -881,14 +881,7 @@ export type Database = {
         };
         Returns: boolean;
       };
-      can_view_course: { Args: { p_course_id: string }; Returns: boolean };
-      can_view_item: { Args: { p_item_id: string }; Returns: boolean };
       enroll_public: { Args: { p_course_id: string }; Returns: undefined };
-      generate_join_code: { Args: Record<PropertyKey, never>; Returns: string };
-      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
-      is_course_owner: { Args: { p_course_id: string }; Returns: boolean };
-      is_enrolled: { Args: { p_course_id: string }; Returns: boolean };
-      item_course_id: { Args: { p_item_id: string }; Returns: string };
       join_course_by_code: {
         Args: { p_code: string };
         Returns: {
@@ -897,8 +890,6 @@ export type Database = {
           title: string;
         }[];
       };
-      material_course_id: { Args: { p_name: string }; Returns: string };
-      module_course_id: { Args: { p_module_id: string }; Returns: string };
       preview_course_by_code: {
         Args: { p_code: string };
         Returns: {
@@ -909,7 +900,6 @@ export type Database = {
       };
       resolve_username_email: { Args: { p_username: string }; Returns: string };
       rotate_join_code: { Args: { p_course_id: string }; Returns: string };
-      session_course_id: { Args: { p_session_id: string }; Returns: string };
     };
     Enums: {
       account_type: 'student' | 'teacher' | 'self_learner';

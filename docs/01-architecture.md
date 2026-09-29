@@ -10,7 +10,7 @@
 | Animation                    | Motion (framer-motion), `canvas-confetti`                                             |
 | DB / Auth / Files / Realtime | Supabase                                                                              |
 | Web hosting                  | Vercel                                                                                |
-| Compile Service              | Self-hosted DartPad `dart_services` (container on Cloud Run or Fly) — see 13          |
+| Compile Service              | Self-hosted DartPad `dart_services` (container; host decided at R4, ADR-003) — see 13 |
 | Grading Runner               | Container with Dart + Flutter SDK running `dart test` / `flutter test` — see 13       |
 | Run frame                    | Static page on a separate origin that runs compiled apps — see 13                     |
 | Email                        | Custom SMTP (Resend/Postmark) wired into Supabase Auth                                |
@@ -61,7 +61,7 @@ lib/supabase            clients, types, middleware helpers
 lib/code                compile/runner clients, error-translation table
 lib/auth                identifier resolution, rate limits
 content/                public "Dart & Flutter Foundations" source (synced by admin script)
-services/compile        Dockerfile + config for the pinned dart_services
+services/compile        Dockerfile + config for the pinned dart_services (dart-pad commit 8f0ff6e + Flutter 3.47.5)
 services/runner         grading runner (Dockerfile + small HTTP server)
 run-frame/              static run frame (deployed to its own origin)
 supabase/               migrations, seed, tests (pgTAP)

@@ -17,8 +17,8 @@ This plan reshapes the existing app into the product in `00-vision.md`: public 4
 **Goal:** know exactly what exists, and prove the two riskiest parts (real Flutter compile with hot reload, email delivery) before building on them.
 
 - R0.1 Create branch `rebuild`. Write `docs/verification/R0/current-state.md`: every route, every table + RLS policy, where preview/compile/grading actually run today (file + function, stated plainly), and every occurrence of: `FlutterLite`, regex/AST validation, hardcoded `CSC311`/`CSC 311`, `classes`, the one-enrollment UNIQUE constraint, the missing-username banner, the demo bypass.
-- R0.2 **Compile spike**: clone `dart-lang/dart-pad` at a pinned commit + exact Flutter version (dart-pad has no release tags), run `pkgs/dart_services` locally (Docker), compile the Counter template via the full-compile endpoint and a text change via the hot-reload endpoint. Port DartPad's frame bootstrap into a throwaway page and prove: app renders, hot reload keeps the counter value, console output arrives via `postMessage`. Record cold/warm latency, container memory, image size.
-- R0.3 Write `docs/decisions/ADR-003-compile-service.md` (pinned commit + Flutter version, endpoints used, hosting choice Cloud Run vs Fly, memory, cost estimate) and `ADR-004-auth-email.md` (email OTP via custom SMTP provider).
+- R0.2 **Compile spike**: clone `dart-lang/dart-pad` at a pinned commit + Flutter version (dart-pad has no release tags; pinned to commit `8f0ff6e`, Flutter 3.47.5), run `pkgs/dart_services` locally (Docker), compile the Counter template via the full-compile endpoint and a text change via the hot-reload endpoint. Port DartPad's frame bootstrap into a throwaway page and prove: app renders, hot reload keeps the counter value, console output arrives via `postMessage`. Record cold/warm latency, container memory, image size.
+- R0.3 Write `docs/decisions/ADR-003-compile-service.md` (pinned commit + Flutter version, endpoints used, hosting options Cloud Run vs Fly, memory, cost estimate) and `ADR-004-auth-email.md` (email OTP via custom SMTP provider).
 - **DoD:** current-state doc complete; spike screenshots before/after hot reload with the counter value preserved; both ADRs written.
 - 👤 **You do:** nothing yet; review the audit.
 
@@ -64,13 +64,14 @@ This plan reshapes the existing app into the product in `00-vision.md`: public 4
 
 **Goal:** `13-sandbox-and-compile.md` §1–3, deployed, not just local.
 
-- R4.1 Compile service container (pinned commit + Flutter version from ADR-003) deployed to staging; `/api/code/*` proxy routes with auth, rate limits, size caps, and content-hash caching.
+- R4.1 Compile service container (pinned commit + Flutter version from ADR-003: dart-pad commit `8f0ff6e`, Flutter 3.47.5) deployed to staging; `/api/code/*` proxy routes with auth, rate limits, size caps, and content-hash caching.
 - R4.2 Run frame on a separate origin, ported from DartPad's frame bootstrap, with origin-checked messages.
 - R4.3 Shared `<CodeRunner>` component: Monaco (analyze squiggles, completion, hover, format) + phone frame + console, Run / hot reload on save / Restart, Dart-only console mode.
 - R4.4 `/sandbox` with templates, snippets (save, list, fork), share `/s/[slug]` (click-to-run for others' code), local draft recovery.
 - R4.5 Wire `<CodeRunner>` into Flutter quest previews, practice items, and lesson Run buttons. Delete the per-run `flutter build web` preview path.
 - **DoD:** all acceptance checks in 13 §Acceptance, run against the deployed staging URL from a real phone as well as desktop.
-- 👤 **You do:** create the Cloud Run (or Fly) project with billing; add `COMPILE_SERVICE_URL` and the run-frame origin to Vercel env.
+- **Hosting is deferred:** the container host (Fly.io vs Cloud Run, or another free / on-demand container host) is still open in ADR-003. Decide at R4, budget-constrained.
+- 👤 **You do:** pick the container host (free or on-demand preferred) and create the project/account; add `COMPILE_SERVICE_URL` and the run-frame origin to Vercel env.
 
 ## R5 — Grading runner + submissions
 

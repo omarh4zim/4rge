@@ -2,7 +2,7 @@
 -- are unreadable by clients; teachers see only their own courses' data.
 begin;
 \ir _fixtures.psql
-select plan(21);
+select plan(28);
 
 -- Stranger (signed in, not enrolled anywhere)
 select tests.as_user('00000000-0000-0000-0000-000000000057');
@@ -50,7 +50,29 @@ select is((select count(*) from public.submissions)::int, 0, 'teacher B cannot r
 select results_eq($$select slug from public.courses order by slug$$, $$values ('b-live'), ('pub-live')$$,
   'teacher B lists only own + public courses');
 
+select throws_ok(
+  $$insert into public.course_items (module_id, kind, title, position, quest_id) values ('00000000-0000-0000-0000-0000000000e5', 'quest', 'Borrowed', 2, '00000000-0000-0000-0000-0000000000f1')$$,
+  '42501', null, 'teacher B cannot attach teacher A''s quest to their course');
+select throws_ok(
+  $$update public.course_items set quest_id = '00000000-0000-0000-0000-0000000000f1' where id = '00000000-0000-0000-0000-0000000000a5'$$,
+  '42501', null, 'teacher B cannot re-point an item at teacher A''s quest');
+select is((select count(*) from public.quests)::int, 0, 'teacher B still cannot read teacher A''s quest');
+
 reset role;
+select ok(
+  not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+              where n.nspname = 'public'
+                and p.proname in ('is_admin','is_course_owner','is_enrolled','can_view_course','module_course_id',
+                                  'item_course_id','can_view_item','session_course_id','material_course_id',
+                                  'generate_join_code','can_use_quest','is_teacher')),
+  'policy helpers are not in the API-exposed public schema');
+select ok(not has_schema_privilege('anon', 'private', 'usage'), 'anon cannot use the private helper schema');
+select ok(not has_function_privilege('anon', 'private.item_course_id(uuid)', 'execute'), 'anon cannot execute helpers');
+select ok(
+  not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+              where n.nspname = 'public' and p.prosecdef
+                and has_function_privilege('anon', p.oid, 'execute')),
+  'anon can execute no security-definer function in public');
 select ok(not has_schema_privilege('authenticated', 'legacy', 'usage')
           and not has_schema_privilege('anon', 'legacy', 'usage'),
   'legacy schema is closed to anon and authenticated');

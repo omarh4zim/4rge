@@ -2,7 +2,7 @@
 -- enroll_public create enrollments.
 begin;
 \ir _fixtures.psql
-select plan(19);
+select plan(21);
 
 select tests.as_user('00000000-0000-0000-0000-000000000057');
 select throws_ok(
@@ -24,9 +24,11 @@ select is((select count(*) from public.enrollments where user_id = '00000000-000
 select lives_ok(
   $$update public.enrollments set status = 'left' where user_id = '00000000-0000-0000-0000-000000000057' and course_id = '00000000-0000-0000-0000-0000000000c3'$$,
   'student can leave');
-select throws_ok(
-  $$update public.enrollments set status = 'active' where user_id = '00000000-0000-0000-0000-000000000057' and course_id = '00000000-0000-0000-0000-0000000000c3'$$,
-  '42501', null, 'student cannot re-activate by update');
+do $$ begin  -- denied either by 0 rows (USING) or by 42501 (WITH CHECK); both leave the row as is
+  update public.enrollments set status = 'active' where user_id = '00000000-0000-0000-0000-000000000057' and course_id = '00000000-0000-0000-0000-0000000000c3';
+exception when insufficient_privilege then null; end $$;
+select is((select status from public.enrollments where user_id = '00000000-0000-0000-0000-000000000057' and course_id = '00000000-0000-0000-0000-0000000000c3'),
+  'left', 'student cannot re-activate by update (row stays left)');
 select throws_ok(
   $$update public.enrollments set course_id = '00000000-0000-0000-0000-0000000000c5' where user_id = '00000000-0000-0000-0000-000000000057'$$,
   '42501', null, 'student cannot move an enrollment to another course');
@@ -48,6 +50,16 @@ reset role;
 select tests.as_user('00000000-0000-0000-0000-000000000051');
 select throws_ok($$select * from public.join_course_by_code('ABCD2345')$$, '42501', null,
   'a removed student cannot rejoin by code');
+do $$ begin
+  update public.enrollments set status = 'left'
+  where user_id = '00000000-0000-0000-0000-000000000051' and course_id = '00000000-0000-0000-0000-0000000000c3';
+exception when insufficient_privilege then null; end $$;
+select throws_ok($$select * from public.join_course_by_code('ABCD2345')$$, '42501', null,
+  'a removed student cannot launder removed → left → rejoin');
+reset role;
+select is((select status from public.enrollments
+           where user_id = '00000000-0000-0000-0000-000000000051' and course_id = '00000000-0000-0000-0000-0000000000c3'),
+  'removed', 'the removal sticks');
 
 reset role;
 select tests.as_user('00000000-0000-0000-0000-00000000000a');

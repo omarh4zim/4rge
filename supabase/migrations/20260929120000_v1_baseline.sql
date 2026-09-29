@@ -1,7 +1,8 @@
 -- v1 baseline: the dev project's real schema as of 2026-09-29, taken from a
 -- schema-only `pg_dump` (backup-pre-r1.sql). It replaces the hand-edited,
 -- non-applying v1 files now kept in supabase/migrations_v1_archive/.
--- Only session SETs, OWNER TO and publication-owner lines were removed.
+-- Only session SETs, OWNER TO and publication-owner lines were removed, and the
+-- auth.users signup trigger (outside the public dump) was added.
 -- On the dev project this version is recorded as applied (migration repair),
 -- never re-run. The next migrations move v1 into `legacy` and build v2.
 
@@ -309,6 +310,10 @@ ALTER TABLE ONLY "public"."xp_events"
     ADD CONSTRAINT "xp_events_user_id_quest_id_reason_key" UNIQUE ("user_id", "quest_id", "reason");
 
 CREATE OR REPLACE TRIGGER "on_xp_event_inserted" AFTER INSERT ON "public"."xp_events" FOR EACH ROW EXECUTE FUNCTION "public"."update_total_xp"();
+
+-- In dev this trigger lives in the auth schema, so the public-only dump missed it;
+-- copied from `supabase db dump --linked -s auth` (2026-09-29).
+CREATE OR REPLACE TRIGGER "on_auth_user_created" AFTER INSERT ON "auth"."users" FOR EACH ROW EXECUTE FUNCTION "public"."handle_new_user"();
 
 ALTER TABLE ONLY "public"."assignments"
     ADD CONSTRAINT "assignments_class_id_fkey" FOREIGN KEY ("class_id") REFERENCES "public"."classes"("id") ON DELETE CASCADE;

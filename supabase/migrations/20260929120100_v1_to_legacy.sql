@@ -13,6 +13,9 @@ create schema if not exists legacy;
 -- v1 triggers/functions that would keep acting on moved tables.
 drop trigger if exists on_xp_event_inserted on public.xp_events;
 drop function if exists public.update_total_xp();
+-- On dev the v1 signup trigger lives in the auth schema (not in the public-only
+-- baseline dump). The v2 schema migration recreates it with the v2 function.
+drop trigger if exists on_auth_user_created on auth.users;
 drop function if exists public.handle_new_user();
 
 -- v1 profile policies (public_profile flag exposed every column incl. email).

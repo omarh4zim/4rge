@@ -1,0 +1,47 @@
+# 09 — Deployment & Ops
+
+## Environments
+
+| Env     | Web            | DB                   | Compile Service                    | Grading Runner             | Run frame                           |
+| ------- | -------------- | -------------------- | ---------------------------------- | -------------------------- | ----------------------------------- |
+| local   | `pnpm dev`     | `supabase start`     | Docker (`services/compile`)        | Docker (`services/runner`) | local static server on another port |
+| staging | Vercel preview | Supabase dev project | Cloud Run/Fly staging              | Cloud Run/Fly staging      | separate Vercel project/subdomain   |
+| prod    | Vercel prod    | Supabase prod        | Cloud Run/Fly prod, min 1 instance | Cloud Run/Fly prod         | `run.<domain>`                      |
+
+## Env vars (never commit; `.env.example` lists them all)
+
+Web: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `COMPILE_SERVICE_URL`, `RUNNER_URL`, `RUNNER_SIGNING_SECRET`, `NEXT_PUBLIC_RUN_FRAME_ORIGIN`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`.
+Runner: `RUNNER_SIGNING_SECRET`. Compile service: optional `REDIS_URL`.
+Supabase Auth (dashboard, not env): Google + GitHub provider keys, redirect URLs for localhost/staging/prod, custom SMTP credentials, email templates.
+
+## 👤 One-time setup only a human can do
+
+1. Buy a domain (needed for sending email and for the run-frame subdomain).
+2. Email provider (Resend or Postmark): verify the domain (SPF/DKIM DNS records), create SMTP credentials, paste them into Supabase → Auth → SMTP.
+3. Google Cloud console: OAuth client (web), authorized redirect = Supabase callback URL. GitHub: OAuth app, same callback.
+4. Cloud Run (or Fly) account with billing, for the two containers.
+5. Vercel: project for the web app + one for the run frame; env vars per environment.
+6. Sentry + PostHog projects.
+
+## Pipeline
+
+Push/PR → CI (lint, typecheck, unit, pgTAP, Playwright smoke, malicious-sample suite, secret scan) → Vercel preview → review → merge to `main` → prod. DB migrations are applied by CI to prod after merge, never from an agent session. Container images built in CI, tagged with the git SHA; the web app pins the service versions it talks to.
+
+## Cost notes (verify at launch)
+
+Vercel and Supabase free/pro tiers cover a pilot. The main variable cost is the compile service kept warm (one small-to-medium instance with 2–4 GB RAM; size it from the R0 spike) plus the grading runner (scale to zero between submissions). Content-hash caching keeps a 60-student Live Class to roughly one compile per edit.
+
+## Observability
+
+Sentry on web + both services; PostHog funnels: signup → onboarding done → first course joined → first quest passed; teacher: course created → first student joined → first live session. Uptime checks on web, compile, runner. Alerts on error rate and p95 compile latency.
+
+## Launch checklist
+
+- [ ] Domain, HTTPS, email domain verified (SPF/DKIM), custom SMTP live, real-inbox signup test passed
+- [ ] OAuth redirect URLs set for prod
+- [ ] RLS pgTAP suite green on prod schema; service key and signing secret absent from client bundle
+- [ ] Compile service warm instance on; runner malicious-sample suite green against prod
+- [ ] Backups/PITR on; one restore rehearsed
+- [ ] Terms + Privacy published
+- [ ] Live Class tested with ≥20 concurrent viewers
+- [ ] Pilot class feedback triaged

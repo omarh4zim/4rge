@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { font-family: sans-serif; background: #f0f0f0; display: flex; justify-content: center; padding: 20px; }
+    .phone-frame { width: 375px; height: 667px; background: white; border-radius: 40px; border: 10px solid #333; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2); position: relative; }
+    .app-bar { background: #1976D2; color: white; padding: 16px; font-size: 20px; font-weight: 500; display: flex; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2); height: 56px; box-sizing: border-box; }
+    .scaffold { display: flex; flex-direction: column; height: 100%; }
+    .scaffold-body { flex: 1; padding: 16px; background: #FAFAFA; }
+    .elevated-button { background: #1976D2; color: white; border: none; padding: 10px 16px; border-radius: 4px; font-size: 14px; font-weight: 500; cursor: pointer; text-transform: uppercase; box-shadow: 0 2px 2px rgba(0,0,0,0.2); }
+    .center { display: flex; justify-content: center; align-items: center; height: 100%; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const dartCode = `
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      home: Scaffold(
+        appBar: AppBar(
+          title: const Text('Quest 3'),
+        ),
+        body: Center(
+          child: ElevatedButton(
+            onPressed: () {},
+            child: const Text('Click Me!'),
+          ),
+        ),
+      ),
+    );
+  }
+}
+    `;
+
+    // Spike: Extremely naive string parser for feasibility demonstration
+    function parseDartWidgetTree(code) {
+      const hasMaterialApp = code.includes('MaterialApp(');
+      const hasScaffold = code.includes('Scaffold(');
+      const appBarMatch = code.match(/AppBar\(\s*title:\s*const Text\('([^']+)'\)/);
+      const buttonMatch = code.match(/ElevatedButton\(\s*onPressed:.*?child:\s*const Text\('([^']+)'\)/s);
+      
+      if (hasMaterialApp && hasScaffold) {
+        return {
+          type: 'MaterialApp',
+          home: {
+            type: 'Scaffold',
+            appBar: appBarMatch ? { type: 'AppBar', title: appBarMatch[1] } : null,
+            body: buttonMatch ? {
+              type: 'Center',
+              child: { type: 'ElevatedButton', child: { type: 'Text', text: buttonMatch[1] } }
+            } : null
+          }
+        };
+      }
+      return null;
+    }
+
+    const FlutterWidget = ({ node }) => {
+      if (!node) return null;
+      switch (node.type) {
+        case 'MaterialApp':
+          return <div className="phone-frame"><FlutterWidget node={node.home} /></div>;
+        case 'Scaffold':
+          return (
+            <div className="scaffold">
+              {node.appBar && <FlutterWidget node={node.appBar} />}
+              <div className="scaffold-body">
+                {node.body && <FlutterWidget node={node.body} />}
+              </div>
+            </div>
+          );
+        case 'AppBar':
+          return <div className="app-bar">{node.title}</div>;
+        case 'Center':
+          return <div className="center"><FlutterWidget node={node.child} /></div>;
+        case 'ElevatedButton':
+          return <button className="elevated-button" onClick={() => alert('Clicked!')}><FlutterWidget node={node.child} /></button>;
+        case 'Text':
+          return <span>{node.text}</span>;
+        default:
+          return null;
+      }
+    };
+
+    const App = () => {
+      const ast = parseDartWidgetTree(dartCode);
+      return (
+        <div>
+          <h2>FlutterLite Spike (Task S1)</h2>
+          <div style={{display: 'flex', gap: '40px'}}>
+             <pre style={{background: '#222', color: '#fff', padding: '20px', borderRadius: '8px', maxWidth: '400px', overflowX: 'auto'}}>
+               {dartCode}
+             </pre>
+             <div>
+                {ast ? <FlutterWidget node={ast} /> : <p>Failed to parse</p>}
+             </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

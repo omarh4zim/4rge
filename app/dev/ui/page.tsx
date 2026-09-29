@@ -1,0 +1,48 @@
+import { Navbar } from "@/components/layout/Navbar";
+import { WorkspaceLayout } from "@/components/layout/WorkspaceLayout";
+import { AuthCard } from "@/components/auth/AuthCard";
+
+export default function DevUIPage() {
+  return (
+    <div className="min-h-screen bg-background text-foreground pb-20">
+      <div className="border-b border-border bg-surface px-8 py-4">
+        <h1 className="text-2xl font-bold">Design System & UI Components Sandbox</h1>
+        <p className="text-sm text-muted">A dedicated route for visually testing components in isolation.</p>
+      </div>
+
+      <div className="space-y-16 p-8">
+        
+        {/* Navbar */}
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold border-b border-border pb-2">1. Main App Navbar</h2>
+          <div className="rounded-xl overflow-hidden border border-border shadow-md">
+            <Navbar />
+          </div>
+        </section>
+
+        {/* Auth Cards */}
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold border-b border-border pb-2">2. Authentication Modal / Card</h2>
+          <div className="flex items-center justify-center p-10 rounded-xl border border-border bg-surface/50">
+            <AuthCard />
+          </div>
+        </section>
+
+        {/* Workspace Layout */}
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold border-b border-border pb-2">3. 3-Pane Workspace Layout</h2>
+          <div className="rounded-xl overflow-hidden border border-border h-[800px] bg-background">
+            <Navbar />
+            <WorkspaceLayout>
+              {`// Code Editor Placeholder
+void main() {
+  runApp(MyApp());
+}`}
+            </WorkspaceLayout>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  );
+}

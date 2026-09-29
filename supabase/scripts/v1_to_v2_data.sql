@@ -1,80 +1,72 @@
 -- v1 → v2 data migration (docs/06-database.md §Migration from v1, R1.3).
 --
--- Run with psql as postgres, after the v2 migrations are applied:
---   psql "<db-url>" -v admin_id=<profile uuid> -f supabase/scripts/v1_to_v2_data.sql            # dry run (rolls back)
---   psql "<db-url>" -v admin_id=<profile uuid> -v commit=1 -f supabase/scripts/v1_to_v2_data.sql # commits
+-- Plain SQL, one DO block, so it runs the same through psql or the CLI.
+-- Two placeholders are filled in at run time (never commit a filled copy):
+--   __ADMIN_ID__  profile uuid that owns the public course (is_admin set by hand)
+--   __COMMIT__    false = dry run, true = write
 --
--- One transaction. Prints row counts before/after and the courses it creates.
+--   sed -e 's/__ADMIN_ID__/<uuid>/' -e 's/__COMMIT__/false/' supabase/scripts/v1_to_v2_data.sql > /tmp/run.sql
+--   supabase db query --linked -f /tmp/run.sql     # or --local, or psql -f
+--
+-- Dry run: the block finishes by raising an error whose message is the JSON
+-- report. The error rolls back everything the block did, whatever the client
+-- or connection does, so a dry run can never write.
+-- Commit: the block writes and raises the report as a NOTICE; read counts back after with a query.
 -- Refuses to run twice (the public course slug must not exist yet).
--- Reads only `legacy.*` and `public.profiles`; never deletes v1 data.
+-- Reads `legacy.*` and `public.profiles`; never deletes v1 data.
 --
 -- Mapping:
---   public course "Dart & Flutter Foundations" (owner = admin_id), modules = legacy.quests.module
+--   public course "Dart & Flutter Foundations" (owner = admin), modules = legacy.quests.module
 --   CSC 311 (private, join code CSC311) with its own modules/items pointing at the same quests;
---     owner = the v1 CSC311 class's teacher, else admin_id (interim demo teacher)
---   other v1 classes → private draft courses owned by their teacher (else admin_id)
+--     owner = the v1 CSC311 class's teacher, else admin (interim demo teacher)
+--   other v1 classes → private draft courses owned by their teacher (else admin)
 --   legacy.quests → quests (A→dart, B→flutter), test_code → quest_secrets (solution_code null)
 --   role → account_type (teacher/admin → teacher, else student); onboarded_at if username
 --   progress/submissions/xp → items of the course the user was in (v1 class → its course, else public)
 --   total_xp and streaks are left exactly as they are.
 
-\set ON_ERROR_STOP on
-\if :{?admin_id}
-\else
-  \echo 'usage: psql <db> -v admin_id=<uuid> [-v commit=1] -f supabase/scripts/v1_to_v2_data.sql'
-  \quit
-\endif
-\if :{?commit}
-\else
-  \set commit 0
-\endif
-
-begin;
-select set_config('v1v2.admin_id', :'admin_id', true);
-
-create temp table _report (tbl text primary key, before bigint, after bigint) on commit drop;
-create temp table _course_map (class_id uuid, course_id uuid) on commit drop;     -- v1 class → v2 course (null class = public)
-create temp table _item_map (course_id uuid, quest_id uuid, item_id uuid) on commit drop;
-create temp table _user_course (user_id uuid primary key, course_id uuid) on commit drop;
-
-create function pg_temp.count_rows(p_tbl text) returns bigint language plpgsql as $$
-declare n bigint;
-begin
-  execute format('select count(*) from %s', p_tbl) into n;
-  return n;
-end $$;
-
-insert into _report (tbl, before)
-select t, pg_temp.count_rows(t) from unnest(array[
-  'legacy.quests', 'legacy.classes', 'legacy.enrollments', 'legacy.class_members', 'legacy.quest_progress',
-  'legacy.submissions', 'legacy.xp_events', 'legacy.user_achievements', 'legacy.teacher_invites',
-  'public.profiles', 'public.courses', 'public.course_modules', 'public.course_items', 'public.quests',
-  'public.quest_secrets', 'public.enrollments', 'public.item_progress', 'public.submissions',
-  'public.xp_events', 'public.user_achievements'
-]) as t;
-
 do $$
 declare
-  v_admin uuid := current_setting('v1v2.admin_id')::uuid;
+  v_admin uuid := '__ADMIN_ID__';
+  v_commit boolean := __COMMIT__;
+  v_tables text[] := array[
+    'legacy.quests', 'legacy.classes', 'legacy.enrollments', 'legacy.class_members', 'legacy.quest_progress',
+    'legacy.submissions', 'legacy.xp_events', 'legacy.user_achievements', 'legacy.teacher_invites',
+    'public.profiles', 'public.courses', 'public.course_modules', 'public.course_items', 'public.quests',
+    'public.quest_secrets', 'public.enrollments', 'public.item_progress', 'public.submissions',
+    'public.xp_events', 'public.user_achievements'];
+  v_before jsonb := '{}';
+  v_after jsonb := '{}';
+  v_n bigint;
+  t text;
   v_public uuid;
   v_csc uuid;
   v_csc_class uuid;
   v_csc_owner uuid;
   v_bad_usernames int;
+  v_report jsonb;
   r record;
 begin
   if not exists (select 1 from public.profiles where id = v_admin) then
-    raise exception 'admin_id % has no profile', v_admin;
+    raise exception 'admin id % has no profile', v_admin;
   end if;
   if exists (select 1 from public.courses where slug = 'dart-flutter-foundations') then
     raise exception 'already migrated: course dart-flutter-foundations exists';
   end if;
 
+  foreach t in array v_tables loop
+    execute format('select count(*) from %s', t) into v_n;
+    v_before := v_before || jsonb_build_object(t, v_n);
+  end loop;
+
+  create temp table _course_map (class_id uuid, course_id uuid);  -- v1 class → v2 course (null class = public)
+  create temp table _item_map (course_id uuid, quest_id uuid, item_id uuid);
+  create temp table _user_course (user_id uuid primary key, course_id uuid);
+
   -- PROFILES ---------------------------------------------------------------
   update public.profiles set username = null
   where username is not null and username::text !~ '^[a-z][a-z0-9_]{2,19}$';
   get diagnostics v_bad_usernames = row_count;
-  raise notice 'profiles: % username(s) did not match the v2 rule and were cleared (user re-picks at onboarding)', v_bad_usernames;
   alter table public.profiles validate constraint profiles_username_check;
 
   update public.profiles set
@@ -84,12 +76,11 @@ begin
   where account_type is null;
 
   -- QUESTS -----------------------------------------------------------------
-  insert into public.quests (id, author_id, track, instructions_md, starter_code, created_at)
+  insert into public.quests (id, author_id, track, instructions_md, starter_code)
   select q.id, v_admin,
          case q.track when 'B' then 'flutter' else 'dart' end,
          coalesce(q.instructions_md, q.description, q.title),
-         coalesce(q.starter_code, ''),
-         now()
+         coalesce(q.starter_code, '')
   from legacy.quests q;
 
   insert into public.quest_secrets (quest_id, solution_code, test_code)
@@ -203,29 +194,34 @@ begin
   from legacy.user_achievements a
   where exists (select 1 from public.profiles p where p.id = a.user_id)
   on conflict do nothing;
+
+  -- REPORT -----------------------------------------------------------------
+  foreach t in array v_tables loop
+    execute format('select count(*) from %s', t) into v_n;
+    v_after := v_after || jsonb_build_object(t, v_n);
+  end loop;
+
+  v_report := jsonb_build_object(
+    'mode', case when v_commit then 'COMMIT' else 'DRY RUN (rolled back)' end,
+    'usernames_cleared', v_bad_usernames,
+    'counts', (select jsonb_object_agg(k, jsonb_build_object('before', v_before->k, 'after', v_after->k))
+               from unnest(v_tables) as k),
+    'courses', (select jsonb_agg(jsonb_build_object(
+                  'slug', c.slug, 'title', c.title, 'visibility', c.visibility, 'status', c.status,
+                  'join_code', c.join_code, 'owned_by_admin', c.owner_id = v_admin,
+                  'modules', (select count(*) from public.course_modules m where m.course_id = c.id),
+                  'items', (select count(*) from public.course_items i
+                              join public.course_modules m on m.id = i.module_id where m.course_id = c.id))
+                  order by c.slug)
+                from public.courses c),
+    'quests_without_tests', (select coalesce(jsonb_agg(q.slug order by q.slug), '[]')
+                             from legacy.quests q where q.test_code is null));
+
+  drop table _course_map, _item_map, _user_course;
+
+  if not v_commit then
+    -- Raising here undoes every write above. The message is the report.
+    raise exception 'V1V2_REPORT %', v_report::text;
+  end if;
+  raise notice 'V1V2_REPORT %', v_report::text;
 end $$;
-
-update _report set after = pg_temp.count_rows(tbl);
-
-\echo
-\echo '== Row counts (before → after) =='
-select tbl as "table", before, after, after - before as delta from _report order by tbl;
-
-\echo '== Courses created =='
-select c.slug, c.code_label, c.title, c.visibility, c.status, c.join_code,
-       (c.owner_id = current_setting('v1v2.admin_id')::uuid) as owned_by_admin_id,
-       (select count(*) from public.course_modules m where m.course_id = c.id) as modules,
-       (select count(*) from public.course_items i join public.course_modules m on m.id = i.module_id
-         where m.course_id = c.id) as items
-from public.courses c order by c.created_at, c.slug;
-
-\echo '== Quests without tests (quest_secrets not created; cannot be graded until R5 adds them) =='
-select q.slug, q.module from legacy.quests q where q.test_code is null order by q.slug;
-
-\if :commit
-  commit;
-  \echo 'COMMITTED'
-\else
-  rollback;
-  \echo 'DRY RUN: rolled back, nothing was written'
-\endif

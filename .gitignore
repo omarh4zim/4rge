@@ -43,3 +43,6 @@ next-env.d.ts
 # local scratch files and root-level screenshots (scratch files held a service key)
 scratch_*
 /*.png
+
+# database dumps (contain auth data: password hashes, sessions)
+backup-*.sql

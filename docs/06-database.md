@@ -6,6 +6,8 @@
 - RLS is enabled on **every** table, default deny. The service-role key is used only in server code.
 - Regenerate types after every migration: `supabase gen types typescript` → `lib/supabase/types.ts`.
 - `security definer` functions always `set search_path = ''`, check `auth.uid()` explicitly, and are the only way to do privileged writes (joining by code, awarding XP).
+- History starts at `20260929120000_v1_baseline.sql`, which is the dev project's real v1 schema (R1). The original v1 files didn't apply to a fresh DB and are kept in `supabase/migrations_v1_archive/` for reference only.
+- Two layers of access control: table/column **privileges** decide what `anon`/`authenticated` may touch at all, and RLS decides which rows. Nothing is granted by default. Each table's grants live next to its policies in `…_v2_rls.sql`.
 
 ## What changed from v1 (and why)
 
@@ -46,8 +48,10 @@ create table profiles (
   username_changed_at timestamptz,
   created_at timestamptz not null default now()
 );
--- Public, safe columns only (used by leaderboards, profiles, rosters):
-create view public_profiles with (security_invoker = true) as
+-- Public, safe columns only (used by leaderboards, profiles, rosters).
+-- NOT security_invoker: profiles RLS is own-row only, so an invoker view would show each user only themselves.
+-- The view is the one place other users' profiles are readable; granted to `authenticated` only.
+create view public_profiles with (security_barrier = true) as
   select id, username, display_name, avatar_url, total_xp, current_streak from profiles;
 
 -- QUESTS (graded) ----------------------------------------------------------
@@ -63,7 +67,7 @@ create table quests (
 );
 create table quest_secrets (                 -- NO client RLS policies at all
   quest_id uuid primary key references quests on delete cascade,
-  solution_code text not null,
+  solution_code text,                        -- null = no solution yet; the validation gate can't pass (migrated v1 quests)
   test_code text not null
 );
 
@@ -223,21 +227,21 @@ Indexes on every FK, plus `(user_id, created_at)` on submissions/xp_events, `(co
 
 Helper functions (security definer, stable): `is_course_owner(course_id)`, `is_enrolled(course_id)`, `can_view_course(course_id)` = public+published, or owner, or actively enrolled.
 
-| Table                         | Read                                                                                                             | Write                                                                                                                                 |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| profiles                      | own row (full)                                                                                                   | own row, but **not** `is_admin`, `total_xp`, streak columns (column grants / trigger guard)                                           |
-| public_profiles (view)        | any signed-in user                                                                                               | —                                                                                                                                     |
-| courses                       | `can_view_course(id)`. Private courses are **never** returned to non-members, so they can't be listed or guessed | owner; `visibility='public'` only if `is_admin`                                                                                       |
-| course_modules, course_items  | `can_view_course(course)` and (published, or owner) and (`release_at` passed, or owner)                          | course owner                                                                                                                          |
-| quests                        | via an item the user can view, or author                                                                         | author; `validated_at` only by the service role                                                                                       |
-| quest_secrets, quiz_secrets   | **nobody** (service role only)                                                                                   | service role only                                                                                                                     |
-| enrollments                   | own rows; course owner sees their course's rows                                                                  | only through RPCs `enroll_public(course_id)` and `join_course_by_code(code)`; user can set own row to `left`; owner can set `removed` |
-| item_progress                 | own; course owner for their items                                                                                | own `draft_code`/`hints_used`; status only through server RPC                                                                         |
-| submissions, xp_events        | own; course owner for their items                                                                                | service role only                                                                                                                     |
-| course_announcements          | enrolled + owner                                                                                                 | owner                                                                                                                                 |
-| live_sessions, live_snapshots | enrolled + owner                                                                                                 | host (owner)                                                                                                                          |
-| snippets                      | owner; anyone if `is_public`                                                                                     | owner                                                                                                                                 |
-| notifications                 | own                                                                                                              | service role (triggers); user marks read                                                                                              |
+| Table                         | Read                                                                                                             | Write                                                                                                                                                          |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| profiles                      | own row (full)                                                                                                   | own row, but **not** `is_admin`, `total_xp`, streak columns (column grants); a teacher can't change `account_type` while owning non-archived courses (trigger) |
+| public_profiles (view)        | any signed-in user                                                                                               | —                                                                                                                                                              |
+| courses                       | `can_view_course(id)`. Private courses are **never** returned to non-members, so they can't be listed or guessed | owner; `visibility='public'` only if `is_admin`                                                                                                                |
+| course_modules, course_items  | `can_view_course(course)` and (published, or owner) and (`release_at` passed, or owner)                          | course owner                                                                                                                                                   |
+| quests                        | via an item the user can view, or author                                                                         | author; `validated_at` only by the service role                                                                                                                |
+| quest_secrets, quiz_secrets   | **nobody** (service role only)                                                                                   | service role only                                                                                                                                              |
+| enrollments                   | own rows; course owner sees their course's rows                                                                  | only through RPCs `enroll_public(course_id)` and `join_course_by_code(code)`; user can set own row to `left`; owner can set `removed`                          |
+| item_progress                 | own; course owner for their items                                                                                | own `draft_code`/`hints_used`; status only through server RPC                                                                                                  |
+| submissions, xp_events        | own; course owner for their items                                                                                | service role only                                                                                                                                              |
+| course_announcements          | enrolled + owner                                                                                                 | owner                                                                                                                                                          |
+| live_sessions, live_snapshots | enrolled + owner                                                                                                 | host (owner)                                                                                                                                                   |
+| snippets                      | owner; anyone if `is_public`                                                                                     | owner                                                                                                                                                          |
+| notifications                 | own                                                                                                              | service role (triggers); user marks read                                                                                                                       |
 
 ### Storage
 
@@ -255,10 +259,12 @@ Helper functions (security definer, stable): `is_course_owner(course_id)`, `is_e
 
 ## Migration from v1 (one migration + one data script, run on a Supabase branch/dev first)
 
-1. Create v2 tables alongside v1.
+In R1 this became: `…_v1_baseline.sql` → `…_v1_to_legacy.sql` → the v2 migrations, plus `supabase/scripts/v1_to_v2_data.sql`. That script is dry-run by default and prints row counts. `supabase/scripts/v1_fixture_local.sql` rehearses it locally.
+
+1. Create v2 tables alongside v1. v1 reuses the names `courses`, `enrollments`, `quests`, `submissions`, `xp_events`, `user_achievements` and `progress_status`, so every v1 object except `profiles` moves to a `legacy` schema. That schema isn't exposed by the Data API and has every privilege revoked. `profiles` is altered in place: `email` is dropped, because it lives in `auth.users`.
 2. Public course: **"Dart & Flutter Foundations"**, owner = your admin profile, `visibility='public'`, `status='published'`. Move the existing default-track quests into it as modules/items.
 3. Private course: **CSC 311 · Mobile Application Programming**, owner = a teacher account (the real teacher's once they sign up; a demo teacher until then), keep the existing join code `CSC311` for continuity, then rotate to an 8-char code before real use.
-4. Copy v1 quest solutions/tests into `quest_secrets`; set `validated_at` only after the validation gate re-runs them.
+4. Copy v1 quest tests into `quest_secrets`. v1 has no solutions, so `solution_code` stays null until one is added. Set `validated_at` only after the validation gate re-runs them (R5.4).
 5. Map `quest_progress` → `item_progress` and v1 enrollments → v2 enrollments. XP totals are unchanged.
 6. Map `role='teacher'` → `account_type='teacher'`, everyone else → `student`; set `onboarded_at` for users who already have a username.
-7. Verify row counts before and after, then drop v1 tables in a **separate, later** migration once the app no longer references them.
+7. Verify row counts before and after, then drop the `legacy` schema and the leftover v1 profile columns (`role`, `goal`, `experience`, `streak_freezes`, `public_profile`, `level`, `streak_count`) in a **separate, later** migration once the app no longer references them.

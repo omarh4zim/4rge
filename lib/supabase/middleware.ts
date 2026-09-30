@@ -1,8 +1,13 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { decideGate, needsProfile, type GateProfile } from '@/lib/auth/gates';
 
+/**
+ * Refreshes the Supabase session cookie and applies the doc 11 gates. This
+ * is routing, not security: RLS and each route's own checks are the boundary.
+ */
 export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next();
+  let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -13,71 +18,46 @@ export async function updateSession(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
+          cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
-          supabaseResponse = NextResponse.next();
+          response = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
+            response.cookies.set(name, value, options)
           );
         },
       },
     }
   );
 
-  // refreshing the auth token
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // Protected app routes (sidebar-navigable)
-  const isAppRoute =
-    request.nextUrl.pathname.startsWith('/dashboard') ||
-    request.nextUrl.pathname.startsWith('/courses') ||
-    request.nextUrl.pathname.startsWith('/quest') ||
-    request.nextUrl.pathname.startsWith('/leaderboard') ||
-    request.nextUrl.pathname.startsWith('/profile') ||
-    request.nextUrl.pathname.startsWith('/sandbox') ||
-    request.nextUrl.pathname.startsWith('/faculty') ||
-    request.nextUrl.pathname.startsWith('/settings');
-
-  const isApiRoute =
-    request.nextUrl.pathname.startsWith('/api') ||
-    request.nextUrl.pathname.startsWith('/auth');
-
-  if (user && !isApiRoute) {
-    const { data: profile } = await supabase
+  const path = request.nextUrl.pathname;
+  let profile: GateProfile = null;
+  if (user && needsProfile(path)) {
+    const { data } = await supabase
       .from('profiles')
-      .select('username, role')
+      .select('onboarded_at, account_type, is_admin')
       .eq('id', user.id)
-      .single();
-
-    const isTeacher = profile?.role === 'teacher';
-
-    if (!isTeacher) {
-      // Student: Double-lock to block access to /faculty
-      if (request.nextUrl.pathname.startsWith('/faculty')) {
-        const url = request.nextUrl.clone();
-        url.pathname = '/dashboard';
-        const redirectResponse = NextResponse.redirect(url);
-        supabaseResponse.cookies
-          .getAll()
-          .forEach((c) => redirectResponse.cookies.set(c.name, c.value));
-        return redirectResponse;
-      }
-    }
+      .maybeSingle();
+    profile = data;
   }
 
-  if (isAppRoute && !user) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/login';
-    url.searchParams.set('next', request.nextUrl.pathname);
-    const redirectResponse = NextResponse.redirect(url);
-    supabaseResponse.cookies.getAll().forEach((cookie) => {
-      redirectResponse.cookies.set(cookie.name, cookie.value);
-    });
-    return redirectResponse;
-  }
+  const target = decideGate(
+    path,
+    {
+      signedIn: Boolean(user),
+      emailConfirmed: Boolean(user?.email_confirmed_at),
+      profile,
+    },
+    path + request.nextUrl.search
+  );
+  if (!target) return response;
 
-  return supabaseResponse;
+  const redirect = NextResponse.redirect(new URL(target, request.url));
+  // Keep any refreshed session cookies on the redirect.
+  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  return redirect;
 }

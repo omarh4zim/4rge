@@ -26,7 +26,7 @@ export function ResetForm({ initialEmail }: { initialEmail: string }) {
   const [confirmTouched, setConfirmTouched] = useState(false);
   const f = state.fieldErrors ?? {};
   const confirmError =
-    (confirmTouched && confirm !== password
+    (confirmTouched && confirm && confirm !== password
       ? "Passwords don't match."
       : null) ??
     f.confirm ??

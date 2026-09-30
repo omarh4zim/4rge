@@ -1,4 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
+import { ANON_KEY, SERVICE_ROLE_KEY, SUPABASE_URL } from './e2e/helpers/env';
+
+/**
+ * e2e always runs its own Next server on :3100 against the LOCAL Supabase
+ * stack (`supabase start`), never the dev project in .env.local.
+ * Run: `PW_CHANNEL=chrome pnpm exec playwright test` (stop `pnpm dev` first:
+ * Next allows one dev server per project directory).
+ */
+const PORT = 3100;
 
 export default defineConfig({
   testDir: './e2e',
@@ -6,9 +15,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: 'html',
+  reporter: process.env.CI ? 'html' : 'list',
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
   },
   projects: [
@@ -22,8 +31,14 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm run dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
+    command: `pnpm exec next dev --port ${PORT}`,
+    url: `http://localhost:${PORT}/login`,
+    reuseExistingServer: false,
+    timeout: 180_000,
+    env: {
+      NEXT_PUBLIC_SUPABASE_URL: SUPABASE_URL,
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY,
+      SUPABASE_SERVICE_ROLE_KEY: SERVICE_ROLE_KEY,
+    },
   },
 });

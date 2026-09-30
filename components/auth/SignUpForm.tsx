@@ -25,17 +25,21 @@ export function SignUpForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const touch = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }));
 
+  // Blur checks only fields the user typed in; empty ones are reported on
+  // submit, so an error can't shift the layout under the pointer.
   const local: Record<string, string | null> = {
     email:
-      touched.email && !EMAIL_RE.test(email.trim())
+      touched.email && email && !EMAIL_RE.test(email.trim())
         ? 'Enter a valid email, like you@school.edu.'
         : null,
     password:
-      touched.password && password.length < MIN_PASSWORD_LENGTH
+      touched.password && password && password.length < MIN_PASSWORD_LENGTH
         ? `Use at least ${MIN_PASSWORD_LENGTH} characters.`
         : null,
     confirm:
-      touched.confirm && confirm !== password ? "Passwords don't match." : null,
+      touched.confirm && confirm && confirm !== password
+        ? "Passwords don't match."
+        : null,
   };
   const err = (k: string) => local[k] ?? state.fieldErrors?.[k] ?? null;
 

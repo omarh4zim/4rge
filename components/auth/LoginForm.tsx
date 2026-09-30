@@ -28,21 +28,15 @@ export function LoginForm({
   );
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [devState, setDevState] = useState<FormState>({});
   const [devPending, startDev] = useTransition();
   const formRef = useRef<HTMLFormElement>(null);
 
-  const localErrors = {
-    identifier:
-      touched.identifier && !identifier.trim()
-        ? 'Enter your email or username.'
-        : null,
-    password: touched.password && !password ? 'Enter your password.' : null,
-  };
+  // Empty fields are reported on submit, not on blur: an error appearing on
+  // blur shifts the layout under the pointer (e.g. "Forgot password?").
   const errors = {
-    identifier: localErrors.identifier ?? state.fieldErrors?.identifier ?? null,
-    password: localErrors.password ?? state.fieldErrors?.password ?? null,
+    identifier: state.fieldErrors?.identifier ?? null,
+    password: state.fieldErrors?.password ?? null,
   };
 
   // Move focus to the first problem after a failed submit.
@@ -69,7 +63,6 @@ export function LoginForm({
             name="identifier"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
-            onBlur={() => setTouched((t) => ({ ...t, identifier: true }))}
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
@@ -100,7 +93,6 @@ export function LoginForm({
             name="password"
             value={password}
             onChange={setPassword}
-            onBlur={() => setTouched((t) => ({ ...t, password: true }))}
             autoComplete="current-password"
             hasError={Boolean(errors.password)}
             describedBy={errors.password ? 'password-error' : undefined}

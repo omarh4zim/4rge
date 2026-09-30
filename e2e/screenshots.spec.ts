@@ -8,6 +8,7 @@ import { latestCode } from './helpers/mailpit';
 import {
   createPrivateCourse,
   createPublicCourse,
+  admin,
   createUser,
   STRONG_PASSWORD,
   uniqueEmail,
@@ -221,8 +222,8 @@ for (const size of SIZES) {
     test.use({ viewport: { width: size.width, height: size.height } });
 
     test('self-learner course pick', async ({ page }) => {
-      const title = `Dart & Flutter Foundations ${size.tag}`;
-      await createPublicCourse(title);
+      const title = 'Dart & Flutter Foundations';
+      const course = await createPublicCourse(title);
       const email = uniqueEmail('selfshot');
       await createUser(email);
       await login(page, email);
@@ -233,6 +234,7 @@ for (const size of SIZES) {
       await page.getByRole('button', { name: 'Continue' }).click();
       await page.getByText(title).click();
       await shoot(page, '30-onboarding-self-learner-pick');
+      await admin.from('courses').delete().eq('id', course.id); // one course per shot
     });
 
     test('settings error states', async ({ page }) => {

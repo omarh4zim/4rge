@@ -17,6 +17,10 @@ const workerIp = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random
 
 export default defineConfig({
   testDir: './e2e',
+  // The dev server compiles routes on first hit; under full parallel load
+  // that alone can take seconds, so allow more than the 30 s / 5 s defaults.
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   // Deletes e2e-created courses/users so `supabase test db` stays green after a run.
   globalTeardown: './e2e/global-teardown.ts',
   fullyParallel: true,

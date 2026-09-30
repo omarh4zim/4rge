@@ -4,6 +4,9 @@ import { createAdminClient } from '@/lib/supabase/admin';
 /** Doc 07 limits. The join-code limit lives in the DB RPCs instead (doc 06). */
 export const LIMITS = {
   login: { max: 5, windowSeconds: 5 * 60 }, // per IP + identifier
+  // Per account (resolved email), across all IPs and username/email forms: a
+  // backstop against guessing from many addresses. Can slow a targeted user.
+  account: { max: 20, windowSeconds: 60 * 60 },
   signup: { max: 5, windowSeconds: 60 * 60 }, // per IP
   verify: { max: 5, windowSeconds: 10 * 60 }, // per email (code checks)
   resend: { max: 5, windowSeconds: 10 * 60 }, // per email (code sends)

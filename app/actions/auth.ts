@@ -97,6 +97,7 @@ export async function signIn(
     if (!data) return { error: WRONG_LOGIN };
     email = data;
   }
+  if (!(await consumeRateLimit('account', email))) return { error: TOO_MANY };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });

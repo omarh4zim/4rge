@@ -57,7 +57,7 @@ Industry-standard, three screens, progress bar across all of them.
 
 - 3–20 chars, `a–z 0–9 _`, must start with a letter, stored lowercase, unique (unique index on `lower(username)`).
 - Reserved list: `admin, api, teach, faculty, login, signup, settings, sandbox, s, u, courses, live, support, root, 4rge`, and so on.
-- Changeable in Settings at most once per 30 days (keeps profile links stable).
+- Changeable in Settings at most once per 30 days (keeps profile links stable). Picking the first username in onboarding doesn't start the clock. Enforced in the DB (trigger `guard_profile_update`), along with the reserved list; the app mirrors both for inline errors.
 
 ## Forgot / reset password
 

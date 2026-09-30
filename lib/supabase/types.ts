@@ -881,6 +881,10 @@ export type Database = {
         };
         Returns: boolean;
       };
+      check_rate_limit: {
+        Args: { p_key: string; p_max: number; p_window_seconds: number };
+        Returns: boolean;
+      };
       enroll_public: { Args: { p_course_id: string }; Returns: undefined };
       join_course_by_code: {
         Args: { p_code: string };

@@ -7,7 +7,7 @@ Attackers are mostly students: they want free XP, other students' answers, the h
 ## Accounts & auth
 
 - Login errors are identical for "no such user" and "wrong password"; forgot-password always answers "if that account exists…". No username/email enumeration.
-- Rate limits: login 5 / 5 min per IP+identifier; signup 5 / hour per IP; verify/resend code 5 / 10 min; forgot password 3 / hour; join code 10 / hour per user (codes are 8 chars from an unambiguous 31-char alphabet, so ~850 billion combinations).
+- Rate limits: login 5 / 5 min per IP+identifier; signup 5 / hour per IP; verify/resend code 5 / 10 min; forgot password 3 / hour; join code 10 **failed** tries / hour per user, enforced inside `preview_course_by_code`/`join_course_by_code` because clients can call them directly (codes are 8 chars from an unambiguous 31-char alphabet, so ~850 billion combinations). The other limits are checked by the server actions through the service-role RPC `check_rate_limit` (06).
 - Email OTP via **custom SMTP** only. Supabase's built-in email reaches only project team members at about 2/hour; it cannot serve real users.
 - Password ≥10 chars + strength meter; leaked-password protection on if the plan supports it.
 - Dev demo bypass: rendered only when `NODE_ENV !== 'production'` **and** the server action rejects it in production.

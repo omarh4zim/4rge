@@ -8,9 +8,9 @@ select tests.as_user('00000000-0000-0000-0000-000000000057');
 select throws_ok(
   $$insert into public.enrollments (user_id, course_id) values ('00000000-0000-0000-0000-000000000057', '00000000-0000-0000-0000-0000000000c3')$$,
   '42501', null, 'direct insert into enrollments is denied');
-select throws_ok($$select * from public.join_course_by_code('WRONG999')$$, 'P0002', null, 'wrong code is rejected');
-select throws_ok($$select * from public.join_course_by_code('DRAFT234')$$, 'P0002', null, 'code of a draft course is rejected');
-select throws_ok($$select * from public.join_course_by_code('OFFF2345')$$, 'P0002', null, 'disabled code is rejected');
+select is_empty($$select * from public.join_course_by_code('WRONG999')$$, 'wrong code joins nothing (0 rows)');
+select is_empty($$select * from public.join_course_by_code('DRAFT234')$$, 'code of a draft course joins nothing');
+select is_empty($$select * from public.join_course_by_code('OFFF2345')$$, 'disabled code joins nothing');
 select results_eq($$select title, teacher_name from public.preview_course_by_code(' abcd2345 ')$$,
   $$values ('A live'::text, 'Teacher A'::text)$$, 'preview shows title + teacher only (code normalized)');
 select results_eq($$select slug from public.join_course_by_code(' abcd2345 ')$$, $$values ('a-live')$$,

@@ -204,11 +204,6 @@ export default async function DashboardPage() {
             Dashboard
           </h1>
         </div>
-        {isEnrolled && (
-          <Badge variant="cyan" size="sm">
-            {enrollment?.track_name}
-          </Badge>
-        )}
       </div>
 
       <div className="flex-1 p-6 max-w-5xl mx-auto w-full space-y-8">

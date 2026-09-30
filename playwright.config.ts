@@ -9,6 +9,12 @@ import { ANON_KEY, SERVICE_ROLE_KEY, SUPABASE_URL } from './e2e/helpers/env';
  */
 const PORT = 3100;
 
+// The app's auth rate limits key on the client IP (doc 07). Locally every
+// request comes from one address, so each worker (this config loads once per
+// worker process) presents its own made-up IP; a run never trips limits left
+// over from the previous one. Tests that check the limits still hit them.
+const workerIp = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -18,6 +24,7 @@ export default defineConfig({
   reporter: process.env.CI ? 'html' : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
+    extraHTTPHeaders: { 'x-forwarded-for': workerIp },
     trace: 'on-first-retry',
   },
   projects: [

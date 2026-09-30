@@ -11,7 +11,7 @@ import { safeNext } from '@/lib/auth/safe-next';
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = safeNext(searchParams.get('next'));
+  const nextParam = searchParams.get('next');
 
   if (!code) return NextResponse.redirect(`${origin}/login?error=oauth`);
 
@@ -24,10 +24,13 @@ export async function GET(request: Request) {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('onboarded_at')
+    .select('onboarded_at, account_type')
     .eq('id', data.user.id)
     .single();
 
-  const target = profile?.onboarded_at ? next : '/onboarding';
+  const home = profile?.account_type === 'teacher' ? '/teach' : '/dashboard';
+  const target = profile?.onboarded_at
+    ? safeNext(nextParam, home)
+    : '/onboarding';
   return NextResponse.redirect(`${origin}${target}`);
 }

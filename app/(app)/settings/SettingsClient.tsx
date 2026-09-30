@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useWorkspaceStore } from '@/store/workspace';
 import { createClient } from '@/lib/supabase/client';
 import { Settings, Save } from 'lucide-react';
+import { AvatarPicker } from '@/components/auth/OnboardingWizard';
+import { uploadAvatarFile } from '@/components/auth/avatar-upload';
 
 type SettingsProfile = {
   display_name?: string | null;
@@ -22,6 +24,8 @@ export function SettingsClient({
 }) {
   const [displayName, setDisplayName] = useState(profile.display_name || '');
   const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url || '');
+  const [uploading, setUploading] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -39,7 +43,7 @@ export function SettingsClient({
     const supabase = createClient();
     const { error } = await supabase
       .from('profiles')
-      .update({ display_name: displayName, avatar_url: avatarUrl })
+      .update({ display_name: displayName, avatar_url: avatarUrl || null })
       .eq('id', userId);
 
     if (error) {
@@ -84,18 +88,21 @@ export function SettingsClient({
               />
             </div>
 
-            <div className="space-y-2">
-              <label className="font-mono text-xs font-bold text-[#E8EAF0] uppercase tracking-widest">
-                Avatar URL
-              </label>
-              <input
-                type="text"
-                value={avatarUrl}
-                onChange={(e) => setAvatarUrl(e.target.value)}
-                className="w-full bg-[#0B0D12] border-2 border-[#262B38] p-3 text-[#E8EAF0] font-mono focus:border-[#00F0FF] focus:outline-none transition-colors"
-                placeholder="https://example.com/avatar.png"
-              />
-            </div>
+            <AvatarPicker
+              avatarUrl={avatarUrl}
+              initial={(displayName || '?').charAt(0).toUpperCase()}
+              uploading={uploading}
+              error={avatarError}
+              onPick={async (file) => {
+                setAvatarError(null);
+                setUploading(true);
+                const result = await uploadAvatarFile(userId, file);
+                setUploading(false);
+                if ('error' in result) setAvatarError(result.error);
+                else setAvatarUrl(result.url);
+              }}
+              onClear={() => setAvatarUrl('')}
+            />
 
             <button
               onClick={handleSaveProfile}

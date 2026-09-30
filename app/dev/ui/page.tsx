@@ -47,12 +47,7 @@ export default function DevUIPage() {
           </h2>
           <div className="rounded-xl overflow-hidden border border-border h-[800px] bg-background">
             <Navbar />
-            <WorkspaceLayout>
-              {`// Code Editor Placeholder
-void main() {
-  runApp(MyApp());
-}`}
-            </WorkspaceLayout>
+            <WorkspaceLayout />
           </div>
         </section>
       </div>

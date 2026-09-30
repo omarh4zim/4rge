@@ -17,6 +17,8 @@ const workerIp = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random
 
 export default defineConfig({
   testDir: './e2e',
+  // Deletes e2e-created courses/users so `supabase test db` stays green after a run.
+  globalTeardown: './e2e/global-teardown.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

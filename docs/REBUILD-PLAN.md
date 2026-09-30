@@ -58,7 +58,7 @@ This plan reshapes the existing app into the product in `00-vision.md`: public 4
 - R3.5 `/dashboard`: all enrolled courses with next item + progress, "due soon", live banner, XP/streak/rank strip, recent achievements. Empty state = two big actions (**Browse courses**, **Enter class code**) + "Open the sandbox".
 - R3.6 Leaderboard: global and per course, public profile fields only. Public profile `/u/[username]`.
 - R3.7 Remove every hardcoded course reference and v1 table usage; then a separate migration drops v1 tables.
-- **DoD:** a fresh self-learner enrolls in the public course; a student joins CSC 311 by code and sees both courses on the dashboard; grep shows zero hardcoded course references outside seed/content files.
+- **DoD:** a fresh self-learner enrolls in the public course; a student joins CSC 311 by code and sees both courses on the dashboard; grep shows zero hardcoded course references outside seed/content files. Carried from R2: `/courses` (catalog view) becomes a public route (doc 11 gate 1; `lib/auth/gates.ts`).
 
 ## R4 — Compile service, run frame, sandbox
 
@@ -93,7 +93,7 @@ This plan reshapes the existing app into the product in `00-vision.md`: public 4
 - R6.3 Item editors: lesson (markdown + preview + runnable code blocks), material (PDF upload + in-app viewer + detected code examples checklist), practice (embedded `<CodeRunner>` + optional solution reveal), quiz.
 - R6.4 Students tab: big join code for the projector, copy, rotate, enable/disable, roster, remove.
 - R6.5 Announcements → course page + notifications. Publish/unpublish/archive course.
-- **DoD:** as a new teacher: create "CSC 311", add Week 1 with a lesson, a lecture PDF, and a practice item, publish, share code; as a student in another browser: join and complete the practice. Teacher sees the student on the roster.
+- **DoD:** as a new teacher: create "CSC 311", add Week 1 with a lesson, a lecture PDF, and a practice item, publish, share code; as a student in another browser: join and complete the practice. Teacher sees the student on the roster. Carried from R2 (doc 11 acceptance): Teacher A opening Teacher B's `/teach/[courseId]` gets a 404, not a permission page.
 
 ## R7 — Graded quests by teachers, gradebook, insights
 

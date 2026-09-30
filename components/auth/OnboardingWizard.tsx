@@ -18,6 +18,7 @@ import {
   type OnboardingInput,
 } from '@/app/actions/onboarding';
 import { createClient } from '@/lib/supabase/client';
+import { uploadAvatarFile } from '@/components/auth/avatar-upload';
 import { usernameProblem, usernameSuggestions } from '@/lib/auth/username';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -68,8 +69,6 @@ const TYPES: {
     icon: Sparkles,
   },
 ];
-
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
 export function OnboardingWizard({
   userId,
@@ -164,30 +163,11 @@ export function OnboardingWizard({
 
   async function uploadAvatar(file: File) {
     setAvatarError(null);
-    if (!file.type.startsWith('image/'))
-      return setAvatarError('Pick an image (PNG, JPG, WebP or GIF).');
-    if (file.size > MAX_AVATAR_BYTES)
-      return setAvatarError('That image is over 2 MB. Pick a smaller one.');
     setUploading(true);
-    const ext =
-      file.name
-        .split('.')
-        .pop()
-        ?.toLowerCase()
-        .replace(/[^a-z0-9]/g, '') || 'png';
-    const path = `${userId}/avatar-${Date.now()}.${ext}`;
-    const supabase = createClient();
-    const { error: e } = await supabase.storage
-      .from('avatars')
-      .upload(path, file, { contentType: file.type });
+    const result = await uploadAvatarFile(userId, file);
     setUploading(false);
-    if (e)
-      return setAvatarError(
-        "Upload didn't work. Try another image, or skip it for now."
-      );
-    setAvatarUrl(
-      supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
-    );
+    if ('error' in result) return setAvatarError(result.error);
+    setAvatarUrl(result.url);
   }
 
   const usernameMessage =
@@ -507,7 +487,7 @@ function StepType({
 
 // ── Avatar ────────────────────────────────────────────────────────────────
 
-function AvatarPicker({
+export function AvatarPicker({
   avatarUrl,
   initial,
   uploading,

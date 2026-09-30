@@ -7,6 +7,7 @@ import { login } from './helpers/auth';
 import { latestCode } from './helpers/mailpit';
 import {
   createPrivateCourse,
+  createPublicCourse,
   createUser,
   STRONG_PASSWORD,
   uniqueEmail,
@@ -214,3 +215,54 @@ test.describe('at 375px', () => {
     await shoot(page, '29-onboarding');
   });
 });
+
+for (const size of SIZES) {
+  test.describe(`more states at ${size.tag}px`, () => {
+    test.use({ viewport: { width: size.width, height: size.height } });
+
+    test('self-learner course pick', async ({ page }) => {
+      const title = `Dart & Flutter Foundations ${size.tag}`;
+      await createPublicCourse(title);
+      const email = uniqueEmail('selfshot');
+      await createUser(email);
+      await login(page, email);
+      await page.getByText("I'm learning on my own").click();
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.getByLabel('Username').fill(uniqueUsername('self'));
+      await expect(page.getByText('Available')).toBeVisible();
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.getByText(title).click();
+      await shoot(page, '30-onboarding-self-learner-pick');
+    });
+
+    test('settings error states', async ({ page }) => {
+      const username = uniqueUsername('seterr');
+      await createUser(uniqueEmail('seterr'), {
+        username,
+        account_type: 'student',
+        onboarded: true,
+      });
+      await login(page, username);
+      await page.goto('/settings');
+      const pw = page.getByRole('region', { name: 'Password' });
+      await pw.getByLabel('Current password').fill('not-my-password-1');
+      await pw
+        .getByLabel('New password', { exact: true })
+        .fill('copper-meadow-signal-62');
+      await pw
+        .getByLabel('Confirm new password')
+        .fill('copper-meadow-signal-62');
+      await pw.getByRole('button', { name: 'Change password' }).click();
+      await expect(
+        pw.getByText("That isn't your current password.")
+      ).toBeVisible();
+      const un = page.getByRole('region', { name: 'Username' });
+      await un.getByLabel('Username').fill('admin');
+      await un.getByRole('button', { name: 'Change username' }).click();
+      await expect(un.getByText(/reserved|isn.t allowed/)).toBeVisible();
+      const del = page.getByRole('region', { name: 'Delete account' });
+      await del.getByLabel(/to confirm/).fill('wrong-name');
+      await shoot(page, '31-settings-errors');
+    });
+  });
+}

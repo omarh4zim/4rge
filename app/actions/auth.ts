@@ -50,6 +50,31 @@ async function clearPendingEmail() {
   (await cookies()).delete(PENDING_EMAIL);
 }
 
+/**
+ * Where a freshly signed-in user should land. Redirect straight there: a
+ * redirect issued while rendering the target of an action's redirect
+ * doesn't update the browser URL, so we can't rely on the gates here.
+ */
+async function destinationAfterSignIn(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  next?: string | null
+): Promise<string> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return '/login';
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('onboarded_at, account_type')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (!profile?.onboarded_at) return '/onboarding';
+  return safeNext(
+    next,
+    profile.account_type === 'teacher' ? '/teach' : '/dashboard'
+  );
+}
+
 // ── Sign in ─────────────────────────────────────────────────────────────
 
 export async function signIn(
@@ -85,7 +110,9 @@ export async function signIn(
     return { error: WRONG_LOGIN };
   }
 
-  redirect(safeNext(formData.get('next')?.toString()));
+  redirect(
+    await destinationAfterSignIn(supabase, formData.get('next')?.toString())
+  );
 }
 
 /** Dev-only shortcut. Never rendered in production, and refused here too. */
@@ -99,11 +126,10 @@ export async function devSignIn(): Promise<FormState> {
         'Set DEV_DEMO_EMAIL and DEV_DEMO_PASSWORD in .env.local to use the dev sign-in.',
     };
   }
-  const { error } = await (
-    await createClient()
-  ).auth.signInWithPassword({ email, password });
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: `Dev sign-in failed: ${error.message}` };
-  redirect('/dashboard');
+  redirect(await destinationAfterSignIn(supabase));
 }
 
 // ── Sign up + verify ────────────────────────────────────────────────────
@@ -243,7 +269,7 @@ export async function resetPassword(
   }
 
   await clearPendingEmail();
-  redirect('/dashboard');
+  redirect(await destinationAfterSignIn(supabase));
 }
 
 // ── Sign out ────────────────────────────────────────────────────────────

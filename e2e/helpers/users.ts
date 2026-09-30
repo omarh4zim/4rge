@@ -80,3 +80,27 @@ export async function createPrivateCourse(title: string) {
   if (error) throw error;
   return { id: data.id as string, code, title, teacher };
 }
+
+/** A published public course (public needs an admin owner, doc 06). */
+export async function createPublicCourse(title: string) {
+  const owner = await createUser(uniqueEmail('admin'), {
+    username: uniqueUsername('adm'),
+    account_type: 'teacher',
+    onboarded: true,
+  });
+  await admin.from('profiles').update({ is_admin: true }).eq('id', owner.id);
+  const slug = `e2e-pub-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  const { data, error } = await admin
+    .from('courses')
+    .insert({
+      owner_id: owner.id,
+      slug,
+      title,
+      visibility: 'public',
+      status: 'published',
+    })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return { id: data.id as string, title };
+}

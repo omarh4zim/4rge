@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Archived v1 one-off scripts, kept as-is for reference.
+    "scripts/_v1-archive/**",
   ]),
 ]);
 

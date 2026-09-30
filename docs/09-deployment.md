@@ -24,7 +24,7 @@ Supabase Auth (dashboard, not env): Google + GitHub provider keys, redirect URLs
 - Authentication → Sign In / Providers: **Allow manual linking on** (Settings → link Google/GitHub). Google on; GitHub on once its OAuth app exists.
 - Authentication → Emails → Templates: paste `supabase/templates/{confirmation,recovery,email_change,reauthentication}.html` with the subjects from `config.toml`.
 - Authentication → Emails → SMTP: custom SMTP (ADR-004). Minimum interval 60 s.
-- Authentication → Rate Limits: emails/hour ≥ 100 (≥ 150 once on the real provider). Sign-in/sign-up and token-verification limits are **per IP**, and all auth calls come from the web server, so raise them for class-sized bursts (see the R2 report).
+- Authentication → Rate Limits: emails/hour ≥ 100 (≥ 150 once on the real provider). Sign-in/sign-up limits are **per IP**, and all app auth calls come from the web server, so a class-sized burst may need a higher sign-in/sign-up limit (see the R2 report). Do **not** raise _token verifications_: it's the main brake on guessing 6-digit codes via direct API calls (doc 07).
 - Authentication → URL Configuration: Site URL and redirect URLs `<origin>/auth/callback` for each environment.
 
 ## 👤 One-time setup only a human can do

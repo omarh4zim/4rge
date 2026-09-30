@@ -2,8 +2,11 @@ import { Navbar } from '@/components/layout/Navbar';
 import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { StepProgress } from '@/components/auth/StepProgress';
+import { notFound } from 'next/navigation';
 
 export default function DevUIPage() {
+  // Component gallery for local development only.
+  if (process.env.NODE_ENV === 'production') notFound();
   return (
     <div className="min-h-screen bg-background text-foreground pb-20">
       <div className="border-b border-border bg-surface px-8 py-4">

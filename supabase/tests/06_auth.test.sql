@@ -1,7 +1,7 @@
 -- R2: rate limits (doc 07) and username/onboarding rules (doc 11).
 begin;
 \ir _fixtures.psql
-select plan(22);
+select plan(32);
 
 -- check_rate_limit: service role only ------------------------------------
 select tests.as_anon();
@@ -82,6 +82,47 @@ select throws_ok(
 select throws_ok(
   $$update public.profiles set username = null where id = '00000000-0000-0000-0000-0000000000e1'$$,
   '23514', null, 'a username cannot be cleared');
+
+reset role;
+
+-- GET /rpc/* runs read-only: every code must get the same refusal, and nothing is revealed.
+create function tests.readonly_rpc(p_fn text, p_code text) returns void language plpgsql as $f$
+begin
+  perform set_config('transaction_read_only', 'on', true);
+  if p_fn = 'preview' then perform * from public.preview_course_by_code(p_code);
+  else perform * from public.join_course_by_code(p_code); end if;
+end $f$;
+grant execute on function tests.readonly_rpc(text, text) to authenticated;
+select tests.as_user('00000000-0000-0000-0000-00000000000b');
+select throws_ok($$select tests.readonly_rpc('preview', 'ABCD2345')$$, '25006', null, 'read-only preview of a valid code is refused');
+select throws_ok($$select tests.readonly_rpc('preview', 'NOPE1234')$$, '25006', null, 'read-only preview of a wrong code gets the same refusal');
+select throws_ok($$select tests.readonly_rpc('join', 'ABCD2345')$$, '25006', null, 'read-only join of a valid code is refused');
+reset role;
+
+-- Profile fields other users see.
+select tests.as_user('00000000-0000-0000-0000-000000000051');
+select throws_ok(
+  $$update public.profiles set avatar_url = 'https://evil.example/pixel.png' where id = '00000000-0000-0000-0000-000000000051'$$,
+  '23514', null, 'arbitrary avatar URLs are rejected');
+select throws_ok(
+  $$update public.profiles set avatar_url = 'https://evil.example/storage/v1/object/public/avatars/00000000-0000-0000-0000-000000000051/a.png' where id = '00000000-0000-0000-0000-000000000051'$$,
+  '23514', null, 'a look-alike storage path on another host is rejected');
+select throws_ok(
+  $$update public.profiles set avatar_url = 'https://abc.supabase.co/storage/v1/object/public/avatars/00000000-0000-0000-0000-000000000057/a.png' where id = '00000000-0000-0000-0000-000000000051'$$,
+  '23514', null, 'someone else''s avatar folder is rejected');
+select lives_ok(
+  $$update public.profiles set avatar_url = 'https://abc.supabase.co/storage/v1/object/public/avatars/00000000-0000-0000-0000-000000000051/me.png' where id = '00000000-0000-0000-0000-000000000051'$$,
+  'an avatar in your own storage folder is accepted');
+select lives_ok(
+  $$update public.profiles set avatar_url = 'https://avatars.githubusercontent.com/u/123?v=4' where id = '00000000-0000-0000-0000-000000000051'$$,
+  'a GitHub avatar is accepted');
+select throws_ok(
+  $$update public.profiles set display_name = repeat('x', 61) where id = '00000000-0000-0000-0000-000000000051'$$,
+  '23514', null, 'display names are capped at 60 characters');
+select throws_ok(
+  $$update public.profiles set timezone = 'Mars/Olympus' where id = '00000000-0000-0000-0000-000000000051'$$,
+  '23514', null, 'unknown time zones are rejected');
+reset role;
 
 select * from finish();
 rollback;

@@ -43,7 +43,13 @@ export function SettingsClient({
       .eq('id', userId);
 
     if (error) {
-      setMessage('Error updating profile.');
+      // 23514: the profile guard rejected a field (e.g. an avatar linked
+      // from another site, or a name over 60 characters).
+      setMessage(
+        error.code === '23514'
+          ? "That wasn't saved: photos must be uploaded to 4RGE or come from Google/GitHub, and names can be up to 60 characters."
+          : 'Error updating profile.'
+      );
     } else {
       setMessage('Profile updated successfully.');
     }

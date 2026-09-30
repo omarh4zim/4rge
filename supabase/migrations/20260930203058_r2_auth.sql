@@ -53,6 +53,9 @@ begin
   if p_key is null or p_max < 1 or p_window_seconds < 1 then
     raise exception 'invalid rate limit arguments' using errcode = '22023';
   end if;
+  -- One attempt at a time per key, so parallel requests can't all slip
+  -- under the limit (count-then-insert race).
+  perform pg_advisory_xact_lock(hashtext(p_key));
   if private.rate_limit_exceeded(p_key, p_max, p_window_seconds) then
     return false;
   end if;
@@ -79,6 +82,13 @@ begin
     raise exception 'not signed in' using errcode = '42501';
   end if;
   v_key := 'join:' || auth.uid()::text;
+  -- PostgREST runs GET /rpc/* read-only: a wrong code couldn't be recorded
+  -- (25006) while a right one still answered, i.e. an unlimited oracle.
+  -- Refuse read-only calls up front, the same way for every code.
+  if current_setting('transaction_read_only')::boolean then
+    raise exception 'call this with POST' using errcode = '25006';
+  end if;
+  perform pg_advisory_xact_lock(hashtext(v_key));
   if private.rate_limit_exceeded(v_key, 10, 3600) then
     raise exception 'too many attempts' using errcode = 'RL429';
   end if;
@@ -112,6 +122,13 @@ begin
     raise exception 'not signed in' using errcode = '42501';
   end if;
   v_key := 'join:' || v_uid::text;
+  -- PostgREST runs GET /rpc/* read-only: a wrong code couldn't be recorded
+  -- (25006) while a right one still answered, i.e. an unlimited oracle.
+  -- Refuse read-only calls up front, the same way for every code.
+  if current_setting('transaction_read_only')::boolean then
+    raise exception 'call this with POST' using errcode = '25006';
+  end if;
+  perform pg_advisory_xact_lock(hashtext(v_key));
   if private.rate_limit_exceeded(v_key, 10, 3600) then
     raise exception 'too many attempts' using errcode = 'RL429';
   end if;
@@ -187,6 +204,32 @@ begin
 
   -- The clock is server-owned.
   new.username_changed_at := old.username_changed_at;
+
+  -- Free-text fields other users see: bounded, and avatars only from our own
+  -- storage (the user's folder) or the OAuth providers' avatar hosts, so a
+  -- profile can't point viewers' browsers at a tracking server.
+  if new.display_name is distinct from old.display_name and length(new.display_name) > 60 then
+    raise exception 'display_name: at most 60 characters' using errcode = '23514';
+  end if;
+  if new.institution is distinct from old.institution and length(new.institution) > 120 then
+    raise exception 'institution: at most 120 characters' using errcode = '23514';
+  end if;
+  if new.timezone is distinct from old.timezone
+     and not exists (select 1 from pg_catalog.pg_timezone_names t where t.name = new.timezone) then
+    raise exception 'timezone: unknown time zone' using errcode = '23514';
+  end if;
+  if new.avatar_url is distinct from old.avatar_url and new.avatar_url is not null
+     and not (
+       -- Supabase Storage (hosted project or the local stack), own folder only.
+       -- Residual: any *.supabase.co project matches; CSP img-src (R9) pins ours.
+       new.avatar_url ~ ('^(https://[a-z0-9]+\.supabase\.co|http://127\.0\.0\.1:54321)/storage/v1/object/public/avatars/'
+                         || new.id::text || '/[^/?#]+$')
+       or new.avatar_url ~ '^https://lh3\.googleusercontent\.com/[^?#]*$'
+       or new.avatar_url ~ '^https://avatars\.githubusercontent\.com/[^#]*$'
+     )
+  then
+    raise exception 'avatar_url: upload a photo instead of linking one' using errcode = '23514';
+  end if;
 
   if new.username is distinct from old.username then
     if new.username is null then

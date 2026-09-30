@@ -10,9 +10,22 @@
 
 ## Env vars (never commit; `.env.example` lists them all)
 
-Web: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `COMPILE_SERVICE_URL`, `RUNNER_URL`, `RUNNER_SIGNING_SECRET`, `NEXT_PUBLIC_RUN_FRAME_ORIGIN`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`.
+Web: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `COMPILE_SERVICE_URL`, `RUNNER_URL`, `RUNNER_SIGNING_SECRET`, `NEXT_PUBLIC_RUN_FRAME_ORIGIN`, `NEXT_PUBLIC_CONTACT_EMAIL` (shown on /terms and /privacy), `SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`.
+Local only (never set in Vercel): `DEV_DEMO_EMAIL`, `DEV_DEMO_PASSWORD` for the dev sign-in button; the server action refuses it in production anyway.
+Auth rate limits (doc 07) live in Postgres (`check_rate_limit`, R2), so no Redis is needed for them. Add Upstash only if a later phase needs it (e.g. compile-proxy limits).
 Runner: `RUNNER_SIGNING_SECRET`. Compile service: optional `REDIS_URL`.
 Supabase Auth (dashboard, not env): Google + GitHub provider keys, redirect URLs for localhost/staging/prod, custom SMTP credentials, email templates.
+
+## Supabase Auth dashboard settings (per project; dev and prod kept in sync by hand)
+
+`supabase/config.toml` sets these for the local stack only. Hosted projects need them in the dashboard:
+
+- Authentication → Sign In / Providers → Email: Confirm email **on**, Secure email change **on**, Email OTP expiration **900** s, OTP length **6**, Minimum password length **10**, leaked-password protection **on** if the plan has it.
+- Authentication → Sign In / Providers: **Allow manual linking on** (Settings → link Google/GitHub). Google on; GitHub on once its OAuth app exists.
+- Authentication → Emails → Templates: paste `supabase/templates/{confirmation,recovery,email_change,reauthentication}.html` with the subjects from `config.toml`.
+- Authentication → Emails → SMTP: custom SMTP (ADR-004). Minimum interval 60 s.
+- Authentication → Rate Limits: emails/hour ≥ 100 (≥ 150 once on the real provider). Sign-in/sign-up and token-verification limits are **per IP**, and all auth calls come from the web server, so raise them for class-sized bursts (see the R2 report).
+- Authentication → URL Configuration: Site URL and redirect URLs `<origin>/auth/callback` for each environment.
 
 ## 👤 One-time setup only a human can do
 

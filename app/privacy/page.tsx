@@ -37,8 +37,9 @@ export default function PrivacyPage() {
             and snippets you save.
           </li>
           <li>
-            <strong>Security logs:</strong> your IP address with a sign-in
-            attempt, kept for up to a day to stop password guessing and spam.
+            <strong>Security logs:</strong> your IP address with a sign-in or
+            sign-up attempt, to stop password guessing and spam. These entries
+            are deleted after about a day.
           </li>
         </ul>
       </section>

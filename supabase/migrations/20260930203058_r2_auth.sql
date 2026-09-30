@@ -15,6 +15,7 @@ create table private.rate_limit_hits (
   hit_at timestamptz not null default now()
 );
 create index rate_limit_hits_key_hit_at on private.rate_limit_hits (key, hit_at);
+create index rate_limit_hits_hit_at on private.rate_limit_hits (hit_at);  -- the 1-day sweep
 alter table private.rate_limit_hits enable row level security;  -- no policies, no grants
 revoke all on private.rate_limit_hits from public, anon, authenticated;
 
@@ -28,8 +29,8 @@ as $$
   where h.key = p_key and h.hit_at > now() - make_interval(secs => p_window_seconds);
 $$;
 
--- Records one hit and prunes this key's expired rows (plus, now and then,
--- everyone's rows older than a day, so abandoned keys don't pile up).
+-- Records one hit, prunes this key's expired rows, and sweeps everyone's
+-- rows older than a day (they hold IPs; Privacy says "about a day").
 create function private.rate_limit_record(p_key text, p_window_seconds int)
 returns void
 language plpgsql volatile security definer set search_path = ''
@@ -37,9 +38,7 @@ as $$
 begin
   delete from private.rate_limit_hits h
   where h.key = p_key and h.hit_at <= now() - make_interval(secs => p_window_seconds);
-  if random() < 0.01 then
-    delete from private.rate_limit_hits h where h.hit_at < now() - interval '1 day';
-  end if;
+  delete from private.rate_limit_hits h where h.hit_at < now() - interval '1 day';
   insert into private.rate_limit_hits (key) values (p_key);
 end;
 $$;

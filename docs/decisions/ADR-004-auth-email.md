@@ -33,6 +33,14 @@
    - Sign-up for an existing email shows the same "check your inbox" screen, because Supabase returns an obfuscated user in that case.
    - Login failures use one generic message (doc 11).
 
+## Interim setup before we own a domain (R2, 2026-10-01)
+
+There's no domain yet, so the dev project sends codes through **Gmail SMTP with an app password** (`smtp.gmail.com:465`, sender = the owner's Gmail address). Resend's test sender was rejected because it delivers only to the Resend account's own address, so no second test account could receive codes.
+
+- Good for: testing sign-up, reset and email change with real inboxes (use `+alias` addresses for extra accounts).
+- Not for real students: the personal address is the visible sender, Gmail caps sending at about 500/day, and deliverability to university servers is unknown.
+- When a domain exists: switch the SMTP settings to Resend as described above (no code change), raise the email rate limit to ≥ 150/hour, delete the Gmail app password, and run the real-inbox test again with a university address.
+
 ## Consequences
 
 - 👤 **Needs the human in R2:** a domain whose DNS they control, a Resend account, and SMTP credentials pasted into Supabase → Auth → SMTP. Plus the templates Claude Code writes, pasted into Supabase → Auth → Email Templates. Until then the app works locally (mail catcher) and for project-team addresses only.

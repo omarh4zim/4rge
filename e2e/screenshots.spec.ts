@@ -199,3 +199,18 @@ for (const size of SIZES) {
     });
   });
 }
+
+test.describe('at 375px', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  test('key screens', async ({ page }) => {
+    await page.goto('/login');
+    await shoot(page, '27-login');
+    await page.goto('/signup');
+    await shoot(page, '28-signup');
+    const email = uniqueEmail('w375');
+    await createUser(email);
+    await login(page, email);
+    await expect(page).toHaveURL(/\/onboarding$/);
+    await shoot(page, '29-onboarding');
+  });
+});

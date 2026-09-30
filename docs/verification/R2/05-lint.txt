@@ -1,0 +1,24 @@
+✖ 178 problems (60 errors, 118 warnings)
+Files with errors/warnings:
+\app\(app)\faculty\FacultyClient.tsx
+\app\(app)\faculty\page.tsx
+\app\(app)\leaderboard\page.tsx
+\app\(app)\profile\[username]\page.tsx
+\app\(app)\quest\[slug]\ClientWorkspace.tsx
+\app\api\compile\route.ts
+\app\api\faculty\create-class\route.ts
+\app\api\quests\[id]\submit\route.ts
+\components\courses\CourseSidebar.tsx
+\components\courses\QuestMap.tsx
+\components\editor\CodeEditor.tsx
+\components\editor\FlutterLitePreview.tsx
+\components\layout\WorkspaceLayout.tsx
+\components\ui\QuestCompletionModal.tsx
+\lib\runner\flutter-compiler.ts
+\lib\runner\test-runner.ts
+\lib\supabase\db.ts
+\scripts\content-sync.ts
+\spikes\r0-compile\frame\flutter.js
+\spikes\r0-compile\frame\frame.js
+\spikes\r0-compile\frame\require.js
+\store\workspace.ts

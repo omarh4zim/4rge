@@ -1,43 +1,53 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { useWorkspaceStore } from "@/store/workspace";
-import { createClient } from "@/lib/supabase/client";
-import { Settings, Save, AlertTriangle } from "lucide-react";
+import { useState } from 'react';
+import { useWorkspaceStore } from '@/store/workspace';
+import { createClient } from '@/lib/supabase/client';
+import { Settings, Save } from 'lucide-react';
 
-export function SettingsClient({ user, profile }: { user: any, profile: any }) {
-  const [displayName, setDisplayName] = useState(profile.display_name || "");
-  const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url || "");
+type SettingsProfile = {
+  display_name?: string | null;
+  avatar_url?: string | null;
+};
+
+export function SettingsClient({
+  userId,
+  profile,
+  account,
+}: {
+  userId: string;
+  profile: SettingsProfile;
+  /** Settings → Account (doc 11), rendered on the server. */
+  account: React.ReactNode;
+}) {
+  const [displayName, setDisplayName] = useState(profile.display_name || '');
+  const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url || '');
   const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState('');
 
-  const editorFontSize = useWorkspaceStore(state => state.editorFontSize);
-  const setEditorFontSize = useWorkspaceStore(state => state.setEditorFontSize);
-  
-  const soundEnabled = useWorkspaceStore(state => state.soundEnabled);
-  const setSoundEnabled = useWorkspaceStore(state => state.setSoundEnabled);
+  const editorFontSize = useWorkspaceStore((state) => state.editorFontSize);
+  const setEditorFontSize = useWorkspaceStore(
+    (state) => state.setEditorFontSize
+  );
+
+  const soundEnabled = useWorkspaceStore((state) => state.soundEnabled);
+  const setSoundEnabled = useWorkspaceStore((state) => state.setSoundEnabled);
 
   const handleSaveProfile = async () => {
     setIsSaving(true);
-    setMessage("");
+    setMessage('');
     const supabase = createClient();
     const { error } = await supabase
-      .from("profiles")
+      .from('profiles')
       .update({ display_name: displayName, avatar_url: avatarUrl })
-      .eq("id", user.id);
-      
+      .eq('id', userId);
+
     if (error) {
-      setMessage("Error updating profile.");
+      setMessage('Error updating profile.');
     } else {
-      setMessage("Profile updated successfully.");
+      setMessage('Profile updated successfully.');
     }
     setIsSaving(false);
-  };
-
-  const handleResetProgress = () => {
-    if (confirm("Are you sure you want to completely reset all your progress? This CANNOT be undone.")) {
-      alert("Progress reset request received. (Placeholder action)");
-    }
   };
 
   return (
@@ -49,7 +59,6 @@ export function SettingsClient({ user, profile }: { user: any, profile: any }) {
       </div>
 
       <div className="flex-1 p-6 max-w-3xl mx-auto w-full space-y-8">
-        
         {/* Profile Settings */}
         <section>
           <h2 className="font-mono text-[10px] uppercase tracking-widest text-[#8A92A6] mb-3">
@@ -57,20 +66,24 @@ export function SettingsClient({ user, profile }: { user: any, profile: any }) {
           </h2>
           <div className="border-2 border-[#262B38] bg-[#12151C] p-6 space-y-6 shadow-[4px_4px_0_0_#262B38]">
             <div className="space-y-2">
-              <label className="font-mono text-xs font-bold text-[#E8EAF0] uppercase tracking-widest">Display Name</label>
-              <input 
-                type="text" 
+              <label className="font-mono text-xs font-bold text-[#E8EAF0] uppercase tracking-widest">
+                Display Name
+              </label>
+              <input
+                type="text"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 className="w-full bg-[#0B0D12] border-2 border-[#262B38] p-3 text-[#E8EAF0] font-mono focus:border-[#00F0FF] focus:outline-none transition-colors"
                 placeholder="How you appear on leaderboards"
               />
             </div>
-            
+
             <div className="space-y-2">
-              <label className="font-mono text-xs font-bold text-[#E8EAF0] uppercase tracking-widest">Avatar URL</label>
-              <input 
-                type="text" 
+              <label className="font-mono text-xs font-bold text-[#E8EAF0] uppercase tracking-widest">
+                Avatar URL
+              </label>
+              <input
+                type="text"
                 value={avatarUrl}
                 onChange={(e) => setAvatarUrl(e.target.value)}
                 className="w-full bg-[#0B0D12] border-2 border-[#262B38] p-3 text-[#E8EAF0] font-mono focus:border-[#00F0FF] focus:outline-none transition-colors"
@@ -78,15 +91,19 @@ export function SettingsClient({ user, profile }: { user: any, profile: any }) {
               />
             </div>
 
-            <button 
+            <button
               onClick={handleSaveProfile}
               disabled={isSaving}
               className="flex items-center gap-2 px-6 py-3 bg-[#00F0FF] text-black font-black text-xs uppercase tracking-widest border-2 border-[#00F0FF] hover:bg-transparent hover:text-[#00F0FF] transition-colors disabled:opacity-50"
             >
               <Save className="w-4 h-4" />
-              {isSaving ? "Saving..." : "Save Profile"}
+              {isSaving ? 'Saving...' : 'Save Profile'}
             </button>
-            {message && <p className="font-mono text-xs text-[#00FF66] uppercase">{message}</p>}
+            {message && (
+              <p className="font-mono text-xs text-[#00FF66] uppercase">
+                {message}
+              </p>
+            )}
           </div>
         </section>
 
@@ -97,9 +114,11 @@ export function SettingsClient({ user, profile }: { user: any, profile: any }) {
           </h2>
           <div className="border-2 border-[#262B38] bg-[#12151C] p-6 space-y-6 shadow-[4px_4px_0_0_#262B38]">
             <div className="space-y-2">
-              <label className="font-mono text-xs font-bold text-[#E8EAF0] uppercase tracking-widest">Editor Font Size</label>
+              <label className="font-mono text-xs font-bold text-[#E8EAF0] uppercase tracking-widest">
+                Editor Font Size
+              </label>
               <div className="flex gap-3">
-                {[12, 14, 16, 18].map(size => (
+                {[12, 14, 16, 18].map((size) => (
                   <button
                     key={size}
                     onClick={() => setEditorFontSize(size)}
@@ -112,7 +131,9 @@ export function SettingsClient({ user, profile }: { user: any, profile: any }) {
             </div>
 
             <div className="space-y-2 pt-4 border-t-2 border-[#262B38]">
-              <label className="font-mono text-xs font-bold text-[#E8EAF0] uppercase tracking-widest">Sound Effects</label>
+              <label className="font-mono text-xs font-bold text-[#E8EAF0] uppercase tracking-widest">
+                Sound Effects
+              </label>
               <div className="flex gap-3 mt-2">
                 <button
                   onClick={() => setSoundEnabled(true)}
@@ -131,24 +152,13 @@ export function SettingsClient({ user, profile }: { user: any, profile: any }) {
           </div>
         </section>
 
-        {/* Danger Zone */}
+        {/* Account */}
         <section>
-          <h2 className="font-mono text-[10px] uppercase tracking-widest text-[#FF0055] mb-3 flex items-center gap-2">
-            <AlertTriangle className="w-3.5 h-3.5" /> Danger Zone
+          <h2 className="font-mono text-[10px] uppercase tracking-widest text-[#8A92A6] mb-3">
+            Account
           </h2>
-          <div className="border-2 border-[#FF0055] bg-[#FF0055]/5 p-6 shadow-[4px_4px_0_0_#FF0055]">
-            <p className="text-sm text-[#E8EAF0] mb-4">
-              Resetting your progress will delete all quest completions, streak data, and earned XP. 
-            </p>
-            <button 
-              onClick={handleResetProgress}
-              className="px-6 py-3 bg-[#FF0055] text-white font-black text-xs uppercase tracking-widest border-2 border-[#FF0055] hover:bg-transparent hover:text-[#FF0055] transition-colors"
-            >
-              Reset All Progress
-            </button>
-          </div>
+          {account}
         </section>
-
       </div>
     </div>
   );

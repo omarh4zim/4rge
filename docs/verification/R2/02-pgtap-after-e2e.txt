@@ -6,5 +6,5 @@ Connecting to local database...
 /Projects/fluttercraft/supabase/tests/05_other_policies.test.sql .. ok
 /Projects/fluttercraft/supabase/tests/06_auth.test.sql ............ ok
 All tests successful.
-Files=6, Tests=149,  1 wallclock secs ( 0.12 usr  0.04 sys +  0.14 cusr  0.17 csys =  0.47 CPU)
+Files=6, Tests=149,  1 wallclock secs ( 0.09 usr  0.03 sys +  0.16 cusr  0.07 csys =  0.35 CPU)
 Result: PASS

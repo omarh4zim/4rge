@@ -1,6 +1,6 @@
 # R2 report
 
-Branch `rebuild`, 2026-10-01. Phase R2 = auth & onboarding (doc 11). All evidence was produced against the **local** Supabase stack (`supabase start`). The new migration is **not yet pushed to dev**: that needs your "push".
+Branch `rebuild`, 2026-10-01 (updated 2026-10-02). Phase R2 = auth & onboarding (doc 11). All test evidence was produced against the **local** Supabase stack (`supabase start`). Migration `20260930203058_r2_auth.sql` is **applied on dev** (2026-10-02, after your approval and a dry run showing it was the only pending migration).
 
 | Commit    | Summary                                                                                                 |
 | --------- | ------------------------------------------------------------------------------------------------------- |
@@ -62,7 +62,6 @@ Negative checks (the forbidden thing fails):
 | Doc 11: **forgot password with a real inbox**, plus a real-inbox sign-up | Needs custom SMTP on dev                                                                                                                                                                                                                 | Set up Gmail SMTP (steps below), then run sign-up and reset with `your-address+test1@gmail.com`.                                                                                                                                                   |
 | **GitHub** sign-in/link                                                  | GitHub OAuth app not created yet (blocked on you, as agreed)                                                                                                                                                                             | GitHub → Developer settings → OAuth Apps → New; callback `https://fpwbsfaprhcmmvvcgnwy.supabase.co/auth/v1/callback`; paste the Client ID and secret into Supabase → Sign In / Providers → GitHub. The button already explains "isn't set up yet". |
 | Link/unlink Google & GitHub in Settings                                  | Needs OAuth on dev                                                                                                                                                                                                                       | Same as the Google item.                                                                                                                                                                                                                           |
-| **Migration `20260930203058_r2_auth.sql` on dev**                        | Needs your "push" (CLAUDE.md)                                                                                                                                                                                                            | Say "push". `supabase db push --linked --dry-run` shows it's the only pending migration.                                                                                                                                                           |
 | Class-burst risk (Supabase per-IP auth limits)                           | Every auth call comes from one server IP; measuring it needs dev plus many accounts                                                                                                                                                      | Decide whether to raise _sign-in/sign-up_ limits on dev (09); keep _token verifications_ low (07).                                                                                                                                                 |
 | `pnpm lint` / `tsc` green                                                | 60 lint errors and 5 tsc errors, **all in v1 files R2 didn't touch** (`05-lint.txt`, `04-tsc.txt`): the local runner (`lib/runner/*`, removed in R4/R5), `FlutterLitePreview`, the quest workspace, `QuestMap`, faculty pages, `spikes/` | Nothing now. They go away with R3–R5. Say if you want a lint-only cleanup commit sooner.                                                                                                                                                           |
 
@@ -71,7 +70,7 @@ Gmail SMTP for dev (no domain yet), per ADR-004 §Interim and 09 §Supabase Auth
 1. Turn on 2-Step Verification in your Google account, then create an app password at myaccount.google.com/apppasswords.
 2. Supabase → Authentication → Emails → SMTP: host `smtp.gmail.com`, port `465`, user and sender `your-address@gmail.com`, sender name `4RGE`, password = the app password, minimum interval `60`.
 3. Rate limits: set emails/hour to `100`.
-4. Sign In / Providers → Email: confirm email **on**, secure email change **on**, OTP expiry `900`, OTP length `6`, minimum password `10`. Also turn **Allow manual linking** on.
+4. Sign In / Providers → Email: confirm email **on**, secure email change **on**, **secure password change on**, Email OTP expiration `600`, Email OTP length `8`, minimum password length `10`. Also turn **Allow manual linking** on.
 5. Templates: paste `supabase/templates/*.html` (the subjects are in `supabase/config.toml`).
 6. URL configuration: Site URL `http://localhost:3000`, plus the redirect URLs `http://localhost:3000/auth/callback` and `http://127.0.0.1:3000/auth/callback`.
 
@@ -93,10 +92,10 @@ Security review (`security-reviewer`), fixed in `b2520b4`:
 - **MEDIUM:** limiter race; unchecked client-writable profile fields.
 - **LOW:** `/dev/ui` in production.
 
-Open (your call, not blocking R2):
+Open items from the security review:
 
-- **Supabase Auth endpoints are callable directly.** Anyone can hit signup/recover/resend/verify with the public key, which bypasses the app's per-email limits and could burn the email quota. Suggest Turnstile CAPTCHA in Supabase, and possibly 8-digit codes with a ~10 min expiry.
-- **Password changes and deletion.** "Secure password change" is off, so a stolen session can change the password directly; delete-account needs only the username. Suggest reauthentication.
+- **Supabase Auth endpoints are callable directly** (signup/recover/resend/verify with the public key). **Decided 2026-10-02:** codes are now 8 digits and expire after 10 min (`d0bf6ce`). Turnstile CAPTCHA is deferred to R9.2 (added to REBUILD-PLAN).
+- **Password changes and deletion. Decided 2026-10-02:** secure password change is on (an old session needs an emailed code, enforced by Supabase even for direct API calls). Deleting an account needs the password, or for OAuth-only accounts a sign-in within the last 10 minutes. e2e covers both (`d0bf6ce`).
 - **Other hardening:** add `import 'server-only'` to the admin client (needs the `server-only` package); delay reuse of released usernames; rotate the migrated `CSC311` join code before real use (R1 data).
 - **Out of R2 scope but live today (R0 findings, fixed in R4/R5):** `/api/compile` and `/api/quests/[id]/submit` run Flutter/Dart inside the Next.js process, which breaks non-negotiable 1, and `FlutterLitePreview` is still reachable. Don't deploy anywhere with a Dart/Flutter SDK installed until then.
 - **Copy:** the auth brand panel's example terminal describes the real compiler and grader (R4/R5), which aren't live yet.

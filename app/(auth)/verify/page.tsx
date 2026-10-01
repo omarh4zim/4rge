@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CODE_NOUN, CODE_TTL_MINUTES } from '@/lib/auth/codes';
 import type { Metadata } from 'next';
 import { getPendingEmail } from '@/app/actions/auth';
 import { AuthPanel, FormMessage } from '@/components/auth/AuthPanel';
@@ -51,9 +52,9 @@ export default async function VerifyPage({
       title="Check your email"
       subtitle={
         <>
-          We sent a 6-digit code to{' '}
+          We sent {CODE_NOUN} to{' '}
           <strong className="break-all text-text">{email}</strong>. Enter it
-          below. It expires in 15 minutes.
+          below. It expires in {CODE_TTL_MINUTES} minutes.
         </>
       }
       top={<StepProgress current={2} />}

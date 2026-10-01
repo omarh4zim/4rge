@@ -38,14 +38,14 @@ This plan reshapes the existing app into the product in `00-vision.md`: public 4
 **Goal:** everything in `11-auth-and-onboarding.md`.
 
 - R2.1 `/login` redesign (email-or-username, Google, GitHub, forgot link, generic errors, rate limit, dev-only bypass enforced server-side).
-- R2.2 `/signup` → `/verify` (6-digit code) → `/onboarding` (type → profile → first move), shared by email and OAuth users.
+- R2.2 `/signup` → `/verify` (8-digit code) → `/onboarding` (type → profile → first move), shared by email and OAuth users.
 - R2.3 `/forgot-password`, `/reset-password`, `/auth/callback` routing.
 - R2.4 Middleware gates in 11's order; remove the missing-username banner and any path that skips onboarding.
 - R2.5 Settings → Account: password, linked providers, email change, account type, sign out everywhere, export data, delete account.
 - R2.6 `/terms` and `/privacy` pages (plain, honest, short).
 - Visual: keep the neo-brutalist system; the auth screens use the two-column layout (brand panel + form card) and a step progress bar. Smooth transitions between steps, inline validation, no full-page reloads between wizard steps.
 - **DoD:** all acceptance checks in 11 pass; Playwright screenshots of every screen and error state; email flows tested with local Supabase's mail catcher and, once SMTP is set, a real inbox.
-- 👤 **You do:** create a Google OAuth client and a GitHub OAuth app, add their keys + redirect URLs in Supabase; set up custom SMTP (Resend or Postmark; needs a domain you own) and paste the 6-digit-code email templates Claude Code writes into Supabase Auth → Email Templates.
+- 👤 **You do:** create a Google OAuth client and a GitHub OAuth app, add their keys + redirect URLs in Supabase; set up custom SMTP (Resend or Postmark; needs a domain you own) and paste the 8-digit-code email templates Claude Code writes into Supabase Auth → Email Templates.
 
 ## R3 — Learner experience (multi-course)
 
@@ -112,7 +112,7 @@ This plan reshapes the existing app into the product in `00-vision.md`: public 4
 ## R9 — Hardening, landing refresh, launch
 
 - R9.1 Landing page rewrite around **Learn · Play · Teach**, a For Teachers section/page, and honest copy (no "Trusted by" until a class has actually adopted it).
-- R9.2 Security pass by the `security-reviewer` subagent against 07; fix all highs.
+- R9.2 Security pass by the `security-reviewer` subagent against 07; fix all highs. Includes (deferred from R2): Supabase Auth CAPTCHA (Cloudflare Turnstile) on sign-up, sign-in, recover and OTP, with the token passed from our forms; `import 'server-only'` on the service-role client; CSP `img-src` pinned to our Supabase project.
 - R9.3 Sentry (web + both services), PostHog key events (signup_completed, course_joined, quest_passed, live_joined), uptime checks.
 - R9.4 Playwright E2E suite for the critical flows in 08; CI gates.
 - R9.5 Production deploy: domain, Vercel prod env, compile + runner prod services, Supabase prod project via migrations, backups on.

@@ -8,7 +8,7 @@ One rule makes every path consistent: **the sign-up screen only creates credenti
 | ------------------ | ------------------------------------------------------------------ |
 | `/login`           | Sign in                                                            |
 | `/signup`          | Create credentials                                                 |
-| `/verify`          | Enter the 6-digit email code                                       |
+| `/verify`          | Enter the 8-digit email code                                       |
 | `/forgot-password` | Request a reset code                                               |
 | `/reset-password`  | Set a new password                                                 |
 | `/auth/callback`   | OAuth + email-link return; exchanges code for session, then routes |
@@ -39,7 +39,7 @@ Industry-standard, three screens, progress bar across all of them.
 
 **2. Verify email (`/verify`)**
 
-- 6-digit code input (auto-advance, paste-friendly), "Resend code" with 60s cool-down.
+- 8-digit code input (auto-advance, paste-friendly; codes expire after 10 min), "Resend code" with 60s cool-down.
 - Use Supabase's email OTP: the confirmation email template shows `{{ .Token }}`; the page calls `verifyOtp`. The user never leaves the tab.
 - **Blocker:** Supabase's built-in email only delivers to your project team and about 2 emails/hour. Real students will never receive the code until **custom SMTP** (Resend, Postmark, or similar) is configured. This is phase R2 work, not launch polish (see `docs/decisions/ADR-004-auth-email.md`).
 
@@ -61,7 +61,7 @@ Industry-standard, three screens, progress bar across all of them.
 
 ## Forgot / reset password
 
-`/forgot-password` → email field → always shows "If that account exists, we sent a code" (no account enumeration) → `/reset-password` with 6-digit recovery code + new password + confirm → signed in → `/dashboard`.
+`/forgot-password` → email field → always shows "If that account exists, we sent a code" (no account enumeration) → `/reset-password` with 8-digit recovery code + new password + confirm → signed in → `/dashboard`.
 
 ## Middleware gates (server-side, in order)
 
@@ -78,7 +78,7 @@ Settings → "Account type": student ↔ self-learner freely. Becoming a teacher
 
 ## Account settings (same phase)
 
-Change password, link/unlink Google & GitHub (Supabase identity linking), change email (re-verify), sign out everywhere, export my data (JSON), delete account (type username to confirm; teacher courses must be archived or transferred first).
+Change password (current password required; with Supabase _secure password change_ on, a session older than 24 h must also enter an emailed reauthentication code), link/unlink Google & GitHub (Supabase identity linking), change email (re-verify), sign out everywhere, export my data (JSON), delete account (type username **and** reauthenticate: your password, or for Google/GitHub-only accounts a sign-in within the last 10 minutes; teacher courses must be archived or transferred first).
 
 ## Acceptance checks
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { CODE_LENGTH } from '@/lib/auth/codes';
 
 type Props = {
   value: string;
@@ -15,12 +16,12 @@ type Props = {
   label?: string;
 };
 
-/** 6-box code input: auto-advance, backspace goes back, paste fills all boxes. */
+/** Code input, one box per digit: auto-advance, backspace goes back, paste fills all boxes. */
 export function OtpInput({
   value,
   onChange,
   onComplete,
-  length = 6,
+  length = CODE_LENGTH,
   name = 'code',
   hasError,
   disabled,
@@ -72,7 +73,7 @@ export function OtpInput({
     <fieldset className="min-w-0" disabled={disabled}>
       <legend className="sr-only">{label}</legend>
       <input type="hidden" name={name} value={value} />
-      <div className="flex justify-between gap-2">
+      <div className="flex justify-between gap-1.5 sm:gap-2">
         {digits.map((d, i) => (
           <input
             key={i}
@@ -92,7 +93,7 @@ export function OtpInput({
             aria-label={`Digit ${i + 1} of ${length}`}
             aria-invalid={hasError || undefined}
             className={[
-              'h-14 w-full min-w-0 max-w-14 border-2 bg-bg text-center font-mono text-2xl font-bold text-text',
+              'h-12 w-full min-w-0 max-w-12 border-2 bg-bg text-center font-mono text-xl font-bold text-text sm:h-14 sm:max-w-14 sm:text-2xl',
               'transition-colors duration-150 focus:outline-none disabled:opacity-40',
               hasError
                 ? 'border-danger'

@@ -1,4 +1,4 @@
-# ADR 004: Auth email (6-digit OTP over custom SMTP)
+# ADR 004: Auth email (8-digit OTP over custom SMTP)
 
 **Status:** Accepted (R0, 2026-09-29). Set up in R2.
 **Supersedes:** nothing. Implements the email half of `11-auth-and-onboarding.md`.
@@ -13,7 +13,7 @@
 ## Decision
 
 1. **Email OTP through Supabase Auth, no magic links.**
-   - Every template renders `{{ .Token }}` (6 digits) and no `{{ .ConfirmationURL }}`: Confirm signup, Reset password, Change email address, Reauthentication. The app calls `supabase.auth.verifyOtp({ email, token, type })` with `type` = `'signup'`, `'recovery'` or `'email_change'`.
+   - Every template renders `{{ .Token }}` (8 digits) and no `{{ .ConfirmationURL }}`: Confirm signup, Reset password, Change email address, Reauthentication. The app calls `supabase.auth.verifyOtp({ email, token, type })` with `type` = `'signup'`, `'recovery'` or `'email_change'`.
    - Resend uses `supabase.auth.resend({ type: 'signup', email })`, with a 60 s client cool-down that matches Supabase's per-address send frequency.
    - OAuth (Google/GitHub) doesn't use email codes. OAuth users still go through `/onboarding`.
 2. **Custom SMTP provider: Resend**, on a subdomain we own (e.g. `mail.4rge.dev`), with SPF, DKIM and a DMARC record (`p=none` at first, then `quarantine`).
@@ -22,11 +22,12 @@
    - Check the current pricing and free limits for both on the day of setup. They change, and this ADR doesn't record numbers that may be stale.
 3. **Supabase Auth settings** (dashboard, per project; 09-deployment):
    - Confirm email **on**; Secure email change **on** (codes to both addresses).
-   - Email OTP length **6**; OTP expiry **15 min** (default is 1 h; shorter is safer, and still long enough for a lecture hall).
+   - Email OTP length **8**; OTP expiry **10 min** (changed 2026-10-02 from 6 digits / 15 min: Supabase's verify endpoint is callable directly, so the code space and lifetime are the real brake on guessing; see 07). The app reads both from `lib/auth/codes.ts`, which must match.
+   - Secure password change **on** (changed 2026-10-02): an old session needs the Reauthentication-template code to change the password.
    - Email send rate limit: raise it from the custom-SMTP default to **≥ 150/hour** so a whole class can sign up at once. Watch provider bounces after the first class.
    - Leaked-password protection **on** if the plan includes it (doc 11).
 4. **Local and CI testing:**
-   - `supabase start` runs a local mail catcher (Mailpit/Inbucket). Playwright reads the 6-digit code from its HTTP API, so R2 e2e tests cover sign-up and reset with no external service.
+   - `supabase start` runs a local mail catcher (Mailpit/Inbucket). Playwright reads the 8-digit code from its HTTP API, so R2 e2e tests cover sign-up and reset with no external service.
    - The real-inbox test (a Gmail and a university address) runs once SMTP is live and is recorded in the R2 report.
 5. **Account enumeration** (07-security):
    - `/forgot-password` always answers "If that account exists, we sent a code".

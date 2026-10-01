@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CODE_LENGTH, CODE_TTL_MINUTES } from '@/lib/auth/codes';
 import type { Metadata } from 'next';
 import { getPendingEmail } from '@/app/actions/auth';
 import { AuthPanel, FormMessage } from '@/components/auth/AuthPanel';
@@ -18,7 +19,7 @@ export default async function ResetPasswordPage({
   return (
     <AuthPanel
       title="Set a new password"
-      subtitle="Enter the 6-digit code from your email and choose a new password."
+      subtitle={`Enter the ${CODE_LENGTH}-digit code from your email and choose a new password.`}
       footer={
         <>
           No code?{' '}
@@ -34,8 +35,8 @@ export default async function ResetPasswordPage({
       <div className="space-y-5">
         {sent && (
           <FormMessage tone="info">
-            If an account exists for that email, we sent a code. It expires in
-            15 minutes. Check your spam folder too.
+            If an account exists for that email, we sent a code. It expires in{' '}
+            {CODE_TTL_MINUTES} minutes. Check your spam folder too.
           </FormMessage>
         )}
         <ResetForm initialEmail={email ?? ''} />

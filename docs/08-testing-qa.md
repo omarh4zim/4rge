@@ -18,7 +18,7 @@ lint · typecheck · unit · pgTAP · content:validate · build · Playwright cr
 
 ## Critical E2E flows
 
-1. Email signup → 6-digit code → onboarding (Student + class code) → dashboard shows the course.
+1. Email signup → 8-digit code → onboarding (Student + class code) → dashboard shows the course.
 2. OAuth-style signup (mocked provider in test env) cannot reach `/dashboard` without finishing onboarding.
 3. Login by username and by email; identical error for bad username vs bad password; forgot/reset password.
 4. Self-learner enrolls in the public course from the catalog and completes a lesson + practice item.

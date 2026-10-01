@@ -1,5 +1,6 @@
 'use client';
 
+import { CODE_LENGTH } from '@/lib/auth/codes';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Download, LogOut, ShieldAlert } from 'lucide-react';
@@ -93,7 +94,11 @@ export function AccountSettings(props: Props) {
         enabled={props.enabledProviders}
       />
       <SessionsAndDataCard />
-      <DeleteCard username={props.username} ownsCourses={props.ownsCourses} />
+      <DeleteCard
+        username={props.username}
+        ownsCourses={props.ownsCourses}
+        hasPassword={props.providers.includes('email')}
+      />
     </div>
   );
 }
@@ -358,7 +363,9 @@ function EmailCard({ email }: { email: string }) {
               type="submit"
               variant="primary"
               disabled={
-                pending || currentCode.length !== 6 || newCode.length !== 6
+                pending ||
+                currentCode.length !== CODE_LENGTH ||
+                newCode.length !== CODE_LENGTH
               }
             >
               {pending ? 'Confirming…' : 'Confirm new email'}
@@ -392,9 +399,11 @@ function PasswordCard({
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [nonce, setNonce] = useState('');
   const [state, setState] = useState<FormState>({});
   const [pending, start] = useTransition();
   const f = state.fieldErrors ?? {};
+  const needsCode = state.step === 'reauth';
 
   return (
     <Card title={hasPassword ? 'Password' : 'Set a password'}>
@@ -409,12 +418,19 @@ function PasswordCard({
         onSubmit={(e) => {
           e.preventDefault();
           start(async () => {
-            const r = await changePassword({ current, next, confirm });
+            const r = await changePassword({
+              current,
+              next,
+              confirm,
+              nonce: needsCode ? nonce : undefined,
+            });
             setState(r);
-            if (r.notice) {
+            if (r.fieldErrors?.nonce) setNonce('');
+            if (r.notice && r.step !== 'reauth') {
               setCurrent('');
               setNext('');
               setConfirm('');
+              setNonce('');
             }
           });
         }}
@@ -461,11 +477,29 @@ function PasswordCard({
             hasError={Boolean(f.confirm)}
           />
         </Field>
+        {needsCode && (
+          <div className="space-y-2">
+            <OtpInput
+              value={nonce}
+              onChange={setNonce}
+              name="nonce"
+              label="Confirmation code"
+              hasError={Boolean(f.nonce)}
+              autoFocus
+            />
+            {f.nonce && <p className="text-sm text-danger">{f.nonce}</p>}
+          </div>
+        )}
         <Result state={state} />
         <Button
           type="submit"
           variant="secondary"
-          disabled={pending || !next || !confirm}
+          disabled={
+            pending ||
+            !next ||
+            !confirm ||
+            (needsCode && nonce.length !== CODE_LENGTH)
+          }
         >
           {pending
             ? 'Saving…'
@@ -625,11 +659,14 @@ function SessionsAndDataCard() {
 function DeleteCard({
   username,
   ownsCourses,
+  hasPassword,
 }: {
   username: string;
   ownsCourses: boolean;
+  hasPassword: boolean;
 }) {
   const [confirm, setConfirm] = useState('');
+  const [password, setPassword] = useState('');
   const [state, setState] = useState<FormState>({});
   const [pending, start] = useTransition();
 
@@ -652,7 +689,9 @@ function DeleteCard({
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            start(async () => setState(await deleteAccount(confirm)));
+            start(async () =>
+              setState(await deleteAccount({ confirm, password }))
+            );
           }}
         >
           <Field
@@ -670,12 +709,34 @@ function DeleteCard({
               hasError={Boolean(state.fieldErrors?.confirm)}
             />
           </Field>
+          {hasPassword ? (
+            <Field
+              id="delete-password"
+              label="Your password"
+              error={state.fieldErrors?.password}
+            >
+              <PasswordField
+                id="delete-password"
+                name="password"
+                value={password}
+                onChange={setPassword}
+                autoComplete="current-password"
+                hasError={Boolean(state.fieldErrors?.password)}
+              />
+            </Field>
+          ) : (
+            <p className="text-xs text-muted">
+              For your safety, this works only within 10 minutes of signing in.
+            </p>
+          )}
           {state.error && <FormMessage>{state.error}</FormMessage>}
           <Button
             type="submit"
             variant="danger"
             disabled={
-              pending || confirm.trim().toLowerCase() !== username.toLowerCase()
+              pending ||
+              confirm.trim().toLowerCase() !== username.toLowerCase() ||
+              (hasPassword && !password)
             }
           >
             {pending ? 'Deleting…' : 'Delete my account'}

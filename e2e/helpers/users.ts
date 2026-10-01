@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { SERVICE_ROLE_KEY, SUPABASE_URL } from './env';
 
@@ -103,4 +104,27 @@ export async function createPublicCourse(title: string) {
     .single();
   if (error) throw error;
   return { id: data.id as string, title };
+}
+
+/**
+ * Backdates a user's sessions in the LOCAL database container, to exercise
+ * age-dependent auth rules (secure password change). Never a hosted project.
+ */
+export function ageSessions(userId: string, age: string) {
+  if (
+    !/^[0-9a-f-]{36}$/.test(userId) ||
+    !/^\d+ (minutes|hours|days)$/.test(age)
+  )
+    throw new Error('bad args');
+  execFileSync('docker', [
+    'exec',
+    'supabase_db_fluttercraft',
+    'psql',
+    '-U',
+    'postgres',
+    '-v',
+    'ON_ERROR_STOP=1',
+    '-c',
+    `update auth.sessions set created_at = now() - interval '${age}', updated_at = now() - interval '${age}' where user_id = '${userId}'`,
+  ]);
 }

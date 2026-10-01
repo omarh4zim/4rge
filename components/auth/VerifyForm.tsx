@@ -1,5 +1,6 @@
 'use client';
 
+import { CODE_LENGTH } from '@/lib/auth/codes';
 import {
   useActionState,
   useEffect,
@@ -63,7 +64,7 @@ export function VerifyForm() {
           variant="primary"
           size="lg"
           className="w-full"
-          disabled={pending || code.length !== 6}
+          disabled={pending || code.length !== CODE_LENGTH}
         >
           {pending ? 'Checking…' : 'Verify email'}
         </Button>

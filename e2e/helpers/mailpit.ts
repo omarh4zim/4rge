@@ -8,7 +8,7 @@ async function search(email: string): Promise<Summary[]> {
   return ((await res.json()) as { messages: Summary[] }).messages;
 }
 
-/** Polls the local mail catcher for the newest 6-digit code sent to `email` after `since`. */
+/** Polls the local mail catcher for the newest 8-digit code sent to `email` after `since`. */
 export async function latestCode(
   email: string,
   since: Date,
@@ -20,7 +20,7 @@ export async function latestCode(
       .filter((m) => new Date(m.Created).getTime() >= since.getTime() - 1000)
       .sort((a, b) => +new Date(b.Created) - +new Date(a.Created));
     for (const m of fresh) {
-      const code = m.Subject.match(/\b(\d{6})\b/)?.[1];
+      const code = m.Subject.match(/\b(\d{8})\b/)?.[1];
       if (code) return code;
     }
     await new Promise((r) => setTimeout(r, 500));

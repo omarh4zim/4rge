@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CODE_NOUN } from '@/lib/auth/codes';
 import type { Metadata } from 'next';
 import { AuthPanel } from '@/components/auth/AuthPanel';
 import { ForgotForm } from '@/components/auth/ForgotForm';
@@ -9,7 +10,7 @@ export default function ForgotPasswordPage() {
   return (
     <AuthPanel
       title="Forgot your password?"
-      subtitle="Enter your account email. We'll send a 6-digit code to reset it."
+      subtitle={`Enter your account email. We'll send ${CODE_NOUN} to reset it.`}
       footer={
         <>
           Remembered it?{' '}

@@ -1,11 +1,14 @@
 import { z } from 'zod';
 import { USERNAME_RE, RESERVED_USERNAMES } from './username';
+import { CODE_LENGTH } from './codes';
 
 /** Shape of every auth form action result. */
 export type FormState = {
   error?: string;
   fieldErrors?: Record<string, string>;
   notice?: string;
+  /** The action needs a reauthentication code (emailed) before it can finish. */
+  step?: 'reauth';
 };
 
 export const emailSchema = z
@@ -32,7 +35,10 @@ export const passwordSchema = z
 export const codeSchema = z
   .string()
   .trim()
-  .regex(/^\d{6}$/, 'Enter the 6-digit code.');
+  .regex(
+    new RegExp('^[0-9]{' + CODE_LENGTH + '}$'),
+    `Enter the ${CODE_LENGTH}-digit code.`
+  );
 
 export const usernameSchema = z
   .string()

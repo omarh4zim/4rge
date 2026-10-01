@@ -10,7 +10,7 @@ async function fillSignup(page: Page, email: string) {
   await page.getByLabel(/I agree/).check();
 }
 
-test('email sign-up → 6-digit code → onboarding', async ({ page }) => {
+test('email sign-up → 8-digit code → onboarding', async ({ page }) => {
   const email = uniqueEmail('signup');
   await fillSignup(page, email);
   const sentAt = new Date();
@@ -21,7 +21,7 @@ test('email sign-up → 6-digit code → onboarding', async ({ page }) => {
 
   const code = await latestCode(email, sentAt);
   // Filling one box spreads the code across all six (like OS autofill).
-  await page.getByLabel('Digit 1 of 6').fill(code);
+  await page.getByLabel('Digit 1 of 8').fill(code);
   await expect(page).toHaveURL(/\/onboarding$/, { timeout: 20_000 });
 });
 
@@ -32,7 +32,7 @@ test('a wrong code shows a helpful error and keeps you on /verify', async ({
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL(/\/verify$/);
 
-  await page.getByLabel('Digit 1 of 6').fill('000000');
+  await page.getByLabel('Digit 1 of 8').fill('00000000');
   await expect(page.locator('#code-error')).toContainText('didn');
   await expect(page).toHaveURL(/\/verify$/);
 });

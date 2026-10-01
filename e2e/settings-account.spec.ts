@@ -3,6 +3,7 @@ import { login } from './helpers/auth';
 import { latestCode } from './helpers/mailpit';
 import {
   admin,
+  ageSessions,
   createUser,
   STRONG_PASSWORD,
   uniqueEmail,
@@ -93,11 +94,11 @@ test('change email with codes from both addresses', async ({ page }) => {
   ]);
   await card
     .getByRole('group', { name: 'Code from current email' })
-    .getByLabel('Digit 1 of 6')
+    .getByLabel('Digit 1 of 8')
     .fill(currentCode);
   await card
     .getByRole('group', { name: 'Code from new email' })
-    .getByLabel('Digit 1 of 6')
+    .getByLabel('Digit 1 of 8')
     .fill(newCode);
   await card.getByRole('button', { name: 'Confirm new email' }).click();
   await expect(card.getByText(`Your email is now ${newEmail}.`)).toBeVisible();
@@ -130,6 +131,13 @@ test('delete account: type the username, then the account is gone', async ({
   const button = card.getByRole('button', { name: 'Delete my account' });
   await expect(button).toBeDisabled();
   await card.getByLabel(`Type ${u.username} to confirm`).fill(u.username);
+  await expect(button).toBeDisabled(); // password still missing
+  await card.getByLabel('Your password').fill('not-my-password-1');
+  await button.click();
+  await expect(card.getByText("That isn't your password.")).toBeVisible();
+  expect((await admin.auth.admin.getUserById(u.id)).data.user).not.toBeNull();
+
+  await card.getByLabel('Your password').fill(STRONG_PASSWORD);
   await button.click();
   await expect(page).toHaveURL(/\/\?deleted=1$/, { timeout: 20_000 });
   const { data } = await admin.auth.admin.getUserById(u.id);
@@ -142,4 +150,43 @@ test('sign out everywhere ends the session', async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/login\?next=%2Fdashboard$/);
+});
+
+test('secure password change: an old session must confirm with an emailed code', async ({
+  page,
+  browser,
+}) => {
+  const u = await signedInStudent(page, 'reauth');
+  // Make this session look 2 days old (local stack only), so Supabase's
+  // secure_password_change demands reauthentication.
+  ageSessions(u.id, '2 days');
+  const card = page.getByRole('region', { name: 'Password' });
+  const next = 'harbor-quiet-pixel-58';
+  await card.getByLabel('Current password').fill(STRONG_PASSWORD);
+  await card.getByLabel('New password', { exact: true }).fill(next);
+  await card.getByLabel('Confirm new password').fill(next);
+  const since = new Date();
+  await card.getByRole('button', { name: 'Change password' }).click();
+  await expect(card.getByText("confirm it's you")).toBeVisible();
+
+  const code = await latestCode(u.email, since);
+  await card
+    .getByRole('group', { name: 'Confirmation code' })
+    .getByLabel('Digit 1 of 8')
+    .fill('00000000');
+  await card.getByRole('button', { name: 'Change password' }).click();
+  await expect(card.getByText("That code didn't work.")).toBeVisible();
+
+  await card
+    .getByRole('group', { name: 'Confirmation code' })
+    .getByLabel('Digit 1 of 8')
+    .fill(code);
+  await card.getByRole('button', { name: 'Change password' }).click();
+  await expect(card.getByText('Password changed.')).toBeVisible();
+
+  const ctx = await browser.newContext();
+  const p2 = await ctx.newPage();
+  await login(p2, u.username, next);
+  await expect(p2).toHaveURL(/\/dashboard$/);
+  await ctx.close();
 });

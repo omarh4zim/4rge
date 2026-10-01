@@ -1,5 +1,6 @@
 'use client';
 
+import { CODE_LENGTH } from '@/lib/auth/codes';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { resetPassword } from '@/app/actions/auth';
@@ -112,7 +113,7 @@ export function ResetForm({ initialEmail }: { initialEmail: string }) {
         variant="primary"
         size="lg"
         className="w-full"
-        disabled={pending || code.length !== 6}
+        disabled={pending || code.length !== CODE_LENGTH}
       >
         {pending ? 'Saving…' : 'Set new password'}
       </Button>

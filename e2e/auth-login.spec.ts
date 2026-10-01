@@ -86,7 +86,7 @@ test('an unconfirmed account is sent to /verify with a fresh code', async ({
   await expect(page).toHaveURL(/\/verify\?resent=1$/);
   await expect(page.getByText("isn't confirmed yet")).toBeVisible();
   const code = await latestCode(email, since);
-  await page.getByLabel('Digit 1 of 6').fill(code);
+  await page.getByLabel('Digit 1 of 8').fill(code);
   await expect(page).toHaveURL(/\/onboarding$/, { timeout: 20_000 });
 });
 
@@ -106,7 +106,7 @@ test('forgot → reset password end-to-end, then sign in with the new one', asyn
   await expect(page.getByLabel('Email', { exact: true })).toHaveValue(u.email);
 
   const code = await latestCode(u.email, since);
-  await page.getByLabel('Digit 1 of 6').fill(code);
+  await page.getByLabel('Digit 1 of 8').fill(code);
   await page.getByLabel('New password', { exact: true }).fill(newPassword);
   await page.getByLabel('Confirm new password').fill(newPassword);
   await page.getByRole('button', { name: 'Set new password' }).click();

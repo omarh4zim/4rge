@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CODE_NOUN } from '@/lib/auth/codes';
 import type { Metadata } from 'next';
 import { AuthPanel } from '@/components/auth/AuthPanel';
 import { OAuthButtons, OrDivider } from '@/components/auth/OAuthButtons';
@@ -16,7 +17,7 @@ export default async function SignUpPage() {
   return (
     <AuthPanel
       title="Create your account"
-      subtitle="Takes a minute. We'll email you a 6-digit code to confirm it's you."
+      subtitle={`Takes a minute. We'll email you ${CODE_NOUN} to confirm it's you.`}
       top={<StepProgress current={1} />}
       footer={
         <>

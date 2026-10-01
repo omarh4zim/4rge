@@ -94,11 +94,11 @@ for (const size of SIZES) {
       await page.getByRole('button', { name: 'Create account' }).click();
       await expect(page).toHaveURL(/\/verify$/);
       await shoot(page, '08-verify');
-      await page.getByLabel('Digit 1 of 6').fill('000000');
+      await page.getByLabel('Digit 1 of 8').fill('00000000');
       await expect(page.locator('#code-error')).toBeVisible();
       await shoot(page, '09-verify-wrong-code');
       await page
-        .getByLabel('Digit 1 of 6')
+        .getByLabel('Digit 1 of 8')
         .fill(await latestCode(email, since));
       await expect(page).toHaveURL(/\/onboarding$/, { timeout: 20_000 });
       await shoot(page, '10-onboarding-type');
@@ -123,7 +123,7 @@ for (const size of SIZES) {
       await page.getByRole('button', { name: 'Send reset code' }).click();
       await expect(page).toHaveURL(/reset-password/);
       await shoot(page, '13-reset');
-      await page.getByLabel('Digit 1 of 6').fill('123456');
+      await page.getByLabel('Digit 1 of 8').fill('12345678');
       await page
         .getByLabel('New password', { exact: true })
         .fill('amber-canyon-lantern-81');

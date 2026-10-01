@@ -20,11 +20,11 @@ Supabase Auth (dashboard, not env): Google + GitHub provider keys, redirect URLs
 
 `supabase/config.toml` sets these for the local stack only. Hosted projects need them in the dashboard:
 
-- Authentication → Sign In / Providers → Email: Confirm email **on**, Secure email change **on**, Email OTP expiration **900** s, OTP length **6**, Minimum password length **10**, leaked-password protection **on** if the plan has it.
+- Authentication → Sign In / Providers → Email: Confirm email **on**, Secure email change **on**, Secure password change **on**, Email OTP expiration **600** s, OTP length **8** (must match `lib/auth/codes.ts`), Minimum password length **10**, leaked-password protection **on** if the plan has it.
 - Authentication → Sign In / Providers: **Allow manual linking on** (Settings → link Google/GitHub). Google on; GitHub on once its OAuth app exists.
 - Authentication → Emails → Templates: paste `supabase/templates/{confirmation,recovery,email_change,reauthentication}.html` with the subjects from `config.toml`.
 - Authentication → Emails → SMTP: custom SMTP (ADR-004). Minimum interval 60 s.
-- Authentication → Rate Limits: emails/hour ≥ 100 (≥ 150 once on the real provider). Sign-in/sign-up limits are **per IP**, and all app auth calls come from the web server, so a class-sized burst may need a higher sign-in/sign-up limit (see the R2 report). Do **not** raise _token verifications_: it's the main brake on guessing 6-digit codes via direct API calls (doc 07).
+- Authentication → Rate Limits: emails/hour ≥ 100 (≥ 150 once on the real provider). Sign-in/sign-up limits are **per IP**, and all app auth calls come from the web server, so a class-sized burst may need a higher sign-in/sign-up limit (see the R2 report). Do **not** raise _token verifications_: it's the main brake on guessing email codes via direct API calls (doc 07).
 - Authentication → URL Configuration: Site URL and redirect URLs `<origin>/auth/callback` for each environment.
 
 ## 👤 One-time setup only a human can do

@@ -19,6 +19,7 @@ import {
   usernameSchema,
   type FormState,
 } from '@/lib/auth/schemas';
+import { CODE_LENGTH, CODE_NOUN } from '@/lib/auth/codes';
 
 const TOO_MANY = 'Too many attempts. Wait a few minutes, then try again.';
 
@@ -40,10 +41,35 @@ function hasPassword(user: {
 
 // ── Password ──────────────────────────────────────────────────────────────
 
+/**
+ * Throwaway client for checking a password without touching the real
+ * session cookies.
+ */
+async function passwordIsCorrect(
+  email: string,
+  password: string
+): Promise<boolean> {
+  const probe = createPlainClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } }
+  );
+  const { error } = await probe.auth.signInWithPassword({ email, password });
+  if (error) return false;
+  await probe.auth.signOut({ scope: 'local' });
+  return true;
+}
+
+/**
+ * Secure password change (Supabase "secure_password_change" on): when the
+ * session is older than Supabase allows, updateUser needs a reauthentication
+ * code. We email one and the form asks for it (`step: 'reauth'`).
+ */
 export async function changePassword(input: {
   current?: string;
   next: string;
   confirm: string;
+  nonce?: string;
 }): Promise<FormState> {
   const { supabase, user } = await requireUser();
   if (input.next !== input.confirm)
@@ -58,26 +84,49 @@ export async function changePassword(input: {
   if (hasPassword(user)) {
     if (!input.current)
       return { fieldErrors: { current: 'Enter your current password.' } };
-    // Check the current password on a throwaway client, so the real session
-    // cookies aren't touched.
-    const probe = createPlainClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        auth: { persistSession: false, autoRefreshToken: false },
-      }
-    );
-    const { error } = await probe.auth.signInWithPassword({
-      email: user.email!,
-      password: input.current,
-    });
-    if (error)
+    if (!(await passwordIsCorrect(user.email!, input.current)))
       return { fieldErrors: { current: "That isn't your current password." } };
-    await probe.auth.signOut({ scope: 'local' });
   }
 
-  const { error } = await supabase.auth.updateUser({ password: input.next });
+  const nonce = input.nonce?.trim() || undefined;
+  if (nonce && !codeSchema.safeParse(nonce).success) {
+    return {
+      step: 'reauth',
+      fieldErrors: { nonce: `Enter the ${CODE_LENGTH}-digit code.` },
+    };
+  }
+  const { error } = await supabase.auth.updateUser({
+    password: input.next,
+    nonce,
+  });
   if (error) {
+    if (error.code === 'reauthentication_needed') {
+      if (!(await consumeRateLimit('resend', `reauth:${user.id}`)))
+        return { error: TOO_MANY };
+      const { error: sendError } = await supabase.auth.reauthenticate();
+      if (sendError) {
+        console.error(
+          'reauthenticate failed:',
+          sendError.code,
+          sendError.message
+        );
+        return {
+          error: "We couldn't send a confirmation code. Try again in a minute.",
+        };
+      }
+      return {
+        step: 'reauth',
+        notice: `For your safety, confirm it's you: we emailed ${CODE_NOUN} to ${user.email}.`,
+      };
+    }
+    if (error.code === 'reauthentication_not_valid') {
+      return {
+        step: 'reauth',
+        fieldErrors: {
+          nonce: "That code didn't work. Check the latest email.",
+        },
+      };
+    }
     if (error.code === 'same_password')
       return {
         fieldErrors: { next: 'That is your current password. Pick a new one.' },
@@ -233,10 +282,35 @@ export async function changeUsername(username: string): Promise<FormState> {
 
 // ── Delete account ──────────────────────────────────────────────────────────
 
-export async function deleteAccount(
-  confirmUsername: string
-): Promise<FormState> {
+/** OAuth-only accounts have no password to re-enter: require a fresh sign-in instead. */
+const RECENT_SIGN_IN_MS = 10 * 60 * 1000;
+
+export async function deleteAccount(input: {
+  confirm: string;
+  password?: string;
+}): Promise<FormState> {
   const { supabase, user } = await requireUser();
+  const confirmUsername = input.confirm;
+
+  // Reauthentication before an irreversible action: the password for email
+  // accounts, a sign-in within the last 10 minutes for OAuth-only accounts.
+  if (hasPassword(user)) {
+    if (!input.password)
+      return { fieldErrors: { password: 'Enter your password.' } };
+    if (!(await consumeRateLimit('login', `delete:${user.id}`)))
+      return { error: TOO_MANY };
+    if (!(await passwordIsCorrect(user.email!, input.password))) {
+      return { fieldErrors: { password: "That isn't your password." } };
+    }
+  } else {
+    const last = user.last_sign_in_at ? Date.parse(user.last_sign_in_at) : 0;
+    if (Date.now() - last > RECENT_SIGN_IN_MS) {
+      return {
+        error:
+          'For your safety, sign out, sign in again with Google or GitHub, then delete within 10 minutes.',
+      };
+    }
+  }
   const { data: profile } = await supabase
     .from('profiles')
     .select('username')

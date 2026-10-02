@@ -167,7 +167,7 @@ export function QuizForm({
               ? earned
                 ? `Passed! +${earned} XP.`
                 : 'Passed!'
-              : 'Almost. You need 70% to pass. Fix the ones marked and try again.'}
+              : 'Not yet. You need 70% to pass. Review the lesson and try again.'}
           </p>
           {result.passed && nextHref && (
             <Link

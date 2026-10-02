@@ -1,7 +1,7 @@
 -- R3: anon catalog, course outline, leaderboards, profile RPCs, complete_item.
 begin;
 \ir _fixtures.psql
-select plan(30);
+select plan(38);
 
 -- Fixture additions: XP for the student in c3 and a user without a username.
 insert into auth.users (id, email, aud, role) values
@@ -104,6 +104,53 @@ select is(public.complete_item('00000000-0000-0000-0000-000000000051',
   '00000000-0000-0000-0000-0000000000a6', 'lesson_read', 2), false, 'completing again awards nothing');
 select throws_ok($$select public.complete_item('00000000-0000-0000-0000-000000000057',
   '00000000-0000-0000-0000-0000000000a6', 'lesson_read', 2)$$, '42501', null, 'non-members cannot complete items');
+reset role;
+
+-- 6. Security review fixes -------------------------------------------------
+select throws_ok($$update public.course_items set xp = 151 where id = '00000000-0000-0000-0000-0000000000a6'$$,
+  '23514', null, 'item XP is capped at 150');
+update public.course_modules set description = 'Spoiler: the exam answers' where id = '00000000-0000-0000-0000-0000000000e2';
+select tests.as_user('00000000-0000-0000-0000-000000000051');
+select is((select description from public.course_outline('00000000-0000-0000-0000-0000000000c3') where title = 'Week 9'),
+  null, 'unreleased module descriptions are hidden');
+reset role;
+
+-- Owner joining their own course: course comes back, no enrollment, no XP.
+update public.courses set join_code = 'OWNR2345' where id = '00000000-0000-0000-0000-0000000000c3';
+select tests.as_user('00000000-0000-0000-0000-00000000000a');
+select results_eq($$select slug from public.join_course_by_code('OWNR2345')$$, $$values ('a-live')$$,
+  'the owner can use their own code');
+reset role;
+select is((select count(*) from public.enrollments
+           where user_id = '00000000-0000-0000-0000-00000000000a')::int, 0, 'but is not enrolled as a student');
+insert into public.enrollments (user_id, course_id) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000c3');
+select tests.as_service();
+select throws_ok($$select public.complete_item('00000000-0000-0000-0000-00000000000a',
+  '00000000-0000-0000-0000-0000000000a6', 'lesson_read', 2)$$, '42501', null, 'owners never earn XP in their own course');
+reset role;
+
+-- Materials: readable only through a visible item (or by the owner).
+insert into storage.objects (bucket_id, name) values
+  ('course-materials', 'courses/00000000-0000-0000-0000-0000000000c3/week1.pdf'),
+  ('course-materials', 'courses/00000000-0000-0000-0000-0000000000c3/week9-solutions.pdf');
+insert into public.course_items (id, module_id, kind, title, position, published, material_path) values
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000e1', 'material', 'Slides', 4, true,
+   'courses/00000000-0000-0000-0000-0000000000c3/week1.pdf'),
+  ('00000000-0000-0000-0000-0000000000b9', '00000000-0000-0000-0000-0000000000e2', 'material', 'Solutions', 2, true,
+   'courses/00000000-0000-0000-0000-0000000000c3/week9-solutions.pdf');
+select tests.as_user('00000000-0000-0000-0000-000000000051');
+select results_eq($$select name from storage.objects where bucket_id = 'course-materials' order by name$$,
+  $$values ('courses/00000000-0000-0000-0000-0000000000c3/week1.pdf')$$,
+  'a member sees released material files only (not the unreleased module''s)');
+reset role;
+select tests.as_user('00000000-0000-0000-0000-000000000057');
+select is((select count(*) from storage.objects where bucket_id = 'course-materials')::int, 0,
+  'strangers see no material files');
+reset role;
+select tests.as_user('00000000-0000-0000-0000-00000000000a');
+select is((select count(*) from storage.objects where bucket_id = 'course-materials')::int, 2,
+  'the owner sees all their files');
 reset role;
 
 select * from finish();

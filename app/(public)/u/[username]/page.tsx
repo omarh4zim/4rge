@@ -8,9 +8,17 @@ import { ActivityHeatmap } from '@/components/profile/ActivityHeatmap';
 
 type Props = { params: Promise<{ username: string }> };
 
+function decode(raw: string): string | null {
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username } = await params;
-  return { title: `@${decodeURIComponent(username)} · 4RGE` };
+  return { title: `@${decode(username) ?? username} · 4RGE` };
 }
 
 /**
@@ -18,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * (public_profiles view), badges and daily XP via read-only RPCs.
  */
 export default async function PublicProfilePage({ params }: Props) {
-  const username = decodeURIComponent((await params).username).toLowerCase();
+  const username = decode((await params).username)?.toLowerCase() ?? '';
   if (!/^[a-z][a-z0-9_]{2,19}$/.test(username)) notFound();
 
   const supabase = await createClient();

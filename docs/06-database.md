@@ -109,7 +109,7 @@ create table course_items (
   title text not null,
   position int not null,
   published boolean not null default false,
-  xp int not null default 0,
+  xp int not null default 0 check (xp between 0 and 150),  -- R3 cap (doc 04 max + bonus)
   due_at timestamptz,
   body_md text,                             -- lesson text / practice instructions
   material_path text,                       -- storage path for 'material' (PDF)
@@ -249,7 +249,7 @@ Helper functions (security definer, stable) live in the `private` schema. The Da
 
 ### Storage
 
-- Bucket `course-materials` (private). Path `courses/<course_id>/<file>`. Read if `can_view_course`; write/delete if owner. PDF only, ≤25 MB. Serve via short-lived signed URLs.
+- Bucket `course-materials` (private). Path `courses/<course_id>/<file>`. Read: the owner, or anyone who can see (published, released) a material item whose `material_path` is that file (R3; unreleased handouts stay private and other files can't be listed); write/delete if owner. PDF only, ≤25 MB. Serve via short-lived signed URLs.
 - Bucket `avatars` (public read, owner write, image types, ≤2 MB).
 
 ## RPCs
@@ -262,11 +262,11 @@ Helper functions (security definer, stable) live in the `private` schema. The Da
 - `resolve_username_email(username)` — service role only (login by username).
 - `award_xp(user_id, item_id, reason, amount)` — service role only; idempotent; updates streak in the same transaction using the user's timezone.
 - **R3 read-only RPCs** (security definer, public-profile fields only):
-  - `course_outline(course_id)` — authenticated; every module of a course the caller may view, **including unreleased ones** (title, description, `release_at`, `released`), never their items. Drives the "Opens Oct 12" locked sections.
+  - `course_outline(course_id)` — authenticated; every module of a course the caller may view, **including unreleased ones** (title, `release_at`, `released`; the description only once released), never their items. Drives the "Opens Oct 12" locked sections.
   - `course_item_counts(course_ids[])` — anon + authenticated; published, released item counts for course cards. Anon gets public + published courses only.
   - `leaderboard(scope 'global'|'course', period 'all'|'week', course_id, limit ≤100)` — global for anyone; course scope for the owner or active members, refused (42501) when `courses.leaderboard_hidden` and the caller isn't the owner. Weekly = `xp_events` of the last 7 days. Returns the top N plus the caller's own row (`is_me`).
   - `profile_badges(username)`, `profile_activity(username)` — anon + authenticated; earned achievement ids, and XP per local day over the last year (heatmap).
-- `complete_item(user_id, item_id, reason 'lesson_read'|'quiz_pass', xp)` — service role only. The item must be a published, released lesson/quiz in a published course and the user an active member; marks `item_progress` completed and calls `award_xp`. Idempotent.
+- `complete_item(user_id, item_id, reason 'lesson_read'|'quiz_pass', xp)` — service role only. The item must be a published, released lesson/quiz in a published course and the user an active member; marks `item_progress` completed and calls `award_xp` (XP clamped to 0–150). Refuses the course owner. Idempotent.
 - `rotate_join_code(course_id)` — owner only, private courses only. This is the only way a course gets a join code (8 chars from an unambiguous alphabet); a new private course has none until it's called.
 
 ## Migration from v1 (one migration + one data script, run on a Supabase branch/dev first)

@@ -40,7 +40,9 @@ create function public.course_outline(p_course_id uuid)
 returns table (id uuid, title text, description text, "position" int, release_at timestamptz, released boolean)
 language sql stable security definer set search_path = ''
 as $$
-  select m.id, m.title, m.description, m.position, m.release_at,
+  select m.id, m.title,
+         case when m.release_at is null or m.release_at <= now() then m.description end,
+         m.position, m.release_at,
          (m.release_at is null or m.release_at <= now()) as released
   from public.course_modules m
   where m.course_id = p_course_id
@@ -230,7 +232,11 @@ begin
   if not exists (
     select 1 from public.enrollments e
     where e.user_id = p_user_id and e.course_id = v_course and e.status = 'active'
+  ) or exists (
+    select 1 from public.courses c where c.id = v_course and c.owner_id = p_user_id
   ) then
+    -- Owners never earn XP in their own course (doc 07: a self-selected
+    -- teacher gets nothing outside their own courses, incl. free XP).
     raise exception 'not enrolled' using errcode = '42501';
   end if;
 
@@ -241,7 +247,7 @@ begin
         attempts = public.item_progress.attempts + 1,
         completed_at = coalesce(public.item_progress.completed_at, now());
 
-  return public.award_xp(p_user_id, p_item_id, p_reason, greatest(coalesce(p_xp, 0), 0));
+  return public.award_xp(p_user_id, p_item_id, p_reason, least(greatest(coalesce(p_xp, 0), 0), 150));
 end;
 $$;
 
@@ -257,3 +263,81 @@ grant execute on function
   public.profile_badges(text), public.profile_activity(text)
   to anon, authenticated;
 grant execute on function public.complete_item(uuid, uuid, text, int) to service_role;
+
+
+-- 5. Security review fixes (R3) ---------------------------------------------
+-- 5a. XP per item is bounded (doc 04: Boss 100 + at most +50% bonus = 150), so
+--     a teacher can't mint arbitrary XP (or overflow total_xp) via their items.
+alter table public.course_items
+  add constraint course_items_xp_range check (xp between 0 and 150);
+
+-- 5b. An owner "joining" their own course gets the course back but no
+--     enrollment (no student row, no XP path). Otherwise unchanged from R2.
+create or replace function public.join_course_by_code(p_code text)
+returns table (id uuid, slug text, title text)
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_key text;
+  v_course public.courses;
+  v_status text;
+begin
+  if v_uid is null then
+    raise exception 'not signed in' using errcode = '42501';
+  end if;
+  v_key := 'join:' || v_uid::text;
+  if current_setting('transaction_read_only')::boolean then
+    raise exception 'call this with POST' using errcode = '25006';
+  end if;
+  perform pg_advisory_xact_lock(hashtext(v_key));
+  if private.rate_limit_exceeded(v_key, 10, 3600) then
+    raise exception 'too many attempts' using errcode = 'RL429';
+  end if;
+
+  select * into v_course from public.courses c
+  where c.join_code = upper(btrim(p_code))
+    and c.join_code_enabled
+    and c.status = 'published'
+    and c.visibility = 'private';
+  if not found then
+    perform private.rate_limit_record(v_key, 3600);
+    return;
+  end if;
+
+  if v_course.owner_id <> v_uid then
+    select e.status into v_status from public.enrollments e
+    where e.user_id = v_uid and e.course_id = v_course.id;
+
+    if v_status = 'removed' then
+      raise exception 'you were removed from this course; ask the teacher' using errcode = '42501';
+    elsif v_status is null then
+      insert into public.enrollments (user_id, course_id) values (v_uid, v_course.id)
+      on conflict do nothing;
+    elsif v_status = 'left' then
+      update public.enrollments set status = 'active', enrolled_at = now()
+      where user_id = v_uid and course_id = v_course.id;
+    end if;
+  end if;
+
+  return query select v_course.id, v_course.slug, v_course.title;
+end;
+$$;
+revoke all on function public.join_course_by_code(text) from public, anon;
+grant execute on function public.join_course_by_code(text) to authenticated;
+
+-- 5c. Course materials follow item visibility, not just course visibility:
+--     a file is readable by the owner, or when a visible (published,
+--     released) material item points at it. No listing of other files.
+drop policy materials_read on storage.objects;
+create policy materials_read on storage.objects
+  for select to authenticated using (
+    bucket_id = 'course-materials'
+    and (
+      private.is_course_owner(private.material_course_id(name))
+      or exists (
+        select 1 from public.course_items i
+        where i.material_path = name and private.can_view_item(i.id)
+      )
+    )
+  );

@@ -30,7 +30,13 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  return { title: `${decodeURIComponent(slug)} · 4RGE` };
+  let name = slug;
+  try {
+    name = decodeURIComponent(slug);
+  } catch {
+    // malformed escape: keep the raw slug for the title
+  }
+  return { title: `${name} · 4RGE` };
 }
 
 const dateFmt = new Intl.DateTimeFormat('en', {

@@ -42,7 +42,9 @@ function components(runnable: boolean): Components {
         href={href}
         className="text-cyan underline underline-offset-2 hover:text-text"
         rel="noopener noreferrer nofollow"
-        target={href?.startsWith('/') ? undefined : '_blank'}
+        target={
+          href?.startsWith('/') && !href.startsWith('//') ? undefined : '_blank'
+        }
       >
         {children}
       </a>

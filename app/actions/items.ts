@@ -36,11 +36,18 @@ async function visibleItem(itemId: string, kind: 'lesson' | 'quiz') {
   if (!user) return null;
   const { data: item } = await supabase
     .from('course_items')
-    .select('id, kind, xp, quiz')
+    .select('id, kind, xp, quiz, course_modules!inner(course_id)')
     .eq('id', itemId)
     .eq('kind', kind)
     .maybeSingle();
-  return item ? { user, item } : null;
+  if (!item) return null;
+  const { data: enrollment } = await supabase
+    .from('enrollments')
+    .select('status')
+    .eq('user_id', user.id)
+    .eq('course_id', item.course_modules.course_id)
+    .maybeSingle();
+  return { user, item, member: enrollment?.status === 'active' };
 }
 
 async function complete(
@@ -76,6 +83,7 @@ export async function submitQuiz(
 ): Promise<QuizSubmitResult> {
   const found = await visibleItem(itemId, 'quiz');
   if (!found) return { error: "We couldn't find that quiz." };
+  if (!found.member) return { error: NOT_ENROLLED };
   const submitted = submissionSchema.safeParse(answers);
   const quiz = parseQuiz(found.item.quiz);
   if (!submitted.success || !quiz)
@@ -100,7 +108,10 @@ export async function submitQuiz(
     return { error: "This quiz can't be graded yet. Let your teacher know." };
   }
 
-  const result = gradeQuiz(quiz, key, submitted.data);
+  const graded = gradeQuiz(quiz, key, submitted.data);
+  // Per-question right/wrong only after a pass: otherwise a few submissions
+  // would reveal the whole key (security review, R3).
+  const result = graded.passed ? graded : { ...graded, results: {} };
   if (!result.passed) return { result, xpAwarded: 0 };
   const xp = found.item.xp > 0 ? found.item.xp : DEFAULT_XP.quiz;
   return {

@@ -17,6 +17,10 @@ insert into public.snippets (id, owner_id, title, code, is_public) values
   ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-000000000051', 'Private', 'void main() {}', false);
 insert into storage.objects (bucket_id, name) values
   ('course-materials', 'courses/00000000-0000-0000-0000-0000000000c3/week1.pdf');
+-- Since R3 a file is readable through a visible material item that points at it.
+insert into public.course_items (module_id, kind, title, position, published, material_path) values
+  ('00000000-0000-0000-0000-0000000000e1', 'material', 'Week 1 PDF', 9, true,
+   'courses/00000000-0000-0000-0000-0000000000c3/week1.pdf');
 
 -- ANNOUNCEMENTS -------------------------------------------------------------
 select tests.as_user('00000000-0000-0000-0000-000000000051');

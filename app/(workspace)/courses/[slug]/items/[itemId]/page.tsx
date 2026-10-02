@@ -99,7 +99,7 @@ export default async function ItemPage({ params }: Props) {
             ) : (
               <p className="text-sm text-muted">This lesson is empty.</p>
             )}
-            {member && (
+            {course.enrolled && !course.isOwner && (
               <MarkReadButton
                 itemId={item.id}
                 completed={ctx.completed}
@@ -126,7 +126,7 @@ export default async function ItemPage({ params }: Props) {
                   This quiz isn&apos;t ready yet. Check back later.
                 </FormMessage>
               );
-            return member ? (
+            return course.enrolled && !course.isOwner ? (
               <QuizForm
                 itemId={item.id}
                 quiz={quiz}

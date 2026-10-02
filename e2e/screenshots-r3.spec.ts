@@ -223,3 +223,24 @@ for (const size of SIZES) {
     });
   });
 }
+
+test.describe('at 375px', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  test('key learner screens', async ({ page }) => {
+    const cls = await createPrivateCourse('Intro to Flutter');
+    const items = await addCourseContent(cls.id, cls.teacher.id);
+    const me = await learner('w375');
+    await admin
+      .from('enrollments')
+      .insert({ user_id: me.user.id, course_id: cls.id });
+    await login(page, me.username);
+    await page.goto('/courses');
+    await shoot(page, '26-catalog');
+    await page.goto('/dashboard');
+    await shoot(page, '27-dashboard');
+    await page.goto(`/courses/${cls.slug}`);
+    await shoot(page, '28-course-path');
+    await page.goto(`/courses/${cls.slug}/items/${items.lesson}`);
+    await shoot(page, '29-lesson');
+  });
+});

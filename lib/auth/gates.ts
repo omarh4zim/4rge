@@ -27,7 +27,15 @@ export const AUTH_PATHS = [
   '/reset-password',
 ];
 
-const PUBLIC_EXACT = ['/', '/about', '/changelog', '/terms', '/privacy'];
+// /courses is the public catalog only; /courses/[slug] stays gated (doc 11).
+const PUBLIC_EXACT = [
+  '/',
+  '/about',
+  '/changelog',
+  '/terms',
+  '/privacy',
+  '/courses',
+];
 const PUBLIC_PREFIXES = ['/s/', '/u/', '/dev/'];
 
 function matches(path: string, base: string): boolean {

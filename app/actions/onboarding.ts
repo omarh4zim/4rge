@@ -8,6 +8,7 @@ import {
   usernameSchema,
   type FormState,
 } from '@/lib/auth/schemas';
+import { JOIN_NONE, joinError } from '@/lib/courses/join';
 
 const firstMoveSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('none') }),
@@ -39,15 +40,6 @@ const onboardingSchema = z.object({
 export type OnboardingInput = z.input<typeof onboardingSchema>;
 
 /** Plain-language message for a join_course_by_code / enroll_public failure. */
-function joinError(error: { code?: string; message: string }): string {
-  if (error.code === 'RL429')
-    return 'Too many wrong codes. Wait an hour, or ask your teacher to check the code.';
-  if (error.code === '42501' && /removed/.test(error.message)) {
-    return 'Your teacher removed you from this class. Ask them to add you back.';
-  }
-  return "We couldn't add you to that course. Try again in a moment.";
-}
-
 /**
  * Finishes onboarding (doc 11): writes the profile, runs the optional first
  * move (join by code / enroll in a public course) with the user's own
@@ -126,10 +118,7 @@ export async function completeOnboarding(
     if (error) return { fieldErrors: { joinCode: joinError(error) } };
     if (!data?.length)
       return {
-        fieldErrors: {
-          joinCode:
-            "That code doesn't match an open class. Check it with your teacher.",
-        },
+        fieldErrors: { joinCode: JOIN_NONE },
       };
   } else if (v.firstMove.kind === 'enroll') {
     const { error } = await supabase.rpc('enroll_public', {

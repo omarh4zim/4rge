@@ -53,10 +53,18 @@ describe('decideGate (doc 11 order)', () => {
       '/privacy',
       '/s/abc',
       '/u/jane',
+      '/courses',
     ]) {
       expect(decideGate(p, signedOut)).toBeNull();
       expect(decideGate(p, fresh)).toBeNull();
     }
+  });
+
+  it('only the catalog is public, not the course pages', () => {
+    expect(decideGate('/courses/mobile-apps', signedOut)).toBe(
+      '/login?next=%2Fcourses%2Fmobile-apps'
+    );
+    expect(decideGate('/courses/x/items/y', signedOut)).toMatch(/^\/login/);
   });
 
   it('never gates API routes or the OAuth callback', () => {
@@ -87,7 +95,7 @@ describe('decideGate (doc 11 order)', () => {
       '/settings',
       '/teach',
       '/admin',
-      '/courses',
+      '/courses/some-course',
     ]) {
       expect(decideGate(p, fresh)).toBe('/onboarding');
     }

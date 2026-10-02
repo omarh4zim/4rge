@@ -8,7 +8,7 @@
  * in Next.js (non-negotiable 1).
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { Play, Send, RotateCcw, Smartphone, ListChecks } from 'lucide-react';
 import { Markdown } from '@/components/content/Markdown';
@@ -28,6 +28,21 @@ const CodeEditor = dynamic(
     ),
   }
 );
+
+const DESKTOP = '(min-width: 1024px)';
+function subscribe(cb: () => void) {
+  const mq = window.matchMedia(DESKTOP);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+}
+/** One layout at a time, so only one editor instance is ever mounted. */
+function useIsDesktop() {
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(DESKTOP).matches,
+    () => true
+  );
+}
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 type MobileTab = 'instructions' | 'code' | 'checks';
@@ -75,6 +90,7 @@ export function ItemWorkspace({
   const [tab, setTab] = useState<MobileTab>('code');
   const lastSaved = useRef(draftCode ?? starterCode);
   const checks = checksList(visibleChecks);
+  const desktop = useIsDesktop();
 
   // Debounced draft autosave to item_progress (own row, draft_code only).
   useEffect(() => {
@@ -203,59 +219,65 @@ export function ItemWorkspace({
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col">
-      {/* Mobile / tablet: one pane at a time */}
-      <div
-        role="tablist"
-        aria-label="Workspace panes"
-        className="flex shrink-0 border-b-2 border-border lg:hidden"
-      >
-        {(
-          [
-            ['instructions', 'Instructions'],
-            ['code', 'Code'],
-            ['checks', kind === 'quest' ? 'Tests' : 'Preview'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            role="tab"
-            type="button"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            className={`h-11 flex-1 font-mono text-xs font-bold uppercase tracking-widest ${
-              tab === id
-                ? 'bg-surface text-cyan [box-shadow:inset_0_-2px_0_var(--color-cyan)]'
-                : 'text-muted'
-            }`}
+      {desktop ? (
+        <>
+          {/* Desktop: three resizable panes */}
+          <div className="min-h-0 flex-1">
+            <ResizablePanelGroup orientation="horizontal" className="h-full">
+              <ResizablePanel defaultSize="30%" minSize="20%">
+                {instructionsPane}
+              </ResizablePanel>
+              <ResizableHandle className="w-1.5 bg-border hover:bg-cyan" />
+              <ResizablePanel defaultSize="42%" minSize="30%">
+                {editorPane}
+              </ResizablePanel>
+              <ResizableHandle className="w-1.5 bg-border hover:bg-cyan" />
+              <ResizablePanel defaultSize="28%" minSize="20%">
+                {checksPane}
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Mobile / tablet: one pane at a time */}
+          <div
+            role="tablist"
+            aria-label="Workspace panes"
+            className="flex shrink-0 border-b-2 border-border"
           >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="min-h-0 flex-1 lg:hidden">
-        {tab === 'instructions'
-          ? instructionsPane
-          : tab === 'code'
-            ? editorPane
-            : checksPane}
-      </div>
-
-      {/* Desktop: three resizable panes */}
-      <div className="hidden min-h-0 flex-1 lg:block">
-        <ResizablePanelGroup orientation="horizontal" className="h-full">
-          <ResizablePanel defaultSize="30%" minSize="20%">
-            {instructionsPane}
-          </ResizablePanel>
-          <ResizableHandle className="w-1.5 bg-border hover:bg-cyan" />
-          <ResizablePanel defaultSize="42%" minSize="30%">
-            {editorPane}
-          </ResizablePanel>
-          <ResizableHandle className="w-1.5 bg-border hover:bg-cyan" />
-          <ResizablePanel defaultSize="28%" minSize="20%">
-            {checksPane}
-          </ResizablePanel>
-        </ResizablePanelGroup>
-      </div>
+            {(
+              [
+                ['instructions', 'Instructions'],
+                ['code', 'Code'],
+                ['checks', kind === 'quest' ? 'Tests' : 'Preview'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                role="tab"
+                type="button"
+                aria-selected={tab === id}
+                onClick={() => setTab(id)}
+                className={`h-11 flex-1 font-mono text-xs font-bold uppercase tracking-widest ${
+                  tab === id
+                    ? 'bg-surface text-cyan [box-shadow:inset_0_-2px_0_var(--color-cyan)]'
+                    : 'text-muted'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="min-h-0 flex-1">
+            {tab === 'instructions'
+              ? instructionsPane
+              : tab === 'code'
+                ? editorPane
+                : checksPane}
+          </div>
+        </>
+      )}
     </div>
   );
 }

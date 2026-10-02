@@ -3,8 +3,9 @@
  * (published + released, or the owner); anything not visible, or an item
  * that isn't in the course named by the URL, is a 404.
  */
+import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
-import { loadCourse, type LoadedCourse } from '@/lib/courses/load';
+import { getCourse, type LoadedCourse } from '@/lib/courses/load';
 import { buildPath } from '@/lib/courses/path';
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -44,7 +45,7 @@ export async function loadItem(
   userId: string
 ): Promise<ItemContext | null> {
   if (!/^[0-9a-f-]{36}$/i.test(itemId)) return null;
-  const course = await loadCourse(supabase, slug, userId);
+  const course = await getCourse(slug, userId);
   if (!course) return null;
 
   const { data: row } = await supabase
@@ -111,3 +112,9 @@ export async function loadItem(
     nextId: at >= 0 && at < order.length - 1 ? order[at + 1] : null,
   };
 }
+
+/** Per-request cached (see getCourse). */
+export const getItem = cache(
+  async (slug: string, itemId: string, userId: string) =>
+    loadItem(await createClient(), slug, itemId, userId)
+);

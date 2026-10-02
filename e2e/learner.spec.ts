@@ -1,0 +1,250 @@
+/**
+ * R3 learner experience (REBUILD-PLAN R3 DoD, doc 08 flows #1 and #4).
+ */
+import { expect, test } from '@playwright/test';
+import { login } from './helpers/auth';
+import {
+  addCourseContent,
+  admin,
+  createPrivateCourse,
+  createPublicCourse,
+  createUser,
+  uniqueEmail,
+  uniqueUsername,
+} from './helpers/users';
+
+async function student(
+  tag: string,
+  type: 'student' | 'self_learner' = 'student'
+) {
+  const username = uniqueUsername(tag);
+  const user = await createUser(uniqueEmail(tag), {
+    username,
+    account_type: type,
+    onboarded: true,
+  });
+  return { username, user };
+}
+
+test('signed out: /courses lists public courses only; course pages need a login', async ({
+  page,
+}) => {
+  const pub = await createPublicCourse(`Open Dart ${Date.now()}`);
+  const priv = await createPrivateCourse(`Secret Class ${Date.now()}`);
+
+  await page.goto('/courses');
+  await expect(page).toHaveURL(/\/courses$/);
+  await expect(page.getByRole('heading', { name: pub.title })).toBeVisible();
+  await expect(page.getByText(priv.title)).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: 'Sign up to join' })
+  ).toBeVisible();
+
+  await page.goto(`/courses/${pub.slug}`);
+  await expect(page).toHaveURL(
+    new RegExp(`/login\\?next=%2Fcourses%2F${pub.slug}`)
+  );
+});
+
+test('self-learner enrolls from the catalog, reads a lesson and earns XP', async ({
+  page,
+}) => {
+  const pub = await createPublicCourse(`Dart Basics ${Date.now()}`);
+  const items = await addCourseContent(pub.id, pub.owner.id);
+  const me = await student('selfie', 'self_learner');
+  await login(page, me.username);
+
+  await page.goto('/courses');
+  await page.getByRole('button', { name: `Enroll in ${pub.title}` }).click();
+  await expect(page).toHaveURL(new RegExp(`/courses/${pub.slug}$`), {
+    timeout: 20_000,
+  });
+  await expect(
+    page.getByRole('progressbar', { name: 'Course progress' })
+  ).toHaveAttribute('aria-valuenow', '0');
+
+  // Path: released items in order, the unpublished one hidden, week 2 locked.
+  await expect(page.getByRole('link', { name: /^Variables/ })).toHaveAttribute(
+    'aria-current',
+    'step'
+  );
+  await expect(page.getByText('Draft lesson')).toHaveCount(0);
+  await expect(page.getByText('Your first widget')).toHaveCount(0);
+  await expect(page.getByText(/^Opens /)).toBeVisible();
+  await expect(page.getByText(/^Due /)).toBeVisible();
+
+  await page.getByRole('link', { name: 'Start here' }).click();
+  await expect(page).toHaveURL(new RegExp(`/items/${items.lesson}$`));
+  await expect(
+    page.getByRole('heading', { name: 'Variables', level: 1 })
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: /Run · soon/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Mark as read' }).click();
+  await expect(page.getByText('Read · +2 XP')).toBeVisible();
+
+  const { data: xp } = await admin
+    .from('xp_events')
+    .select('amount, reason')
+    .eq('user_id', me.user.id);
+  expect(xp).toEqual([{ amount: 2, reason: 'lesson_read' }]);
+
+  // The locked item can't be opened by URL either.
+  const res = await page.goto(`/courses/${pub.slug}/items/${items.locked}`);
+  expect(res?.status()).toBe(404);
+});
+
+test('student joins a private class by code from /courses and sees both courses on the dashboard', async ({
+  page,
+}) => {
+  const pub = await createPublicCourse(`Flutter Start ${Date.now()}`);
+  const cls = await createPrivateCourse(`Mobile Apps ${Date.now()}`);
+  const me = await student('joiner');
+  await admin
+    .from('enrollments')
+    .insert({ user_id: me.user.id, course_id: pub.id });
+  await login(page, me.username);
+
+  await page.goto('/courses');
+  await page.getByLabel('Class code').fill(cls.code.toLowerCase());
+  await page.getByRole('button', { name: 'Find class' }).click();
+  await expect(page.getByText("You're about to join")).toBeVisible();
+  await expect(page.getByText(cls.title)).toBeVisible();
+  await page.getByRole('button', { name: 'Join class' }).click();
+  await expect(page).toHaveURL(new RegExp(`/courses/${cls.slug}\\?joined=1$`), {
+    timeout: 20_000,
+  });
+  await expect(page.getByText(`Welcome to ${cls.title}`)).toBeVisible();
+
+  await page.goto('/dashboard');
+  const courses = page.getByRole('region', { name: 'Your courses' });
+  await expect(courses.getByText(pub.title)).toBeVisible();
+  await expect(courses.getByText(cls.title)).toBeVisible();
+});
+
+test('a wrong class code says so; a non-member gets 404 on a private course', async ({
+  page,
+}) => {
+  const cls = await createPrivateCourse(`Hidden ${Date.now()}`);
+  const me = await student('outsider');
+  await login(page, me.username);
+
+  await page.goto('/courses');
+  await page.getByLabel('Class code').fill('ZZZZ9QRS');
+  await page.getByRole('button', { name: 'Find class' }).click();
+  await expect(page.getByText('No open class uses that code')).toBeVisible();
+
+  const res = await page.goto(`/courses/${cls.slug}`);
+  expect(res?.status()).toBe(404);
+});
+
+test('quiz is graded on the server: wrong answers earn nothing, a pass earns XP once', async ({
+  page,
+}) => {
+  const cls = await createPrivateCourse(`Quiz Class ${Date.now()}`);
+  const items = await addCourseContent(cls.id, cls.teacher.id);
+  const me = await student('quizzer');
+  await admin
+    .from('enrollments')
+    .insert({ user_id: me.user.id, course_id: cls.id });
+  await login(page, me.username);
+
+  await page.goto(`/courses/${cls.slug}/items/${items.quiz}`);
+  await page
+    .getByRole('group', { name: /compile-time constant/ })
+    .getByLabel('final')
+    .check();
+  await page
+    .getByRole('group', { name: /Which can be set once/ })
+    .getByLabel('static')
+    .check();
+  await page.getByRole('button', { name: 'Check answers' }).click();
+  await expect(page.getByText('0 / 2 correct')).toBeVisible();
+  let { data: xp } = await admin
+    .from('xp_events')
+    .select('amount')
+    .eq('user_id', me.user.id);
+  expect(xp).toEqual([]);
+
+  await page
+    .getByRole('group', { name: /compile-time constant/ })
+    .getByLabel('const')
+    .check();
+  await page
+    .getByRole('group', { name: /Which can be set once/ })
+    .getByLabel('final')
+    .check();
+  await page.getByRole('button', { name: 'Check answers' }).click();
+  await expect(page.getByText('2 / 2 correct')).toBeVisible();
+  await expect(page.getByText('Passed! +10 XP.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await expect(page.getByText('2 / 2 correct')).toBeVisible();
+  ({ data: xp } = await admin
+    .from('xp_events')
+    .select('amount, reason')
+    .eq('user_id', me.user.id));
+  expect(xp).toEqual([{ amount: 10, reason: 'quiz_pass' }]);
+});
+
+test('practice workspace saves drafts; run and submit wait for R4/R5', async ({
+  page,
+}) => {
+  const cls = await createPrivateCourse(`Practice Class ${Date.now()}`);
+  const items = await addCourseContent(cls.id, cls.teacher.id);
+  const me = await student('drafter');
+  await admin
+    .from('enrollments')
+    .insert({ user_id: me.user.id, course_id: cls.id });
+  await login(page, me.username);
+
+  await page.goto(`/courses/${cls.slug}/items/${items.quest}`);
+  await expect(
+    page.getByText('sumEvens([1, 2, 3, 4]) returns 6').first()
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /Submit · soon/ }).first()
+  ).toBeDisabled();
+
+  const editor = page.locator('.monaco-editor').first();
+  await expect(editor).toBeVisible({ timeout: 30_000 });
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('// my draft');
+  await expect(page.getByText('Draft saved').first()).toBeVisible({
+    timeout: 15_000,
+  });
+  const { data } = await admin
+    .from('item_progress')
+    .select('draft_code')
+    .eq('user_id', me.user.id)
+    .eq('item_id', items.quest)
+    .single();
+  expect(data?.draft_code).toContain('// my draft');
+});
+
+test('leaderboard shows public fields; /u/[username] works signed out', async ({
+  page,
+  browser,
+}) => {
+  const me = await student('leader');
+  await admin
+    .from('profiles')
+    .update({ total_xp: 999_000 })
+    .eq('id', me.user.id);
+  await login(page, me.username);
+  await page.goto('/leaderboard');
+  const row = page.getByRole('row', { name: new RegExp(me.username) });
+  await expect(row).toBeVisible();
+  await expect(row).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByText(/@test\.local/)).toHaveCount(0);
+
+  const anon = await browser.newContext();
+  const p2 = await anon.newPage();
+  await p2.goto(`/u/${me.username}`);
+  await expect(p2.getByText(`@${me.username}`).first()).toBeVisible();
+  await expect(p2.getByText('999,000 XP')).toBeVisible();
+  await expect(p2.getByRole('link', { name: 'Log in' })).toBeVisible();
+  const missing = await p2.goto('/u/nobody_by_this_name');
+  expect(missing?.status()).toBe(404);
+  await anon.close();
+});

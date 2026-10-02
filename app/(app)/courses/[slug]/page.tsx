@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Radio, ArrowRight, Megaphone } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
-import { loadCourse, itemHref } from '@/lib/courses/load';
+import { getCourse, itemHref } from '@/lib/courses/load';
 import { buildPath } from '@/lib/courses/path';
 import { teacherNames, safeCoverColor } from '@/lib/courses/progress';
 import { PathView } from '@/components/courses/PathView';
@@ -50,7 +50,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
   } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(`/courses/${slug}`)}`);
 
-  const course = await loadCourse(supabase, slug, user.id);
+  const course = await getCourse(slug, user.id);
   if (!course) notFound();
   const member = course.enrolled || course.isOwner;
 

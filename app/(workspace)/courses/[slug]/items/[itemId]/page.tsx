@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { Download, PlayCircle, Clock } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
-import { loadItem } from '@/lib/items/load';
+import { getItem } from '@/lib/items/load';
 import { itemHref } from '@/lib/courses/load';
 import { parseQuiz } from '@/lib/items/quiz';
 import { ItemHeader } from '@/components/items/ItemHeader';
@@ -32,7 +32,7 @@ export default async function ItemPage({ params }: Props) {
   } = await supabase.auth.getUser();
   if (!user) redirect('/login');
 
-  const ctx = await loadItem(supabase, slug, itemId, user.id);
+  const ctx = await getItem(slug, itemId, user.id);
   if (!ctx) notFound();
   const { course, item } = ctx;
   const member = course.enrolled || course.isOwner;

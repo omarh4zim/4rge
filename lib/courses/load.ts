@@ -3,6 +3,7 @@
  * a private course the user doesn't own or belong to simply isn't returned,
  * so callers 404 (doc 11: never a "no permission" page that confirms it exists).
  */
+import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 
 type Client = Awaited<ReturnType<typeof createClient>>;
@@ -61,6 +62,15 @@ export async function loadCourse(
     enrolled: e?.status === 'active',
   };
 }
+
+/**
+ * Per-request cached (keyed by slug + user), so a segment layout can 404
+ * before streaming starts (a notFound() under a loading boundary answers
+ * 200) and the page reuses the same result.
+ */
+export const getCourse = cache(async (slug: string, userId: string) =>
+  loadCourse(await createClient(), slug, userId)
+);
 
 export function itemHref(slug: string, itemId: string): string {
   return `/courses/${encodeURIComponent(slug)}/items/${itemId}`;

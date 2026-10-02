@@ -46,6 +46,7 @@ scratch_*
 
 # database dumps (contain auth data: password hashes, sessions)
 backup-*.sql
+backup-*.json
 
 # playwright
 /test-results/

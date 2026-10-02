@@ -197,6 +197,15 @@ for (const size of SIZES) {
       await page.goto('/leaderboard?board=week');
       await shoot(page, '21-leaderboard-weekly');
 
+      // Public profiles are opt-in (doc 04): private first, then the toggle.
+      await page.goto(`/u/${me.username}`);
+      await shoot(page, '34-profile-private-owner');
+      await page.goto('/settings');
+      const toggle = page.getByRole('switch', { name: 'Public profile' });
+      await shoot(page, '35-settings-profile-private');
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-checked', 'true');
+      await shoot(page, '36-settings-profile-public');
       await ap.goto(`/u/${me.username}`);
       await shoot(ap, '22-profile-signed-out');
 

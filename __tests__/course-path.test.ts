@@ -118,4 +118,24 @@ describe('buildPath', () => {
       'soon',
     ]);
   });
+
+  it('materials and replays are optional: never next, not counted', () => {
+    const p = buildPath(
+      [mod('a', 1)],
+      [
+        { ...item('pdf', 'a', 1), kind: 'material' },
+        item('l1', 'a', 2),
+        { ...item('rep', 'a', 3), kind: 'replay' },
+      ],
+      new Set(),
+      NOW
+    );
+    expect(p.next?.id).toBe('l1');
+    expect(p.total).toBe(1);
+    expect(p.sections[0].items.map((i) => i.state)).toEqual([
+      'open',
+      'next',
+      'open',
+    ]);
+  });
 });

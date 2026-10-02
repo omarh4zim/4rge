@@ -8,7 +8,15 @@
  *   open   – anything else that is released
  * Sections for unreleased modules are `locked` and carry no items: the
  * learner only sees their title and opening date (course_outline RPC).
+ * Materials and replays are reference items: there is nothing to complete
+ * (doc 04: opening one is worth 0 XP), so they never become `next` and don't
+ * count toward progress.
  */
+
+export const OPTIONAL_KINDS: ReadonlySet<string> = new Set([
+  'material',
+  'replay',
+]);
 
 export type OutlineModule = {
   id: string;
@@ -85,13 +93,14 @@ export function buildPath(
     const nodes = (byModule.get(m.id) ?? [])
       .sort((a, b) => a.position - b.position || a.id.localeCompare(b.id))
       .map((item): PathNode => {
-        total++;
-        const isDone = completed.has(item.id);
+        const optional = OPTIONAL_KINDS.has(item.kind);
+        const isDone = !optional && completed.has(item.id);
+        if (!optional) total++;
         if (isDone) done++;
         const overdue =
           !isDone && item.due_at !== null && new Date(item.due_at) < now;
         let state: NodeState = isDone ? 'done' : item.due_at ? 'due' : 'open';
-        if (!isDone && next === null) state = 'next';
+        if (!isDone && !optional && next === null) state = 'next';
         const node = { ...item, state, overdue };
         if (state === 'next') next = node;
         return node;

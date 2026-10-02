@@ -334,8 +334,10 @@ export function AppShell({
   const reduce = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navItems =
-    shell?.role === 'teacher'
+  // Signed-out visitors only get the public catalog in the nav.
+  const navItems = !shell
+    ? BASE_NAV_ITEMS.filter((i) => i.href === '/courses')
+    : shell.role === 'teacher'
       ? [...BASE_NAV_ITEMS, ...TEACHER_NAV_ITEMS]
       : BASE_NAV_ITEMS;
 

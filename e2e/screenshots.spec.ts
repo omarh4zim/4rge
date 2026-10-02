@@ -1,6 +1,6 @@
 /**
  * Phase-report screenshots (docs/verification/R2). Opt-in:
- *   SCREENSHOTS=1 PW_CHANNEL=chrome pnpm exec playwright test e2e/screenshots.spec.ts
+ *   SCREENSHOTS=R2 PW_CHANNEL=chrome pnpm exec playwright test e2e/screenshots.spec.ts
  */
 import { expect, test, type Page } from '@playwright/test';
 import { login } from './helpers/auth';
@@ -16,8 +16,8 @@ import {
 } from './helpers/users';
 
 test.skip(
-  !process.env.SCREENSHOTS,
-  'set SCREENSHOTS=1 to capture report screenshots'
+  process.env.SCREENSHOTS !== 'R2',
+  'set SCREENSHOTS=R2 to capture the R2 report screenshots'
 );
 test.describe.configure({ mode: 'serial' });
 

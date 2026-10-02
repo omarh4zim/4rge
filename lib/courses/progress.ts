@@ -4,6 +4,7 @@
  * visible: published, released items only for learners.
  */
 import type { createClient } from '@/lib/supabase/server';
+import { OPTIONAL_KINDS } from '@/lib/courses/path';
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
@@ -24,10 +25,13 @@ export async function courseProgress(
 
   const { data: items } = await supabase
     .from('course_items')
-    .select('id, course_modules!inner(course_id)')
+    .select('id, kind, course_modules!inner(course_id)')
     .in('course_modules.course_id', courseIds);
+  // Same counting rule as the path view: materials/replays don't count.
   const courseOf = new Map(
-    (items ?? []).map((i) => [i.id, i.course_modules.course_id])
+    (items ?? [])
+      .filter((i) => !OPTIONAL_KINDS.has(i.kind))
+      .map((i) => [i.id, i.course_modules.course_id])
   );
 
   const { data: progress } = courseOf.size

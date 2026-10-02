@@ -1,54 +1,58 @@
 
-Running 47 tests using 4 workers
+Running 51 tests using 4 workers
 
-  ✓   3 [chromium] › e2e\auth-login.spec.ts:74:5 › an unconfirmed account is sent to /verify with a fresh code (13.9s)
-  ✓   1 [chromium] › e2e\auth-login.spec.ts:48:5 › wrong username and wrong password show the same message (15.0s)
-  ✓   4 [chromium] › e2e\auth-login.spec.ts:36:5 › login by username and by email both work (20.0s)
-  ✓   6 [chromium] › e2e\auth-login.spec.ts:124:5 › forgot password for an unknown email looks the same and sends nothing (7.3s)
-  ✓   2 [chromium] › e2e\auth-login.spec.ts:60:5 › 5 failed logins per IP+identifier → cool-down message (23.4s)
-  ✓   7 [chromium] › e2e\auth-login.spec.ts:139:5 › join-code guessing is limited to 10 failed tries per hour (8.6s)
-  ✓   9 [chromium] › e2e\auth-onboarding.spec.ts:24:5 › student: onboarding with a class code → dashboard shows the course (11.4s)
-  ✓   5 [chromium] › e2e\auth-login.spec.ts:93:5 › forgot → reset password end-to-end, then sign in with the new one (21.1s)
-  ✓  10 [chromium] › e2e\auth-onboarding.spec.ts:58:5 › student: a wrong code is explained and nothing is joined (8.5s)
-  ✓   8 [chromium] › e2e\auth-onboarding.spec.ts:11:5 › a new account can’t reach the app before onboarding (15.0s)
-  ✓  11 [chromium] › e2e\auth-onboarding.spec.ts:76:5 › taken username shows available suggestions (9.7s)
-  ✓  14 [chromium] › e2e\auth-signup.spec.ts:13:5 › email sign-up → 8-digit code → onboarding (7.9s)
-  ✓  12 [chromium] › e2e\auth-onboarding.spec.ts:98:5 › self-learner: pick a public course → dashboard (15.4s)
-  ✓  15 [chromium] › e2e\auth-signup.spec.ts:28:5 › a wrong code shows a helpful error and keeps you on /verify (6.1s)
-  ✓  16 [chromium] › e2e\auth-signup.spec.ts:40:5 › sign-up validates inline: email, mismatch, terms, weak password (5.5s)
-  ✓  17 [chromium] › e2e\learner.spec.ts:29:5 › signed out: /courses lists public courses only; course pages need a login (7.3s)
-  ✓  13 [chromium] › e2e\auth-onboarding.spec.ts:116:5 › teacher: onboarding lands on /teach; a student is bounced from /teach (24.6s)
-  ✓  20 [chromium] › e2e\learner.spec.ts:124:5 › a wrong class code says so; a non-member gets 404 on a private course (17.7s)
-  ✓  19 [chromium] › e2e\learner.spec.ts:96:5 › student joins a private class by code from /courses and sees both courses on the dashboard (25.5s)
-  ✓  18 [chromium] › e2e\learner.spec.ts:49:5 › self-learner enrolls from the catalog, reads a lesson and earns XP (31.6s)
-  -  24 [chromium] › e2e\screenshots-r3.spec.ts:54:9 › at 1440px › learner screens
-  -  25 [chromium] › e2e\screenshots-r3.spec.ts:54:9 › at 360px › learner screens
-  -  26 [chromium] › e2e\screenshots.spec.ts:44:9 › at 1440px › auth screens and errors
-  -  27 [chromium] › e2e\screenshots.spec.ts:110:9 › at 1440px › verify without a pending sign-up, reset password
-  -  28 [chromium] › e2e\screenshots.spec.ts:139:9 › at 1440px › onboarding steps, dashboard, teach, settings, legal
-  -  29 [chromium] › e2e\screenshots.spec.ts:184:9 › at 1440px › teacher onboarding step and /teach
-  -  30 [chromium] › e2e\screenshots.spec.ts:44:9 › at 360px › auth screens and errors
-  -  31 [chromium] › e2e\screenshots.spec.ts:110:9 › at 360px › verify without a pending sign-up, reset password
-  -  32 [chromium] › e2e\screenshots.spec.ts:139:9 › at 360px › onboarding steps, dashboard, teach, settings, legal
-  -  33 [chromium] › e2e\screenshots.spec.ts:184:9 › at 360px › teacher onboarding step and /teach
-  -  34 [chromium] › e2e\screenshots.spec.ts:207:7 › at 375px › key screens
-  -  35 [chromium] › e2e\screenshots.spec.ts:224:9 › more states at 1440px › self-learner course pick
-  -  36 [chromium] › e2e\screenshots.spec.ts:240:9 › more states at 1440px › settings error states
-  -  37 [chromium] › e2e\screenshots.spec.ts:224:9 › more states at 360px › self-learner course pick
-  -  38 [chromium] › e2e\screenshots.spec.ts:240:9 › more states at 360px › settings error states
-  ✓  21 [chromium] › e2e\learner.spec.ts:140:5 › quiz is graded on the server: wrong answers earn nothing, a pass earns XP once (22.9s)
-  ✓  22 [chromium] › e2e\learner.spec.ts:189:5 › practice workspace saves drafts; run and submit wait for R4/R5 (21.1s)
-  ✓  23 [chromium] › e2e\learner.spec.ts:233:5 › leaderboard shows public fields; /u/[username] works signed out (23.0s)
-  ✓  40 [chromium] › e2e\settings-account.spec.ts:52:5 › username: first change allowed, second within 30 days refused (17.3s)
-  ✓  39 [chromium] › e2e\settings-account.spec.ts:26:5 › change password: current password required, then the new one works (26.0s)
-  ✓  44 [chromium] › e2e\settings-account.spec.ts:121:5 › export requires a session (773ms)
-  ✓  41 [chromium] › e2e\settings-account.spec.ts:66:5 › account type: student → teacher (with confirmation) unlocks /teach (15.7s)
-  ✓  43 [chromium] › e2e\settings-account.spec.ts:110:5 › export my data returns my own JSON (11.1s)
-  ✓  42 [chromium] › e2e\settings-account.spec.ts:82:5 › change email with codes from both addresses (17.3s)
+  ✓   2 [chromium] › e2e\auth-login.spec.ts:48:5 › wrong username and wrong password show the same message (12.7s)
+  ✓   4 [chromium] › e2e\auth-login.spec.ts:74:5 › an unconfirmed account is sent to /verify with a fresh code (13.0s)
+  ✓   3 [chromium] › e2e\auth-login.spec.ts:36:5 › login by username and by email both work (18.4s)
+  ✓   6 [chromium] › e2e\auth-login.spec.ts:124:5 › forgot password for an unknown email looks the same and sends nothing (7.2s)
+  ✓   1 [chromium] › e2e\auth-login.spec.ts:60:5 › 5 failed logins per IP+identifier → cool-down message (22.5s)
+  ✓   7 [chromium] › e2e\auth-login.spec.ts:139:5 › join-code guessing is limited to 10 failed tries per hour (13.2s)
+  ✓   5 [chromium] › e2e\auth-login.spec.ts:93:5 › forgot → reset password end-to-end, then sign in with the new one (25.1s)
+  ✓   9 [chromium] › e2e\auth-onboarding.spec.ts:24:5 › student: onboarding with a class code → dashboard shows the course (17.7s)
+  ✓   8 [chromium] › e2e\auth-onboarding.spec.ts:11:5 › a new account can’t reach the app before onboarding (20.6s)
+  ✓  10 [chromium] › e2e\auth-onboarding.spec.ts:58:5 › student: a wrong code is explained and nothing is joined (9.7s)
+  ✓  11 [chromium] › e2e\auth-onboarding.spec.ts:76:5 › taken username shows available suggestions (7.8s)
+  ✓  14 [chromium] › e2e\auth-signup.spec.ts:13:5 › email sign-up → 8-digit code → onboarding (9.5s)
+  ✓  15 [chromium] › e2e\auth-signup.spec.ts:28:5 › a wrong code shows a helpful error and keeps you on /verify (7.1s)
+  ✓  12 [chromium] › e2e\auth-onboarding.spec.ts:98:5 › self-learner: pick a public course → dashboard (16.5s)
+  ✓  17 [chromium] › e2e\learner.spec.ts:29:5 › signed out: /courses lists public courses only; course pages need a login (5.9s)
+  ✓  16 [chromium] › e2e\auth-signup.spec.ts:40:5 › sign-up validates inline: email, mismatch, terms, weak password (8.1s)
+  ✓  13 [chromium] › e2e\auth-onboarding.spec.ts:116:5 › teacher: onboarding lands on /teach; a student is bounced from /teach (23.2s)
+  ✓  20 [chromium] › e2e\learner.spec.ts:124:5 › a wrong class code says so; a non-member gets 404 on a private course (13.7s)
+  ✓  19 [chromium] › e2e\learner.spec.ts:96:5 › student joins a private class by code from /courses and sees both courses on the dashboard (16.3s)
+  ✓  18 [chromium] › e2e\learner.spec.ts:49:5 › self-learner enrolls from the catalog, reads a lesson and earns XP (23.3s)
+  ✓  21 [chromium] › e2e\learner.spec.ts:140:5 › quiz is graded on the server: wrong answers earn nothing, a pass earns XP once (17.3s)
+  ✓  22 [chromium] › e2e\learner.spec.ts:189:5 › practice workspace saves drafts; run and submit wait for R4/R5 (15.9s)
+  -  26 [chromium] › e2e\screenshots-r3.spec.ts:56:9 › at 1440px › learner screens
+  -  27 [chromium] › e2e\screenshots-r3.spec.ts:56:9 › at 360px › learner screens
+  -  28 [chromium] › e2e\screenshots-r3.spec.ts:229:7 › at 375px › key learner screens
+  -  29 [chromium] › e2e\screenshots-r3.spec.ts:250:7 › teacher shell at 1440px › teacher sees Teach
+  -  30 [chromium] › e2e\screenshots.spec.ts:44:9 › at 1440px › auth screens and errors
+  -  31 [chromium] › e2e\screenshots.spec.ts:110:9 › at 1440px › verify without a pending sign-up, reset password
+  -  32 [chromium] › e2e\screenshots.spec.ts:139:9 › at 1440px › onboarding steps, dashboard, teach, settings, legal
+  -  33 [chromium] › e2e\screenshots.spec.ts:184:9 › at 1440px › teacher onboarding step and /teach
+  -  34 [chromium] › e2e\screenshots.spec.ts:44:9 › at 360px › auth screens and errors
+  -  35 [chromium] › e2e\screenshots.spec.ts:110:9 › at 360px › verify without a pending sign-up, reset password
+  -  36 [chromium] › e2e\screenshots.spec.ts:139:9 › at 360px › onboarding steps, dashboard, teach, settings, legal
+  -  37 [chromium] › e2e\screenshots.spec.ts:184:9 › at 360px › teacher onboarding step and /teach
+  -  38 [chromium] › e2e\screenshots.spec.ts:207:7 › at 375px › key screens
+  -  39 [chromium] › e2e\screenshots.spec.ts:224:9 › more states at 1440px › self-learner course pick
+  -  40 [chromium] › e2e\screenshots.spec.ts:240:9 › more states at 1440px › settings error states
+  -  41 [chromium] › e2e\screenshots.spec.ts:224:9 › more states at 360px › self-learner course pick
+  -  42 [chromium] › e2e\screenshots.spec.ts:240:9 › more states at 360px › settings error states
+  ✓  23 [chromium] › e2e\learner.spec.ts:233:5 › leaderboard shows public fields; /u/[username] works signed out (16.1s)
+  ✓  24 [chromium] › e2e\learner.spec.ts:260:5 › legacy 6-character class codes still join (13.3s)
+  ✓  25 [chromium] › e2e\learner.spec.ts:278:5 › shell is role-aware: teachers see Teach, students do not (18.6s)
+  ✓  45 [chromium] › e2e\settings-account.spec.ts:66:5 › account type: student → teacher (with confirmation) unlocks /teach (11.3s)
+  ✓  44 [chromium] › e2e\settings-account.spec.ts:52:5 › username: first change allowed, second within 30 days refused (13.5s)
+  ✓  48 [chromium] › e2e\settings-account.spec.ts:121:5 › export requires a session (418ms)
+  ✓  43 [chromium] › e2e\settings-account.spec.ts:26:5 › change password: current password required, then the new one works (20.9s)
+  ✓  46 [chromium] › e2e\settings-account.spec.ts:82:5 › change email with codes from both addresses (12.7s)
+  ✓  47 [chromium] › e2e\settings-account.spec.ts:110:5 › export my data returns my own JSON (11.0s)
 
-  ✓  46 [chromium] › e2e\settings-account.spec.ts:147:5 › sign out everywhere ends the session (11.2s)
-  ✓  45 [chromium] › e2e\settings-account.spec.ts:126:5 › delete account: type the username, then the account is gone (15.6s)
-  ✓  47 [chromium] › e2e\settings-account.spec.ts:155:5 › secure password change: an old session must confirm with an emailed code (17.6s)
+  ✓  50 [chromium] › e2e\settings-account.spec.ts:147:5 › sign out everywhere ends the session (11.3s)
+  ✓  49 [chromium] › e2e\settings-account.spec.ts:126:5 › delete account: type the username, then the account is gone (15.8s)
+  ✓  51 [chromium] › e2e\settings-account.spec.ts:155:5 › secure password change: an old session must confirm with an emailed code (16.0s)
 
-  15 skipped
-  32 passed (2.4m)
+  17 skipped
+  34 passed (2.4m)

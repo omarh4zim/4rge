@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Flame, Star, Zap } from 'lucide-react';
+import { EyeOff, Flame, Star, Zap } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { computeRank } from '@/lib/gamification/rank';
 import { ACHIEVEMENTS, achievementFor } from '@/lib/gamification/achievements';
@@ -24,18 +25,28 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /**
  * Public profile (doc 05 §12), readable signed out: public fields only
  * (public_profiles view), badges and daily XP via read-only RPCs.
+ * Opt-in (doc 04): a private profile is a 404 for everyone but its owner.
  */
 export default async function PublicProfilePage({ params }: Props) {
   const username = decode((await params).username)?.toLowerCase() ?? '';
   if (!/^[a-z][a-z0-9_]{2,19}$/.test(username)) notFound();
 
   const supabase = await createClient();
-  const { data: profile } = await supabase
-    .from('public_profiles')
-    .select('id, username, display_name, avatar_url, total_xp, current_streak')
-    .eq('username', username)
-    .maybeSingle();
+  const [{ data: profile }, { data: auth }] = await Promise.all([
+    supabase
+      .from('public_profiles')
+      .select(
+        'id, username, display_name, avatar_url, total_xp, current_streak, public_profile'
+      )
+      .eq('username', username)
+      .maybeSingle(),
+    supabase.auth.getUser(),
+  ]);
   if (!profile?.username) notFound();
+  // The view also shows classmates and teachers to each other; the page
+  // itself is only for opted-in profiles (and yourself).
+  const isMe = !!auth.user && auth.user.id === profile.id;
+  if (!profile.public_profile && !isMe) notFound();
 
   const [{ data: badges }, { data: activity }] = await Promise.all([
     supabase.rpc('profile_badges', { p_username: username }),
@@ -51,6 +62,21 @@ export default async function PublicProfilePage({ params }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 md:px-6">
+      {!profile.public_profile && (
+        <p className="flex flex-wrap items-center gap-2 border-2 border-amber bg-amber/10 px-4 py-3 text-sm">
+          <EyeOff className="h-4 w-4 shrink-0 text-amber" aria-hidden />
+          <span>
+            Only you can see this page. Your profile is private, so you&apos;re
+            also hidden from the global leaderboard.
+          </span>
+          <Link
+            href="/settings#public-profile"
+            className="font-bold text-cyan underline underline-offset-4"
+          >
+            Make it public in Settings
+          </Link>
+        </p>
+      )}
       <header className="flex flex-col gap-5 border-2 border-border bg-surface p-5 [box-shadow:var(--shadow-brutal)] sm:flex-row sm:items-center">
         {profile.avatar_url ? (
           // eslint-disable-next-line @next/next/no-img-element -- avatars from storage/OAuth hosts

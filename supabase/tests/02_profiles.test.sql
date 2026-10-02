@@ -8,6 +8,7 @@ select hasnt_column('public', 'public_profiles', 'email', 'public_profiles has n
 select hasnt_column('public', 'public_profiles', 'is_admin', 'public_profiles has no is_admin column');
 
 -- Stranger reads nothing of another profile except the safe view.
+update public.profiles set public_profile = true where id = '00000000-0000-0000-0000-000000000051';
 select tests.as_user('00000000-0000-0000-0000-000000000057');
 select is((select count(*) from public.profiles)::int, 1, 'user reads only their own profile row');
 select is((select count(*) from public.profiles where id = '00000000-0000-0000-0000-000000000051')::int, 0,

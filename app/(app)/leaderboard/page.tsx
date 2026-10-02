@@ -15,7 +15,8 @@ type Props = { searchParams: Promise<{ board?: string }> };
 /**
  * Leaderboards (doc 04): global all-time, global weekly, and one per course
  * the user is in. Public profile fields only; served by the leaderboard()
- * RPC, which refuses hidden or foreign course boards.
+ * RPC, which refuses hidden or foreign course boards. Global boards list
+ * opted-in profiles only, plus your own row.
  */
 export default async function LeaderboardPage({ searchParams }: Props) {
   const { board = 'all' } = await searchParams;
@@ -25,11 +26,18 @@ export default async function LeaderboardPage({ searchParams }: Props) {
   } = await supabase.auth.getUser();
   if (!user) redirect('/login?next=%2Fleaderboard');
 
-  const { data: memberships } = await supabase
-    .from('enrollments')
-    .select('courses(id, title, code_label, leaderboard_hidden, status)')
-    .eq('user_id', user.id)
-    .eq('status', 'active');
+  const [{ data: memberships }, { data: me }] = await Promise.all([
+    supabase
+      .from('enrollments')
+      .select('courses(id, title, code_label, leaderboard_hidden, status)')
+      .eq('user_id', user.id)
+      .eq('status', 'active'),
+    supabase
+      .from('profiles')
+      .select('public_profile')
+      .eq('id', user.id)
+      .single(),
+  ]);
   const courses = (memberships ?? [])
     .map((m) => m.courses)
     .filter(
@@ -83,6 +91,19 @@ export default async function LeaderboardPage({ searchParams }: Props) {
           </Link>
         ))}
       </nav>
+
+      {!course && me && !me.public_profile && (
+        <p className="border-2 border-border bg-surface px-4 py-3 text-sm text-muted">
+          Your profile is private, so you&apos;re the only one who sees your row
+          here.{' '}
+          <Link
+            href="/settings#public-profile"
+            className="font-bold text-cyan underline underline-offset-4"
+          >
+            Make it public
+          </Link>
+        </p>
+      )}
 
       {error?.code === '42501' ? (
         <p className="border-2 border-dashed border-border p-8 text-center text-sm text-muted">

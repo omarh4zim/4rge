@@ -15,13 +15,15 @@ import {
 
 async function student(
   tag: string,
-  type: 'student' | 'self_learner' = 'student'
+  type: 'student' | 'self_learner' = 'student',
+  public_profile = false
 ) {
   const username = uniqueUsername(tag);
   const user = await createUser(uniqueEmail(tag), {
     username,
     account_type: type,
     onboarded: true,
+    public_profile,
   });
   return { username, user };
 }
@@ -234,7 +236,7 @@ test('leaderboard shows public fields; /u/[username] works signed out', async ({
   page,
   browser,
 }) => {
-  const me = await student('leader');
+  const me = await student('leader', 'student', true);
   await admin
     .from('profiles')
     .update({ total_xp: 999_000 })
@@ -255,6 +257,56 @@ test('leaderboard shows public fields; /u/[username] works signed out', async ({
   const missing = await p2.goto('/u/nobody_by_this_name');
   expect(missing?.status()).toBe(404);
   await anon.close();
+});
+
+test('public profiles are opt-in: private by default, public after the Settings toggle', async ({
+  page,
+  browser,
+}) => {
+  const me = await student('optin');
+  await admin.from('profiles').update({ total_xp: 1_234 }).eq('id', me.user.id);
+  const anon = await browser.newContext();
+  const visitor = await anon.newPage();
+
+  // Default off: a 404 for visitors, and not on the global board for others.
+  let res = await visitor.goto(`/u/${me.username}`);
+  expect(res?.status()).toBe(404);
+  const other = await student('peer');
+  const ctx = await browser.newContext();
+  const peer = await ctx.newPage();
+  await login(peer, other.username);
+  await peer.goto('/leaderboard');
+  await expect(
+    peer.getByRole('heading', { name: 'Leaderboard' })
+  ).toBeVisible();
+  await expect(peer.getByText(`@${me.username}`)).toHaveCount(0);
+
+  // The owner still sees their own page, with a note, and their own row.
+  await login(page, me.username);
+  await page.goto(`/u/${me.username}`);
+  await expect(page.getByText('Only you can see this page.')).toBeVisible();
+  await page.goto('/leaderboard');
+  await expect(page.getByText(/Your profile is private/)).toBeVisible();
+  await expect(
+    page.getByRole('row', { name: new RegExp(me.username) })
+  ).toBeVisible();
+
+  // Opt in from Settings; the switch saves on click.
+  await page.goto('/settings');
+  const toggle = page.getByRole('switch', { name: 'Public profile' });
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+
+  res = await visitor.goto(`/u/${me.username}`);
+  expect(res?.status()).toBe(200);
+  await expect(visitor.getByText('1,234 XP')).toBeVisible();
+  await peer.goto('/leaderboard');
+  await expect(
+    peer.getByRole('link', { name: new RegExp(`@${me.username}`) })
+  ).toHaveAttribute('href', `/u/${me.username}`);
+  await anon.close();
+  await ctx.close();
 });
 
 test('legacy 6-character class codes still join', async ({ page }) => {

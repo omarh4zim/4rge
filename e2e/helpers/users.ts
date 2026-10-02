@@ -22,6 +22,8 @@ type Profile = {
   account_type?: 'student' | 'teacher' | 'self_learner';
   onboarded?: boolean;
   display_name?: string;
+  /** Opt in to /u/[username] and the global leaderboard (doc 04; default off). */
+  public_profile?: boolean;
 };
 
 /** Creates a confirmed user (optionally already onboarded) via the admin API. */
@@ -36,7 +38,12 @@ export async function createUser(
     email_confirm: true,
   });
   if (error || !data.user) throw error ?? new Error('createUser failed');
-  if (profile.username || profile.account_type || profile.onboarded) {
+  if (
+    profile.username ||
+    profile.account_type ||
+    profile.onboarded ||
+    profile.public_profile
+  ) {
     const { error: e } = await admin
       .from('profiles')
       .update({
@@ -44,6 +51,7 @@ export async function createUser(
         account_type: profile.account_type,
         display_name: profile.display_name,
         onboarded_at: profile.onboarded ? new Date().toISOString() : null,
+        public_profile: profile.public_profile ?? false,
       })
       .eq('id', data.user.id);
     if (e) throw e;

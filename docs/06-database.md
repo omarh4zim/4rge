@@ -46,15 +46,18 @@ create table profiles (
   last_active_date date,
   onboarded_at timestamptz,                -- middleware gate
   username_changed_at timestamptz,
+  public_profile boolean not null default false,  -- R3 opt-in (doc 04); user-updatable
   created_at timestamptz not null default now()
 );
 -- Public, safe columns only (used by leaderboards, profiles, rosters).
 -- NOT security_invoker: profiles RLS is own-row only, so an invoker view would show each user only themselves.
--- The view is the one place other users' profiles are readable; granted to `anon` and `authenticated` (R3:
--- /u/[username] and the leaderboard are public). Only onboarded users (username set) appear.
+-- The view is the one place other users' profiles are readable; granted to `anon` and `authenticated`.
+-- Only onboarded users appear, and only to callers allowed to see them (r3_public_profile_optin):
+-- public_profile = true, yourself, teachers of public published courses, and, for signed-in callers,
+-- your teacher, your students (any enrollment in a course you own) and classmates in a PRIVATE course.
 create view public_profiles with (security_barrier = true) as
-  select id, username, display_name, avatar_url, total_xp, current_streak from profiles
-  where username is not null;
+  select id, username, display_name, avatar_url, total_xp, current_streak, public_profile from profiles
+  where username is not null and onboarded_at is not null and (<visibility rule above>);
 
 -- QUESTS (graded) ----------------------------------------------------------
 create table quests (
@@ -264,8 +267,9 @@ Helper functions (security definer, stable) live in the `private` schema. The Da
 - **R3 read-only RPCs** (security definer, public-profile fields only):
   - `course_outline(course_id)` — authenticated; every module of a course the caller may view, **including unreleased ones** (title, `release_at`, `released`; the description only once released), never their items. Drives the "Opens Oct 12" locked sections.
   - `course_item_counts(course_ids[])` — anon + authenticated; published, released item counts for course cards. Anon gets public + published courses only.
-  - `leaderboard(scope 'global'|'course', period 'all'|'week', course_id, limit ≤100)` — global for anyone; course scope for the owner or active members, refused (42501) when `courses.leaderboard_hidden` and the caller isn't the owner. Weekly = `xp_events` of the last 7 days. Returns the top N plus the caller's own row (`is_me`).
-  - `profile_badges(username)`, `profile_activity(username)` — anon + authenticated; earned achievement ids, and XP per local day over the last year (heatmap).
+  - `leaderboard(scope 'global'|'course', period 'all'|'week', course_id, limit ≤100)` — global for anyone; course scope for the owner or active members, refused (42501) when `courses.leaderboard_hidden` and the caller isn't the owner. Weekly = `xp_events` of the last 7 days. Returns the top N plus the caller's own row (`is_me`), and `is_public` (whether the row may link to `/u/[username]`). Global boards list `public_profile` users only (plus the caller); course boards list members visible through `public_profiles`.
+  - `profile_badges(username)`, `profile_activity(username)` — anon + authenticated; earned achievement ids, and XP per local day over the last year (heatmap). Empty unless the profile is public or the caller's own.
+  - `usernames_taken(names[])` — authenticated only; which of up to 10 names belong to other users (onboarding's availability check, since the view no longer lists private users). Names only, never ids.
 - `complete_item(user_id, item_id, reason 'lesson_read'|'quiz_pass', xp)` — service role only. The item must be a published, released lesson/quiz in a published course and the user an active member; marks `item_progress` completed and calls `award_xp` (XP clamped to 0–150). Refuses the course owner. Idempotent.
 - `rotate_join_code(course_id)` — owner only, private courses only. This is the only way a course gets a join code (8 chars from an unambiguous alphabet); a new private course has none until it's called.
 

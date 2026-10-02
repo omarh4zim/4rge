@@ -33,8 +33,8 @@ Pass → confetti (respect `prefers-reduced-motion`), XP count-up, "Next Quest" 
 
 ## Social
 
-- Leaderboards: global (all-time + weekly) and per course (teachers can hide their course leaderboard).
-- Public profile `/u/[username]` and shared sandbox snippets (opt-in).
+- Leaderboards: global (all-time + weekly) and per course (teachers can hide their course leaderboard). Global boards list only users with a public profile (plus your own row, which only you see). Course boards list every member the viewer can see: in a private class that's all classmates; in a public course, only public profiles. XP earned in private classes counts toward the global board (decided in R3; the 150-XP item cap limits sock-puppet farming; revisit in R9 hardening).
+- Public profile `/u/[username]` (opt-in, **off by default**, toggled in Settings → Public profile) and shared sandbox snippets (opt-in). Off means: `/u/[username]` is a 404 for everyone but you, you're not on the global boards, and your badges and activity are hidden. Your teachers and your classmates in private classes still see your name, avatar and course XP (rosters, course leaderboard). Teachers of public courses are always shown by name on their course cards.
 - Live Class attendance counts toward a "Showed up" achievement; no XP for watching alone.
 
 ## Anti-abuse

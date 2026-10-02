@@ -11,6 +11,8 @@ export type LeaderboardRow = {
   xp: number;
   current_streak: number;
   is_me: boolean;
+  /** Opted in to a public profile (doc 04); only then is /u/[username] a page. */
+  is_public: boolean;
 };
 
 /** Public profile fields only (doc 04). The caller's own row is highlighted. */
@@ -72,9 +74,12 @@ export function LeaderboardTable({
                   {r.rank}
                 </td>
                 <td className="px-3 py-2">
-                  <Link
-                    href={`/u/${encodeURIComponent(r.username)}`}
-                    className="flex min-w-0 items-center gap-2 hover:text-cyan"
+                  <LearnerCell
+                    href={
+                      r.is_public || r.is_me
+                        ? `/u/${encodeURIComponent(r.username)}`
+                        : null
+                    }
                   >
                     {r.avatar_url ? (
                       // eslint-disable-next-line @next/next/no-img-element -- avatars from storage/OAuth hosts
@@ -104,7 +109,7 @@ export function LeaderboardTable({
                         )}
                       </span>
                     </span>
-                  </Link>
+                  </LearnerCell>
                 </td>
                 {showRank && (
                   <td className="hidden px-3 py-2 font-mono text-xs text-muted sm:table-cell">
@@ -120,5 +125,23 @@ export function LeaderboardTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Links to the profile page only when there is one to see. */
+function LearnerCell({
+  href,
+  children,
+}: {
+  href: string | null;
+  children: React.ReactNode;
+}) {
+  const cls = 'flex min-w-0 items-center gap-2';
+  return href ? (
+    <Link href={href} className={`${cls} hover:text-cyan`}>
+      {children}
+    </Link>
+  ) : (
+    <div className={cls}>{children}</div>
   );
 }

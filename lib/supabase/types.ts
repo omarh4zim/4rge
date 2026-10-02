@@ -490,6 +490,7 @@ export type Database = {
           last_active_date: string | null;
           longest_streak: number;
           onboarded_at: string | null;
+          public_profile: boolean;
           timezone: string;
           total_xp: number;
           username: string | null;
@@ -507,6 +508,7 @@ export type Database = {
           last_active_date?: string | null;
           longest_streak?: number;
           onboarded_at?: string | null;
+          public_profile?: boolean;
           timezone?: string;
           total_xp?: number;
           username?: string | null;
@@ -524,6 +526,7 @@ export type Database = {
           last_active_date?: string | null;
           longest_streak?: number;
           onboarded_at?: string | null;
+          public_profile?: boolean;
           timezone?: string;
           total_xp?: number;
           username?: string | null;
@@ -831,6 +834,7 @@ export type Database = {
           current_streak: number | null;
           display_name: string | null;
           id: string | null;
+          public_profile: boolean | null;
           total_xp: number | null;
           username: string | null;
         };
@@ -839,6 +843,7 @@ export type Database = {
           current_streak?: number | null;
           display_name?: string | null;
           id?: string | null;
+          public_profile?: boolean | null;
           total_xp?: number | null;
           username?: string | null;
         };
@@ -847,6 +852,7 @@ export type Database = {
           current_streak?: number | null;
           display_name?: string | null;
           id?: string | null;
+          public_profile?: boolean | null;
           total_xp?: number | null;
           username?: string | null;
         };
@@ -915,6 +921,7 @@ export type Database = {
           current_streak: number;
           display_name: string;
           is_me: boolean;
+          is_public: boolean;
           rank: number;
           user_id: string;
           username: string;
@@ -945,6 +952,7 @@ export type Database = {
       };
       resolve_username_email: { Args: { p_username: string }; Returns: string };
       rotate_join_code: { Args: { p_course_id: string }; Returns: string };
+      usernames_taken: { Args: { p_names: string[] }; Returns: string[] };
     };
     Enums: {
       account_type: 'student' | 'teacher' | 'self_learner';

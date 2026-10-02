@@ -15,10 +15,13 @@ type SettingsProfile = {
 export function SettingsClient({
   userId,
   profile,
+  visibility,
   account,
 }: {
   userId: string;
   profile: SettingsProfile;
+  /** Public-profile opt-in (doc 04). */
+  visibility: React.ReactNode;
   /** Settings → Account (doc 11), rendered on the server. */
   account: React.ReactNode;
 }) {
@@ -75,7 +78,8 @@ export function SettingsClient({
             Public Profile
           </h2>
           <div className="border-2 border-[#262B38] bg-[#12151C] p-6 space-y-6 shadow-[4px_4px_0_0_#262B38]">
-            <div className="space-y-2">
+            {visibility}
+            <div className="space-y-2 pt-6 border-t-2 border-[#262B38]">
               <label className="font-mono text-xs font-bold text-[#E8EAF0] uppercase tracking-widest">
                 Display Name
               </label>

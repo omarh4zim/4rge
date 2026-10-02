@@ -116,17 +116,16 @@ export function OnboardingWizard({
       : 'checking';
   const suggestions = checked.name === normalized ? checked.suggestions : [];
 
-  // Live username availability (debounced). public_profiles is readable by signed-in users.
+  // Live username availability (debounced). usernames_taken ignores your own
+  // name and sees private profiles too (public_profiles doesn't list them).
   useEffect(() => {
     if (usernameProblem(normalized)) return;
     let cancelled = false;
     const t = setTimeout(async () => {
       const supabase = createClient();
-      const { data, error: e } = await supabase
-        .from('public_profiles')
-        .select('id')
-        .eq('username', normalized)
-        .maybeSingle();
+      const { data, error: e } = await supabase.rpc('usernames_taken', {
+        p_names: [normalized],
+      });
       if (cancelled) return;
       if (e)
         return setChecked({
@@ -134,7 +133,7 @@ export function OnboardingWizard({
           status: 'error',
           suggestions: [],
         });
-      if (!data || data.id === userId) {
+      if (!data?.length) {
         return setChecked({
           name: normalized,
           status: 'available',
@@ -142,11 +141,10 @@ export function OnboardingWizard({
         });
       }
       const candidates = usernameSuggestions(normalized, 6);
-      const { data: takenRows } = await supabase
-        .from('public_profiles')
-        .select('username')
-        .in('username', candidates);
-      const taken = new Set((takenRows ?? []).map((r) => String(r.username)));
+      const { data: takenRows } = await supabase.rpc('usernames_taken', {
+        p_names: candidates,
+      });
+      const taken = new Set((takenRows ?? []).map(String));
       if (!cancelled) {
         setChecked({
           name: normalized,

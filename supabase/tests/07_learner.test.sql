@@ -1,7 +1,7 @@
 -- R3: anon catalog, course outline, leaderboards, profile RPCs, complete_item.
 begin;
 \ir _fixtures.psql
-select plan(40);
+select plan(58);
 
 -- Fixture additions: XP for the student in c3 and a user without a username.
 insert into auth.users (id, email, aud, role) values
@@ -13,6 +13,9 @@ update public.profiles set total_xp = 30 where id = '00000000-0000-0000-0000-000
 update public.profiles set total_xp = 10 where id = '00000000-0000-0000-0000-000000000057';
 insert into public.user_achievements (user_id, achievement_id) values
   ('00000000-0000-0000-0000-000000000051', 'first_pass');
+-- Sections 1-6 test the public surface, so both learners opt in (section 7 covers the default).
+update public.profiles set public_profile = true
+  where id in ('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-000000000057');
 insert into public.course_items (id, module_id, kind, title, position, published, xp) values
   ('00000000-0000-0000-0000-0000000000a6', '00000000-0000-0000-0000-0000000000e1', 'lesson', 'Read me', 3, true, 2);
 
@@ -162,6 +165,71 @@ reset role;
 select tests.as_user('00000000-0000-0000-0000-00000000000a');
 select is((select count(*) from storage.objects where bucket_id = 'course-materials')::int, 2,
   'the owner sees all their files');
+reset role;
+
+-- 7. Public profiles are opt-in (doc 04) -----------------------------------
+select is((select public_profile from public.profiles where id = '00000000-0000-0000-0000-0000000000f9'), false,
+  'public profiles are off by default');
+update public.profiles set public_profile = false
+  where id in ('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-000000000057');
+-- stranger becomes student_one's classmate in a public course only.
+insert into public.enrollments (user_id, course_id) values
+  ('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-0000000000c1'),
+  ('00000000-0000-0000-0000-000000000057', '00000000-0000-0000-0000-0000000000c1');
+
+select tests.as_anon();
+select is((select count(*) from public.public_profiles where username in ('student_one', 'stranger'))::int, 0,
+  'anon cannot see private profiles');
+select is((select count(*) from public.profile_badges('student_one'))::int, 0, 'private badges are hidden');
+select is((select count(*) from public.profile_activity('student_one'))::int, 0, 'private activity is hidden');
+select is((select count(*) from public.leaderboard('global', 'all'))::int, 0,
+  'private users are off the global leaderboard');
+select is((select count(*) from public.public_profiles where username = 'admin')::int, 1,
+  'the teacher of a public course stays visible by name');
+select throws_ok($$select * from public.usernames_taken(array['student_one'])$$, '42501', null,
+  'anon cannot probe usernames');
+reset role;
+
+select tests.as_user('00000000-0000-0000-0000-000000000057');
+select is((select count(*) from public.public_profiles where username = 'student_one')::int, 0,
+  'sharing a public course does not reveal a private profile');
+select results_eq($$select username from public.leaderboard('global', 'all')$$, $$values ('stranger')$$,
+  'a private caller sees only their own row on the global board');
+select results_eq($$select * from public.usernames_taken(array['student_one', 'stranger', 'nobody_here'])$$,
+  $$values ('student_one')$$, 'usernames_taken reports other users'' names, not your own');
+reset role;
+
+insert into public.enrollments (user_id, course_id) values
+  ('00000000-0000-0000-0000-000000000057', '00000000-0000-0000-0000-0000000000c3');
+select tests.as_user('00000000-0000-0000-0000-000000000057');
+select is((select count(*) from public.public_profiles where username = 'student_one')::int, 1,
+  'classmates in a private class see each other');
+select is((select count(*) from public.public_profiles where username = 'teacher_a')::int, 1,
+  'students see their teacher');
+select is((select count(*) from public.profile_badges('student_one'))::int, 0,
+  'but a classmate''s badges stay private');
+reset role;
+
+select tests.as_user('00000000-0000-0000-0000-00000000000a');
+select results_eq(
+  $$select username, is_public from public.leaderboard('course', 'all', '00000000-0000-0000-0000-0000000000c3')
+    where username in ('student_one', 'stranger') order by username$$,
+  $$values ('stranger', false), ('student_one', false)$$,
+  'the teacher sees every member on the course board, flagged private');
+reset role;
+
+select tests.as_user('00000000-0000-0000-0000-000000000051');
+select results_eq($$select achievement_id from public.profile_badges('student_one')$$, $$values ('first_pass')$$,
+  'you always see your own badges');
+select lives_ok($$update public.profiles set public_profile = true where id = auth.uid()$$,
+  'users can opt in themselves');
+reset role;
+
+select tests.as_anon();
+select is((select count(*) from public.public_profiles where username = 'student_one')::int, 1,
+  'an opted-in profile is public');
+select is((select is_public from public.leaderboard('global', 'all') where username = 'student_one'), true,
+  'and back on the global board');
 reset role;
 
 select * from finish();

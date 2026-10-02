@@ -79,8 +79,8 @@ select ok(not exists (select 1 from pg_namespace where nspname = 'legacy')
           and not exists (select 1 from information_schema.columns
                           where table_schema = 'public' and table_name = 'profiles'
                             and column_name in ('role','goal','experience','streak_freezes',
-                                                'public_profile','level','streak_count')),
-  'legacy schema and v1 profile columns are dropped (R3)');
+                                                'level','streak_count')),
+  'legacy schema and v1 profile columns are dropped (R3; public_profile came back as the opt-in)');
 
 select * from finish();
 rollback;

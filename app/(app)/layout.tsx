@@ -1,13 +1,11 @@
 /**
- * Authenticated app layout. Re-checks the doc 11 gates (session → confirmed
- * email → onboarded) on the server, so nothing under (app) renders for an
- * incomplete account even if the proxy is bypassed or misconfigured.
+ * Authenticated app layout: the doc 11 gates are re-checked on the server
+ * (requireOnboardedUser), then the page renders inside the app shell.
  */
 
-import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
 import { AppShell } from '@/components/layout/AppShell';
 import { loadShell } from '@/lib/shell';
+import { requireOnboardedUser } from '@/lib/auth/require-user';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,27 +14,7 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) redirect('/login');
-  if (!user.email_confirmed_at) redirect('/verify');
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select(
-      'username, avatar_url, total_xp, current_streak, account_type, onboarded_at'
-    )
-    .eq('id', user.id)
-    .maybeSingle();
-
-  if (!profile?.onboarded_at || !profile.username) redirect('/onboarding');
-
-  const shell = await loadShell(supabase, user.id, {
-    ...profile,
-    username: profile.username,
-  });
+  const { supabase, user, profile } = await requireOnboardedUser();
+  const shell = await loadShell(supabase, user.id, profile);
   return <AppShell shell={shell}>{children}</AppShell>;
 }

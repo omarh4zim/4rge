@@ -1,4 +1,3 @@
-import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { StepProgress } from '@/components/auth/StepProgress';
 import { notFound } from 'next/navigation';
@@ -26,16 +25,6 @@ export default function DevUIPage() {
           <div className="mx-auto max-w-md space-y-6 border-2 border-border bg-surface p-6">
             <StepProgress current={2} />
             <LoginForm showDevBypass={false} />
-          </div>
-        </section>
-
-        {/* Workspace Layout */}
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold border-b border-border pb-2">
-            2. 3-Pane Workspace Layout
-          </h2>
-          <div className="rounded-xl overflow-hidden border border-border h-[800px] bg-background">
-            <WorkspaceLayout />
           </div>
         </section>
       </div>

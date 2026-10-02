@@ -11,6 +11,7 @@ export const LIMITS = {
   verify: { max: 5, windowSeconds: 10 * 60 }, // per email (code checks)
   resend: { max: 5, windowSeconds: 10 * 60 }, // per email (code sends)
   forgot: { max: 3, windowSeconds: 60 * 60 }, // per email (stops mail-bombing one inbox)
+  quiz: { max: 10, windowSeconds: 10 * 60 }, // per user + item (no brute-forcing the key)
 } as const;
 
 export type LimitKind = keyof typeof LIMITS;

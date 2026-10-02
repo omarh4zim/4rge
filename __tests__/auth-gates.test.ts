@@ -125,10 +125,9 @@ describe('decideGate (doc 11 order)', () => {
     }
   });
 
-  it('5: /teach and /faculty need the teacher type', () => {
+  it('5: /teach needs the teacher type', () => {
     expect(decideGate('/teach', student)).toBe('/dashboard');
     expect(decideGate('/teach/new', student)).toBe('/dashboard');
-    expect(decideGate('/faculty', student)).toBe('/dashboard');
     expect(decideGate('/teach', teacher)).toBeNull();
     expect(decideGate('/teacher-tips', student)).toBeNull(); // prefix match is per segment
   });

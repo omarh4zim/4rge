@@ -88,11 +88,8 @@ export function decideGate(
   // 4. Not onboarded.
   if (!onboarded) return path === '/onboarding' ? null : '/onboarding';
   if (path === '/onboarding') return home;
-  // 5. Teach area (and the v1 /faculty pages until R6 replaces them).
-  if (
-    (matches(path, '/teach') || matches(path, '/faculty')) &&
-    state.profile?.account_type !== 'teacher'
-  ) {
+  // 5. Teach area.
+  if (matches(path, '/teach') && state.profile?.account_type !== 'teacher') {
     return '/dashboard';
   }
   // 6. Admin.

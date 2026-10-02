@@ -11,7 +11,7 @@ Design goal: motivation from **mastery and progress**, not compulsion. No punish
 
 ## Levels & Ranks
 
-`level = floor(sqrt(totalXp / 50)) + 1`. Rank titles: Seedling → Sprout → Widget Apprentice → Layout Knight → State Wizard → Navigator → App Architect → Flutter Master. Each rank change = full-screen celebration + profile flair.
+`level = floor(sqrt(totalXp / 50)) + 1`. Rank titles: Seedling → Sprout → Widget Apprentice → Layout Knight → State Wizard → Navigator → App Architect → Flutter Master. Each rank change = full-screen celebration + profile flair. One rank per two levels: Seedling at levels 1�2, Sprout at 3�4, � App Architect at 13�14, Flutter Master from level 15 (`lib/gamification/rank.ts`).
 
 ## Streaks
 

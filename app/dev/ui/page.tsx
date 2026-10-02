@@ -1,4 +1,3 @@
-import { Navbar } from '@/components/layout/Navbar';
 import { WorkspaceLayout } from '@/components/layout/WorkspaceLayout';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { StepProgress } from '@/components/auth/StepProgress';
@@ -19,20 +18,10 @@ export default function DevUIPage() {
       </div>
 
       <div className="space-y-16 p-8">
-        {/* Navbar */}
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold border-b border-border pb-2">
-            1. Main App Navbar
-          </h2>
-          <div className="rounded-xl overflow-hidden border border-border shadow-md">
-            <Navbar />
-          </div>
-        </section>
-
         {/* Auth Cards */}
         <section className="space-y-4">
           <h2 className="text-xl font-semibold border-b border-border pb-2">
-            2. Auth form + step progress
+            1. Auth form + step progress
           </h2>
           <div className="mx-auto max-w-md space-y-6 border-2 border-border bg-surface p-6">
             <StepProgress current={2} />
@@ -43,10 +32,9 @@ export default function DevUIPage() {
         {/* Workspace Layout */}
         <section className="space-y-4">
           <h2 className="text-xl font-semibold border-b border-border pb-2">
-            3. 3-Pane Workspace Layout
+            2. 3-Pane Workspace Layout
           </h2>
           <div className="rounded-xl overflow-hidden border border-border h-[800px] bg-background">
-            <Navbar />
             <WorkspaceLayout />
           </div>
         </section>

@@ -33,6 +33,7 @@ import {
 import { useState } from 'react';
 import { UserDropdown } from './UserDropdown';
 import { Tooltip } from '@/components/ui/tooltip';
+import { computeRank } from '@/lib/gamification/rank';
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -56,26 +57,6 @@ const TEACHER_NAV_ITEMS = [
 ] as const;
 
 // Rank system from 04-gamification.md
-const RANK_TITLES = [
-  'Seedling',
-  'Sprout',
-  'Widget Apprentice',
-  'Layout Knight',
-  'State Wizard',
-  'Navigator',
-  'App Architect',
-  'Flutter Master',
-] as const;
-
-function computeRank(xp: number): { level: number; rank: string } {
-  const level = Math.floor(Math.sqrt(xp / 50)) + 1;
-  const rankIndex = Math.min(
-    Math.floor((level - 1) / 2),
-    RANK_TITLES.length - 1
-  );
-  return { level, rank: RANK_TITLES[rankIndex] };
-}
-
 // Stub notifications and achievements
 const STUB_NOTIFICATIONS = [
   { id: '1', text: 'Quest unlocked: Hello Flutter', read: false },

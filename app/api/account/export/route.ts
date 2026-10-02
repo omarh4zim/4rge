@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import type { Database } from '@/lib/supabase/types';
+
+type Table = keyof Database['public']['Tables'];
 
 export const dynamic = 'force-dynamic';
 
@@ -15,8 +18,12 @@ export async function GET() {
   if (!user)
     return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
 
-  const own = (table: string, column = 'user_id') =>
-    supabase.from(table).select('*').eq(column, user.id);
+  // Untyped column filter: each table names its owner column differently.
+  const own = (table: Table, column = 'user_id') =>
+    supabase
+      .from(table)
+      .select('*')
+      .eq(column as never, user.id as never);
 
   const [
     profile,

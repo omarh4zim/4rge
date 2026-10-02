@@ -1,6 +1,14 @@
 # R2 report
 
-Branch `rebuild`, 2026-10-01 (updated 2026-10-02). Phase R2 = auth & onboarding (doc 11). All test evidence was produced against the **local** Supabase stack (`supabase start`). Migration `20260930203058_r2_auth.sql` is **applied on dev** (2026-10-02, after your approval and a dry run showing it was the only pending migration).
+Branch `rebuild`, 2026-10-01 (updated 2026-10-02). Phase R2 = auth & onboarding (doc 11). All test evidence was produced against the **local** Supabase stack (`supabase start`).
+
+**Status: CONDITIONAL PASS** (accepted by the human, 2026-10-02). Three human-only items are **pending, required before the pilot**. They are tracked in the launch checklist in `docs/09-deployment.md`:
+
+1. Gmail SMTP on dev, plus a real-inbox sign-up and reset.
+2. Google sign-up against dev (and Google link/unlink).
+3. GitHub OAuth (sign-in and link/unlink).
+
+The Teacher-B 404 check is deferred to R6 (its DoD). Migration `20260930203058_r2_auth.sql` is **applied on dev** (2026-10-02, after your approval and a dry run showing it was the only pending migration).
 
 | Commit    | Summary                                                                                                 |
 | --------- | ------------------------------------------------------------------------------------------------------- |
@@ -161,7 +169,7 @@ Two independent `verifier` runs, both on this branch. Run 1 (before `8e09d1e`) r
 - Stale Settings screenshots: all 59 screenshots re-captured from the current UI. `21` and `31` show the upload picker, and `30` shows a single course.
 - Flaky `auth-login.spec.ts:36`: the dev server compiles routes on first hit, and under full parallel load that went over the 30 s test / 5 s assertion defaults. They're now 60 s / 10 s. After the change the full suite passed 24/24 three times in a row (the last run is `03-e2e.txt`).
 - No per-account backstop behind the IP key: login now also allows 20 attempts per hour per account (the resolved email, across IPs and across username/email forms), and doc 07 says so. The IP comes from `x-forwarded-for`, which is correct on Vercel, where the platform overwrites it. The Playwright override works only because the local dev server has no proxy.
-- Still open, needs your decision: `secure_password_change`, reauthentication before delete, and the hardcoded course-name fallbacks (R3.7).
+- Decided and done (`d0bf6ce`): 8-digit codes with a 10-minute expiry, `secure_password_change`, and reauthentication before delete. CAPTCHA moved to R9.2. The hardcoded course-name fallbacks are handled in R3.7.
 
 ## How to check it yourself
 

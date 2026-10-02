@@ -58,3 +58,9 @@ Sentry on web + both services; PostHog funnels: signup → onboarding done → f
 - [ ] Terms + Privacy published
 - [ ] Live Class tested with ≥20 concurrent viewers
 - [ ] Pilot class feedback triaged
+
+Carried from R2 (accepted as a conditional pass on 2026-10-02). These are human-only, and **all three are required before the pilot**, not just before public launch:
+
+- [ ] Gmail SMTP on dev (interim, ADR-004), then a real-inbox sign-up (8-digit code) and forgot/reset password with `+alias` addresses. Screenshots go in `docs/verification/R2/`.
+- [ ] Google sign-up against dev → onboarding (username pre-suggested) → dashboard; link/unlink Google in Settings → Account.
+- [ ] GitHub OAuth app created and keys pasted into Supabase; GitHub sign-in and link/unlink tested.

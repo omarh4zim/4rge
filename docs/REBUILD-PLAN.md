@@ -45,6 +45,7 @@ This plan reshapes the existing app into the product in `00-vision.md`: public 4
 - R2.6 `/terms` and `/privacy` pages (plain, honest, short).
 - Visual: keep the neo-brutalist system; the auth screens use the two-column layout (brand panel + form card) and a step progress bar. Smooth transitions between steps, inline validation, no full-page reloads between wizard steps.
 - **DoD:** all acceptance checks in 11 pass; Playwright screenshots of every screen and error state; email flows tested with local Supabase's mail catcher and, once SMTP is set, a real inbox.
+- **Status:** conditional pass (2026-10-02). SMTP real-inbox checks, Google sign-up on dev and GitHub OAuth are pending and required before the pilot; they are tracked in 09's launch checklist.
 - 👤 **You do:** create a Google OAuth client and a GitHub OAuth app, add their keys + redirect URLs in Supabase; set up custom SMTP (Resend or Postmark; needs a domain you own) and paste the 8-digit-code email templates Claude Code writes into Supabase Auth → Email Templates.
 
 ## R3 — Learner experience (multi-course)

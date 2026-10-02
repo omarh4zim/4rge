@@ -1,0 +1,9 @@
+$ grep -rnE "Dart Foundations|Flutter 101|CSC ?311|csc311|Mobile Application Programming|Track [AB]|dart-foundations|dart-flutter-foundations|flutter-foundations" app components lib store proxy.ts
+(exit 1 — 1 means no matches)
+
+$ grep for v1 tables/columns in app code
+(exit 1 — 1 means no matches)
+
+$ grep for in-process Dart/Flutter execution
+app/page.tsx:556:              description="Graded by running real dart test / flutter test on an isolated runner. No cheating."
+(exit 0 — 1 means no matches; the app/page.tsx hit is marketing copy about the R5 runner, not execution)

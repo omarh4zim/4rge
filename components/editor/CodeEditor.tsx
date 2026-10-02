@@ -176,17 +176,18 @@ const dartLanguageDef = {
 };
 
 /**
- * Monaco editor for Dart. Controlled: the parent owns the code (and saves the
- * draft). Ctrl/Cmd+Enter → onRun, Ctrl/Cmd+Shift+Enter → onSubmit.
+ * Monaco editor for Dart. Uncontrolled: `initialValue` seeds it and every
+ * edit is reported through onChange (a controlled `value` can drop keystrokes
+ * when renders lag). To replace the text, remount it with a new `key`. Ctrl/Cmd+Enter → onRun, Ctrl/Cmd+Shift+Enter → onSubmit.
  */
 export function CodeEditor({
-  value,
+  initialValue,
   onChange,
   onRun,
   onSubmit,
   label = 'Code editor',
 }: {
-  value: string;
+  initialValue: string;
   onChange: (code: string) => void;
   onRun?: () => void;
   onSubmit?: () => void;
@@ -244,7 +245,7 @@ export function CodeEditor({
       height="100%"
       language="dart"
       theme="4rge-dark"
-      value={value}
+      defaultValue={initialValue}
       onChange={(v) => onChange(v ?? '')}
       onMount={onMount}
       loading={

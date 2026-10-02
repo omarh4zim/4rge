@@ -87,6 +87,7 @@ export function ItemWorkspace({
 }) {
   const [code, setCode] = useState(draftCode ?? starterCode);
   const [save, setSave] = useState<SaveState>('idle');
+  const [editorKey, setEditorKey] = useState(0);
   const [tab, setTab] = useState<MobileTab>('code');
   const lastSaved = useRef(draftCode ?? starterCode);
   const checks = checksList(visibleChecks);
@@ -144,7 +145,10 @@ export function ItemWorkspace({
           </span>
           <button
             type="button"
-            onClick={() => setCode(starterCode)}
+            onClick={() => {
+              setCode(starterCode);
+              setEditorKey((k) => k + 1);
+            }}
             className="flex h-8 items-center gap-1 border-2 border-border px-2 font-mono text-[10px] uppercase tracking-widest text-muted hover:border-amber hover:text-amber"
             title="Reset to the starter code"
           >
@@ -154,7 +158,8 @@ export function ItemWorkspace({
       </div>
       <div className="min-h-0 flex-1">
         <CodeEditor
-          value={code}
+          key={editorKey}
+          initialValue={code}
           onChange={setCode}
           label={`${kind} code editor`}
         />

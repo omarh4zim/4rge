@@ -213,13 +213,21 @@ test('practice workspace saves drafts; run and submit wait for R4/R5', async ({
   await expect(page.getByText('Draft saved').first()).toBeVisible({
     timeout: 15_000,
   });
-  const { data } = await admin
-    .from('item_progress')
-    .select('draft_code')
-    .eq('user_id', me.user.id)
-    .eq('item_id', items.quest)
-    .single();
-  expect(data?.draft_code).toContain('// my draft');
+  // Saves are debounced while typing; wait for the final text to land.
+  await expect
+    .poll(
+      async () =>
+        (
+          await admin
+            .from('item_progress')
+            .select('draft_code')
+            .eq('user_id', me.user.id)
+            .eq('item_id', items.quest)
+            .single()
+        ).data?.draft_code ?? '',
+      { timeout: 15_000 }
+    )
+    .toContain('// my draft');
 });
 
 test('leaderboard shows public fields; /u/[username] works signed out', async ({

@@ -19,6 +19,8 @@ test.skip(
   'set SCREENSHOTS=R3 to capture the R3 report screenshots'
 );
 test.describe.configure({ mode: 'serial' });
+// One long walk through ~25 pages per size; the suite default is 60 s.
+test.setTimeout(300_000);
 
 const OUT = 'docs/verification/R3';
 const SIZES = [

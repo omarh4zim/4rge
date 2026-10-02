@@ -1,0 +1,21 @@
+Connecting to local database...
+psql:/Projects/fluttercraft/supabase/tests/_fixtures.psql:5: NOTICE:  extension "pgtap" already exists, skipping
+/Projects/fluttercraft/supabase/tests/01_xp.test.sql .............. ok
+psql:/Projects/fluttercraft/supabase/tests/_fixtures.psql:5: NOTICE:  extension "pgtap" already exists, skipping
+/Projects/fluttercraft/supabase/tests/02_profiles.test.sql ........ ok
+psql:/Projects/fluttercraft/supabase/tests/_fixtures.psql:5: NOTICE:  extension "pgtap" already exists, skipping
+/Projects/fluttercraft/supabase/tests/03_courses.test.sql ......... ok
+psql:/Projects/fluttercraft/supabase/tests/_fixtures.psql:5: NOTICE:  extension "pgtap" already exists, skipping
+/Projects/fluttercraft/supabase/tests/04_enrollment.test.sql ...... ok
+psql:/Projects/fluttercraft/supabase/tests/_fixtures.psql:5: NOTICE:  extension "pgtap" already exists, skipping
+/Projects/fluttercraft/supabase/tests/05_other_policies.test.sql .. ok
+psql:/Projects/fluttercraft/supabase/tests/_fixtures.psql:5: NOTICE:  extension "pgtap" already exists, skipping
+/Projects/fluttercraft/supabase/tests/06_auth.test.sql ............ ok
+psql:/Projects/fluttercraft/supabase/tests/_fixtures.psql:5: NOTICE:  extension "pgtap" already exists, skipping
+/Projects/fluttercraft/supabase/tests/07_learner.test.sql ......... ok
+All tests successful.
+Files=7, Tests=187,  1 wallclock secs ( 0.10 usr  0.05 sys +  0.14 cusr  0.12 csys =  0.41 CPU)
+Result: PASS
+A new version of Supabase CLI is available: v2.119.0 (currently installed v2.118.0)
+We recommend updating regularly for new features and bug fixes: https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli
+exit 0

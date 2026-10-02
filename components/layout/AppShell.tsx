@@ -1,24 +1,22 @@
 /**
- * 4RGE App Shell — Persistent Authenticated Top Bar Layout
- *
- * Refactored to Top Bar (like Boot.dev) to resolve sidebar overlapping issues.
- *
- * Layout:
- *   - Desktop (≥lg): Fixed top bar with Logo, Horizontal Nav, and Stats/Icons on the right.
- *   - Mobile (<lg): Fixed top bar with Logo, Stats/Icons, and a Hamburger menu opening a drawer.
+ * 4RGE app shell (doc 05 §App shell): one top bar on every app page,
+ * collapsing to a drawer under 1024 px.
+ *   Left:  logo · Dashboard · Courses · Sandbox · Leaderboard · Teach (teachers)
+ *   Right: Live now · sound · achievements · bell · rank/level · avatar menu
+ * Signed-out visitors (public pages such as /courses, /u/[username]) get the
+ * same bar with Log in / Sign up instead of the personal cluster.
  */
 
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { usePathname, useRouter } from 'next/navigation';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   LayoutDashboard,
   BookOpen,
   Code2,
   Trophy,
-  User,
   Zap,
   Flame,
   Menu,
@@ -29,80 +27,129 @@ import {
   Bell,
   Medal,
   GraduationCap,
+  Radio,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { UserDropdown } from './UserDropdown';
 import { Tooltip } from '@/components/ui/tooltip';
 import { computeRank } from '@/lib/gamification/rank';
-
-interface AppShellProps {
-  children: React.ReactNode;
-  xp: number;
-  streak: number;
-  username: string;
-  avatarUrl: string;
-  role: string;
-}
+import { achievementFor } from '@/lib/gamification/achievements';
+import type { ShellData } from '@/lib/shell';
+import { markNotificationsRead } from '@/app/actions/notifications';
 
 const BASE_NAV_ITEMS = [
   { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/courses', icon: BookOpen, label: 'Courses' },
   { href: '/sandbox', icon: Code2, label: 'Sandbox' },
   { href: '/leaderboard', icon: Trophy, label: 'Leaderboard' },
-  { href: '/profile', icon: User, label: 'Profile' },
 ] as const;
 
 const TEACHER_NAV_ITEMS = [
   { href: '/teach', icon: GraduationCap, label: 'Teach' },
 ] as const;
 
-// Rank system from 04-gamification.md
-// Stub notifications and achievements
-const STUB_NOTIFICATIONS = [
-  { id: '1', text: 'Quest unlocked: Hello Flutter', read: false },
-  { id: '2', text: '7-day streak milestone!', read: false },
-];
+const ICON_BUTTON =
+  'relative w-9 h-9 flex items-center justify-center border-2 border-border bg-surface text-muted transition-colors press-down focus-visible:outline-2 focus-visible:outline-cyan focus-visible:outline-offset-2';
 
-const STUB_ACHIEVEMENTS = [
-  {
-    id: 'first_render',
-    icon: '🎨',
-    title: 'First Render',
-    desc: 'Ran your first Flutter app',
-  },
-  {
-    id: 'no_hints',
-    icon: '🧠',
-    title: 'No Hints Hero',
-    desc: 'Passed a quest without hints',
-  },
-];
+/* ─── Popover (achievements / notifications) ──────────────────── */
+function Popover({
+  id,
+  label,
+  open,
+  onClose,
+  children,
+}: {
+  id: string;
+  label: string;
+  open: boolean;
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          id={id}
+          role="dialog"
+          aria-label={label}
+          initial={reduce ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduce ? undefined : { opacity: 0, y: 8 }}
+          transition={{ duration: 0.15 }}
+          className="absolute right-0 mt-2 z-50 w-72 max-w-[calc(100vw-1.5rem)] bg-bg border-2 border-border [box-shadow:var(--shadow-brutal)]"
+        >
+          <div className="px-3 py-2 border-b-2 border-border flex items-center justify-between">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
+              {label}
+            </span>
+            <button
+              onClick={onClose}
+              aria-label={`Close ${label.toLowerCase()}`}
+              className="w-8 h-8 -mr-2 flex items-center justify-center text-muted hover:text-magenta"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
 
 /* ─── Icon cluster ─────────────────────────────────────────────── */
-function IconCluster({
-  soundOn,
-  setSoundOn,
-}: {
-  soundOn: boolean;
-  setSoundOn: (v: boolean) => void;
-}) {
-  const [showAchievements, setShowAchievements] = useState(false);
-  const [showBell, setShowBell] = useState(false);
-  const unread = STUB_NOTIFICATIONS.filter((n) => !n.read).length;
+function IconCluster({ shell }: { shell: ShellData }) {
+  const router = useRouter();
+  const [soundOn, setSoundOn] = useState(false); // muted by default (doc 04)
+  const [open, setOpen] = useState<'achievements' | 'bell' | null>(null);
+  const [readLocally, setReadLocally] = useState(false);
+  const [, startTransition] = useTransition();
+  const ref = useRef<HTMLDivElement>(null);
+
+  const unread = readLocally
+    ? 0
+    : shell.notifications.filter((n) => n.unread).length;
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  function toggleBell() {
+    const next = open === 'bell' ? null : 'bell';
+    setOpen(next);
+    if (next && unread > 0) {
+      setReadLocally(true);
+      startTransition(async () => {
+        await markNotificationsRead();
+        router.refresh();
+      });
+    }
+  }
 
   return (
-    <div className="flex flex-row gap-1">
-      {/* Sound toggle */}
+    <div ref={ref} className="flex flex-row gap-1">
       <Tooltip
-        content={soundOn ? 'Mute sounds' : 'Enable sounds'}
+        content={soundOn ? 'Mute sounds' : 'Turn sounds on'}
         side="bottom"
       >
         <button
           id="btn-sound-toggle"
           onClick={() => setSoundOn(!soundOn)}
-          aria-label={soundOn ? 'Mute sounds' : 'Enable sounds'}
+          aria-label={soundOn ? 'Mute sounds' : 'Turn sounds on'}
           aria-pressed={soundOn}
-          className="w-9 h-9 flex items-center justify-center border-2 border-[#262B38] bg-[#12151C] text-[#8A92A6] hover:text-[#00F0FF] hover:border-[#00F0FF] transition-colors press-down"
+          className={`${ICON_BUTTON} hidden sm:flex hover:text-cyan hover:border-cyan`}
         >
           {soundOn ? (
             <Volume2 className="w-4 h-4" />
@@ -112,305 +159,335 @@ function IconCluster({
         </button>
       </Tooltip>
 
-      {/* Achievements popover */}
       <div className="relative">
         <Tooltip content="Achievements" side="bottom">
           <button
             id="btn-achievements"
-            onClick={() => {
-              setShowAchievements(!showAchievements);
-              setShowBell(false);
-            }}
-            aria-label="View achievements"
-            aria-expanded={showAchievements}
-            className="w-9 h-9 flex items-center justify-center border-2 border-[#262B38] bg-[#12151C] text-[#8A92A6] hover:text-[#FFC94D] hover:border-[#FFC94D] transition-colors press-down"
+            onClick={() =>
+              setOpen(open === 'achievements' ? null : 'achievements')
+            }
+            aria-label="Achievements"
+            aria-expanded={open === 'achievements'}
+            aria-controls="achievements-popover"
+            className={`${ICON_BUTTON} hover:text-amber hover:border-amber`}
           >
             <Medal className="w-4 h-4" />
           </button>
         </Tooltip>
-        <AnimatePresence>
-          {showAchievements && (
-            <motion.div
-              id="achievements-popover"
-              role="dialog"
-              aria-label="Recent achievements"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              transition={{ duration: 0.15 }}
-              className="absolute right-0 mt-2 z-50 w-60 bg-[#0B0D12] border-2 border-[#262B38] [box-shadow:var(--shadow-brutal)]"
-            >
-              <div className="px-3 py-2 border-b-2 border-[#262B38] flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-[#8A92A6]">
-                  Achievements
-                </span>
-                <button
-                  onClick={() => setShowAchievements(false)}
-                  aria-label="Close"
-                  className="text-[#8A92A6] hover:text-[#FF0055]"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-              <div className="p-2 space-y-1">
-                {STUB_ACHIEVEMENTS.map((a) => (
-                  <div
-                    key={a.id}
-                    className="flex items-start gap-2 px-2 py-2 border border-[#262B38] bg-[#12151C]"
+        <Popover
+          id="achievements-popover"
+          label="Achievements"
+          open={open === 'achievements'}
+          onClose={() => setOpen(null)}
+        >
+          {shell.achievements.length === 0 ? (
+            <p className="px-3 py-4 text-xs text-muted">
+              No badges yet. Finish a lesson or quest to earn your first.
+            </p>
+          ) : (
+            <ul className="p-2 space-y-1">
+              {shell.achievements.map(({ id }) => {
+                const a = achievementFor(id);
+                return (
+                  <li
+                    key={id}
+                    className="flex items-start gap-2 px-2 py-2 border border-border bg-surface"
                   >
-                    <span className="text-base shrink-0">{a.icon}</span>
+                    <span className="text-base shrink-0" aria-hidden>
+                      {a.icon}
+                    </span>
                     <div>
-                      <p className="font-mono font-bold text-xs text-[#FFC94D] uppercase tracking-wider">
+                      <p className="font-mono font-bold text-xs text-amber uppercase tracking-wider">
                         {a.title}
                       </p>
-                      <p className="text-[10px] text-[#8A92A6]">{a.desc}</p>
+                      <p className="text-[11px] text-muted">{a.description}</p>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </AnimatePresence>
+          <Link
+            href={`/u/${encodeURIComponent(shell.username)}`}
+            onClick={() => setOpen(null)}
+            className="block px-3 py-2 border-t-2 border-border font-mono text-[10px] uppercase tracking-widest text-cyan hover:bg-elevated"
+          >
+            See all on your profile
+          </Link>
+        </Popover>
       </div>
 
-      {/* Notification bell */}
       <div className="relative">
         <Tooltip content="Notifications" side="bottom">
           <button
             id="btn-notifications"
-            onClick={() => {
-              setShowBell(!showBell);
-              setShowAchievements(false);
-            }}
+            onClick={toggleBell}
             aria-label={`Notifications${unread > 0 ? `, ${unread} unread` : ''}`}
-            aria-expanded={showBell}
-            className="relative w-9 h-9 flex items-center justify-center border-2 border-[#262B38] bg-[#12151C] text-[#8A92A6] hover:text-[#00F0FF] hover:border-[#00F0FF] transition-colors press-down"
+            aria-expanded={open === 'bell'}
+            aria-controls="notifications-popover"
+            className={`${ICON_BUTTON} hover:text-cyan hover:border-cyan`}
           >
             <Bell className="w-4 h-4" />
             {unread > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 flex items-center justify-center bg-[#FF0055] text-white font-mono font-black text-[8px] border border-[#0B0D12]">
-                {unread}
+              <span className="absolute -top-1 -right-1 min-w-4 h-4 px-0.5 flex items-center justify-center bg-magenta text-white font-mono font-black text-[9px] border border-bg">
+                {unread > 9 ? '9+' : unread}
               </span>
             )}
           </button>
         </Tooltip>
-        <AnimatePresence>
-          {showBell && (
-            <motion.div
-              id="notifications-popover"
-              role="dialog"
-              aria-label="Notifications"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              transition={{ duration: 0.15 }}
-              className="absolute right-0 mt-2 z-50 w-64 bg-[#0B0D12] border-2 border-[#262B38] [box-shadow:var(--shadow-brutal)]"
-            >
-              <div className="px-3 py-2 border-b-2 border-[#262B38] flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-[#8A92A6]">
-                  Notifications
-                </span>
-                <button
-                  onClick={() => setShowBell(false)}
-                  aria-label="Close"
-                  className="text-[#8A92A6] hover:text-[#FF0055]"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-              <div className="divide-y divide-[#262B38]">
-                {STUB_NOTIFICATIONS.map((n) => (
-                  <div
-                    key={n.id}
-                    className={`px-3 py-2.5 flex items-start gap-2 ${!n.read ? 'bg-[#12151C]' : ''}`}
-                  >
-                    {!n.read && (
+        <Popover
+          id="notifications-popover"
+          label="Notifications"
+          open={open === 'bell'}
+          onClose={() => setOpen(null)}
+        >
+          {shell.notifications.length === 0 ? (
+            <p className="px-3 py-4 text-xs text-muted">
+              You&apos;re all caught up. Announcements, due dates and live
+              classes show up here.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border max-h-80 overflow-y-auto">
+              {shell.notifications.map((n) => {
+                const body = (
+                  <>
+                    {n.unread && !readLocally && (
                       <span
-                        className="w-1.5 h-1.5 rounded-full bg-[#00F0FF] shrink-0 mt-1.5"
-                        aria-hidden
+                        className="w-1.5 h-1.5 bg-cyan shrink-0 mt-1.5"
+                        aria-label="Unread"
                       />
                     )}
-                    <p className="text-xs text-[#E8EAF0] leading-snug">
+                    <span className="text-xs text-text leading-snug">
                       {n.text}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={n.id}>
+                    {n.href ? (
+                      <Link
+                        href={n.href}
+                        onClick={() => setOpen(null)}
+                        className="px-3 py-2.5 flex items-start gap-2 hover:bg-elevated"
+                      >
+                        {body}
+                      </Link>
+                    ) : (
+                      <div className="px-3 py-2.5 flex items-start gap-2">
+                        {body}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </AnimatePresence>
+        </Popover>
       </div>
     </div>
   );
 }
 
 /* ─── Rank pill ────────────────────────────────────────────────── */
-function RankPill({ xp, compact }: { xp: number; compact?: boolean }) {
+function RankPill({ xp }: { xp: number }) {
   const { level, rank } = computeRank(xp);
   return (
     <div
-      className={`flex items-center gap-1.5 border-2 border-[#FFC94D] bg-[#FFC94D]/10 px-2 py-1 h-9 [box-shadow:2px_2px_0_0_#FFC94D] shrink-0`}
+      className="flex items-center gap-1.5 border-2 border-amber bg-amber/10 px-2 h-9 [box-shadow:2px_2px_0_0_var(--color-amber)] shrink-0"
+      aria-label={`${rank}, level ${level}`}
     >
-      <Star
-        className="w-3 h-3 text-[#FFC94D] fill-current shrink-0"
-        aria-hidden
-      />
-      {compact ? (
-        <span className="font-mono font-black text-[10px] text-[#FFC94D] tracking-widest">
-          Lv{level}
-        </span>
-      ) : (
-        <span className="font-mono font-black text-[10px] text-[#FFC94D] tracking-widest uppercase whitespace-nowrap">
-          {rank} · Lv{level}
-        </span>
-      )}
+      <Star className="w-3 h-3 text-amber fill-current shrink-0" aria-hidden />
+      <span className="font-mono font-black text-[10px] text-amber tracking-widest uppercase whitespace-nowrap">
+        <span className="hidden sm:inline">{rank} · </span>Lv{level}
+      </span>
     </div>
+  );
+}
+
+function Logo({ onClick }: { onClick?: () => void }) {
+  return (
+    <Link
+      href="/dashboard"
+      onClick={onClick}
+      className="flex items-center gap-3 shrink-0"
+    >
+      <span className="flex items-center justify-center w-9 h-9 bg-cyan text-black font-black font-mono text-sm shadow-[2px_2px_0_0_#fff] border-2 border-transparent press-down">
+        4R
+      </span>
+      <span className="hidden sm:block font-black text-base uppercase tracking-widest text-text">
+        4RGE
+      </span>
+    </Link>
   );
 }
 
 /* ─── AppShell ─────────────────────────────────────────────────── */
 export function AppShell({
   children,
-  xp,
-  streak,
-  username,
-  avatarUrl,
-  role,
-}: AppShellProps) {
+  shell,
+}: {
+  children: React.ReactNode;
+  /** null = signed-out visitor on a public page. */
+  shell: ShellData | null;
+}) {
   const pathname = usePathname();
+  const reduce = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [soundOn, setSoundOn] = useState(false); // muted by default per spec
 
   const navItems =
-    role === 'teacher'
+    shell?.role === 'teacher'
       ? [...BASE_NAV_ITEMS, ...TEACHER_NAV_ITEMS]
       : BASE_NAV_ITEMS;
 
-  return (
-    <div className="flex flex-col min-h-screen bg-[#0B0D12] text-[#E8EAF0] font-sans">
-      {/* ── Top Navigation Bar ───────────────────────────────── */}
-      <header className="fixed top-0 inset-x-0 z-40 h-16 flex items-center justify-between px-3 md:px-6 border-b-2 border-[#262B38] bg-[#0B0D12]">
-        {/* Left: Logo + Desktop Nav */}
-        <div className="flex items-center gap-6 h-full">
-          <Link href="/dashboard" className="flex items-center gap-3 shrink-0">
-            <span className="flex items-center justify-center w-9 h-9 bg-[#00F0FF] text-black font-black font-mono text-sm shadow-[2px_2px_0_0_#fff] border-2 border-transparent hover:shadow-[3px_3px_0_0_#fff] transition-all press-down">
-              4R
-            </span>
-            <span className="hidden sm:block font-black text-base uppercase tracking-widest text-[#E8EAF0]">
-              4RGE DEV
-            </span>
-          </Link>
+  const renderLink = (
+    { href, icon: Icon, label }: (typeof navItems)[number],
+    mobile: boolean
+  ) => {
+    const active = pathname === href || pathname.startsWith(href + '/');
+    return (
+      <Link
+        key={href}
+        href={href}
+        onClick={mobile ? () => setMobileOpen(false) : undefined}
+        aria-current={active ? 'page' : undefined}
+        className={[
+          mobile
+            ? 'flex items-center gap-3 h-12 px-4'
+            : 'flex items-center gap-2 h-10 px-4',
+          'font-mono text-xs uppercase tracking-widest transition-colors border-2',
+          active
+            ? 'bg-elevated border-cyan text-cyan [box-shadow:2px_2px_0_0_var(--color-cyan)]'
+            : 'border-transparent text-muted hover:bg-elevated hover:text-text hover:border-border',
+        ].join(' ')}
+      >
+        <Icon
+          className={mobile ? 'w-5 h-5 shrink-0' : 'w-4 h-4 shrink-0'}
+          aria-hidden
+        />
+        {label}
+      </Link>
+    );
+  };
 
-          {/* Desktop Horizontal Nav */}
+  return (
+    <div className="flex flex-col min-h-screen bg-bg text-text font-sans">
+      <header className="fixed top-0 inset-x-0 z-40 h-16 flex items-center justify-between gap-2 px-3 md:px-6 border-b-2 border-border bg-bg">
+        <div className="flex items-center gap-6 h-full min-w-0">
+          <Logo />
           <nav
             className="hidden lg:flex items-center h-full gap-1"
             aria-label="Main navigation"
           >
-            {navItems.map(({ href, icon: Icon, label }) => {
-              const active =
-                pathname === href || pathname.startsWith(href + '/');
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={active ? 'page' : undefined}
-                  className={[
-                    'flex items-center gap-2 h-10 px-4 font-mono text-xs uppercase tracking-widest transition-colors border-2 rounded-none',
-                    active
-                      ? 'bg-[#1A1E28] border-[#00F0FF] text-[#00F0FF] [box-shadow:2px_2px_0_0_#00F0FF]'
-                      : 'border-transparent text-[#8A92A6] hover:bg-[#1A1E28] hover:text-[#E8EAF0] hover:border-[#262B38]',
-                  ].join(' ')}
-                >
-                  <Icon className="w-4 h-4 shrink-0" aria-hidden />
-                  {label}
-                </Link>
-              );
-            })}
+            {navItems.map((item) => renderLink(item, false))}
           </nav>
         </div>
 
-        {/* Right: Stats, Icons, Avatar + Mobile Menu Toggle */}
-        <div className="flex items-center gap-2 md:gap-3 shrink-0">
-          <div className="hidden sm:flex">
-            <RankPill xp={xp} compact={false} />
-          </div>
-          <div className="flex sm:hidden">
-            <RankPill xp={xp} compact={true} />
-          </div>
+        <div className="flex items-center gap-1.5 md:gap-3 shrink-0">
+          {shell ? (
+            <>
+              {shell.live && (
+                <Link
+                  href={`/courses/${encodeURIComponent(shell.live.courseSlug)}`}
+                  className="hidden md:flex items-center gap-1.5 h-9 px-2 border-2 border-magenta text-magenta font-mono text-[10px] font-black uppercase tracking-widest hover:bg-magenta/10"
+                  title={`${shell.live.courseTitle} is live`}
+                >
+                  <Radio
+                    className="w-3.5 h-3.5 motion-safe:animate-pulse"
+                    aria-hidden
+                  />
+                  Live now
+                </Link>
+              )}
+              <RankPill xp={shell.xp} />
+              <div
+                className="hidden md:flex items-center gap-1.5 px-2 h-9 border-2 border-border bg-surface"
+                aria-label={`${shell.xp} XP`}
+              >
+                <Zap
+                  className="w-3.5 h-3.5 text-green fill-current"
+                  aria-hidden
+                />
+                <span className="font-mono text-xs font-bold text-green tracking-widest">
+                  {shell.xp.toLocaleString()}
+                </span>
+              </div>
+              <div
+                className="hidden md:flex items-center gap-1.5 px-2 h-9 border-2 border-border bg-surface"
+                aria-label={`${shell.streak}-day streak`}
+              >
+                <Flame
+                  className="w-3.5 h-3.5 text-magenta fill-current"
+                  aria-hidden
+                />
+                <span className="font-mono text-xs font-bold text-magenta tracking-widest">
+                  {shell.streak}
+                </span>
+              </div>
+              <IconCluster shell={shell} />
+              <UserDropdown
+                avatarUrl={shell.avatarUrl}
+                handle={shell.username}
+              />
+            </>
+          ) : (
+            <>
+              <Link
+                href={`/login?next=${encodeURIComponent(pathname)}`}
+                className="h-9 px-3 flex items-center border-2 border-border font-mono text-xs uppercase tracking-widest text-text hover:border-cyan hover:text-cyan"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/signup"
+                className="h-9 px-3 flex items-center border-2 border-cyan bg-cyan text-black font-mono text-xs font-bold uppercase tracking-widest press-down [box-shadow:2px_2px_0_0_#fff]"
+              >
+                Sign up
+              </Link>
+            </>
+          )}
 
-          <div className="hidden md:flex items-center gap-1.5 px-2 py-1 h-9 border-2 border-[#262B38] bg-[#12151C]">
-            <Zap
-              className="w-3.5 h-3.5 text-[#00FF66] fill-current"
-              aria-hidden
-            />
-            <span className="font-mono text-xs font-bold text-[#00FF66] tracking-widest uppercase">
-              {xp.toLocaleString()}
-            </span>
-          </div>
-
-          <div className="hidden md:flex items-center gap-1.5 px-2 py-1 h-9 border-2 border-[#262B38] bg-[#12151C]">
-            <Flame
-              className="w-3.5 h-3.5 text-[#FF0055] fill-current"
-              aria-hidden
-            />
-            <span className="font-mono text-xs font-bold text-[#FF0055] tracking-widest uppercase">
-              {streak}
-            </span>
-          </div>
-
-          <IconCluster soundOn={soundOn} setSoundOn={setSoundOn} />
-
-          <UserDropdown avatarUrl={avatarUrl} handle={username} />
-
-          {/* Mobile menu toggle */}
           <button
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation"
-            className="lg:hidden w-9 h-9 flex items-center justify-center border-2 border-[#262B38] text-[#8A92A6] hover:text-[#00F0FF] hover:border-[#00F0FF] transition-colors ml-1"
+            aria-expanded={mobileOpen}
+            className="lg:hidden w-9 h-9 flex items-center justify-center border-2 border-border text-muted hover:text-cyan hover:border-cyan transition-colors"
           >
             <Menu className="w-5 h-5" />
           </button>
         </div>
       </header>
 
-      {/* ── Mobile Nav Drawer ────────────────────────────────── */}
       <AnimatePresence>
         {mobileOpen && (
           <>
             <motion.div
               key="backdrop"
-              initial={{ opacity: 0 }}
+              initial={reduce ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
+              exit={reduce ? undefined : { opacity: 0 }}
               transition={{ duration: 0.15 }}
               className="fixed inset-0 z-40 bg-black/70 lg:hidden"
               onClick={() => setMobileOpen(false)}
             />
             <motion.div
               key="drawer"
-              initial={{ x: '-100%' }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation"
+              initial={reduce ? false : { x: '-100%' }}
               animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
+              exit={reduce ? undefined : { x: '-100%' }}
               transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-y-0 left-0 z-50 w-64 bg-[#0B0D12] border-r-2 border-[#262B38] flex flex-col lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] bg-bg border-r-2 border-border flex flex-col lg:hidden"
+              onKeyDown={(e) => e.key === 'Escape' && setMobileOpen(false)}
             >
-              <div className="flex items-center justify-between h-16 px-4 border-b-2 border-[#262B38]">
-                <Link
-                  href="/dashboard"
-                  className="flex items-center gap-2"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  <span className="flex items-center justify-center w-8 h-8 bg-[#00F0FF] text-black font-black font-mono text-xs border-2 border-transparent shadow-[2px_2px_0_0_#fff]">
-                    4R
-                  </span>
-                  <span className="font-black text-sm uppercase tracking-widest">
-                    4RGE DEV
-                  </span>
-                </Link>
+              <div className="flex items-center justify-between h-16 px-4 border-b-2 border-border">
+                <Logo onClick={() => setMobileOpen(false)} />
                 <button
                   onClick={() => setMobileOpen(false)}
                   aria-label="Close navigation"
-                  className="w-8 h-8 flex items-center justify-center border-2 border-[#262B38] text-[#8A92A6] hover:text-[#FF0055] hover:border-[#FF0055] transition-colors"
+                  autoFocus
+                  className="w-9 h-9 flex items-center justify-center border-2 border-border text-muted hover:text-magenta hover:border-magenta transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -419,34 +496,13 @@ export function AppShell({
                 className="flex-1 py-4 flex flex-col gap-1 px-3"
                 aria-label="Mobile navigation"
               >
-                {navItems.map(({ href, icon: Icon, label }) => {
-                  const active =
-                    pathname === href || pathname.startsWith(href + '/');
-                  return (
-                    <Link
-                      key={href}
-                      href={href}
-                      onClick={() => setMobileOpen(false)}
-                      aria-current={active ? 'page' : undefined}
-                      className={[
-                        'flex items-center gap-3 h-12 px-4 font-mono text-xs uppercase tracking-widest transition-colors border-2',
-                        active
-                          ? 'bg-[#1A1E28] border-[#00F0FF] text-[#00F0FF] [box-shadow:2px_2px_0_0_#00F0FF]'
-                          : 'border-transparent text-[#8A92A6] hover:bg-[#1A1E28] hover:text-[#E8EAF0] hover:border-[#262B38]',
-                      ].join(' ')}
-                    >
-                      <Icon className="w-5 h-5 shrink-0" aria-hidden />
-                      {label}
-                    </Link>
-                  );
-                })}
+                {navItems.map((item) => renderLink(item, true))}
               </nav>
             </motion.div>
           </>
         )}
       </AnimatePresence>
 
-      {/* ── Page Content ─────────────────────────────────────── */}
       <main className="flex-1 pt-16 min-h-screen">{children}</main>
     </div>
   );

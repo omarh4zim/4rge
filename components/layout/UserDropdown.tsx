@@ -1,17 +1,17 @@
 /**
  * 4RGE User Dropdown
- * Sits in AppShell sidebar. Links: Dashboard, Profile, Settings, Sign Out.
+ * Sits in the AppShell top bar. Links: Dashboard, Profile, Settings, Sign Out.
  */
 
-"use client";
+'use client';
 
-import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { LogOut, Settings, User, LayoutDashboard } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { LogOut, Settings, User, LayoutDashboard } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 interface UserDropdownProps {
   avatarUrl?: string;
@@ -33,17 +33,17 @@ export function UserDropdown({ avatarUrl, handle }: UserDropdownProps) {
         setIsOpen(false);
       }
     }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    router.push("/login");
+    router.push('/login');
     router.refresh();
   };
 
-  const initials = handle ? handle.slice(0, 2).toUpperCase() : "ID";
+  const initials = handle ? handle.slice(0, 2).toUpperCase() : 'ID';
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -56,7 +56,7 @@ export function UserDropdown({ avatarUrl, handle }: UserDropdownProps) {
       >
         <Avatar className="h-8 w-8 rounded-none border-2 border-[#262B38] bg-[#0B0D12] hover:border-[#00F0FF] transition-colors [box-shadow:var(--shadow-brutal-sm)]">
           <AvatarImage
-            src={avatarUrl ?? ""}
+            src={avatarUrl ?? ''}
             alt={`@${handle}`}
             className="object-cover"
           />
@@ -80,7 +80,7 @@ export function UserDropdown({ avatarUrl, handle }: UserDropdownProps) {
             {/* Header */}
             <div className="px-4 py-3 border-b-2 border-[#262B38] border-dashed bg-[#12151C]">
               <p className="text-sm text-[#E8EAF0] font-mono truncate">
-                @{handle ?? "operator"}
+                @{handle ?? 'operator'}
               </p>
               <p className="text-[9px] text-[#8A92A6] font-mono tracking-widest uppercase mt-0.5">
                 Operator
@@ -99,7 +99,7 @@ export function UserDropdown({ avatarUrl, handle }: UserDropdownProps) {
                 Dashboard
               </Link>
               <Link
-                href="/profile"
+                href={`/u/${encodeURIComponent(handle ?? '')}`}
                 role="menuitem"
                 onClick={() => setIsOpen(false)}
                 className="w-full px-4 py-2.5 text-left text-xs font-mono text-[#8A92A6] hover:text-[#00F0FF] hover:bg-[#1A1E28] transition-colors flex items-center gap-3 tracking-wider uppercase"

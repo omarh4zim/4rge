@@ -1,15 +1,13 @@
 /**
- * Authenticated App Layout
- * All routes under (app)/ are wrapped in the AppShell.
- * Profile data is fetched server-side here once, passed to AppShell.
- * Re-checks the doc 11 gates (session → confirmed email → onboarded) on the
- * server, so nothing under (app) renders for an incomplete account even if
- * the proxy is bypassed or misconfigured.
+ * Authenticated app layout. Re-checks the doc 11 gates (session → confirmed
+ * email → onboarded) on the server, so nothing under (app) renders for an
+ * incomplete account even if the proxy is bypassed or misconfigured.
  */
 
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { AppShell } from '@/components/layout/AppShell';
+import { loadShell } from '@/lib/shell';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,15 +34,9 @@ export default async function AppLayout({
 
   if (!profile?.onboarded_at || !profile.username) redirect('/onboarding');
 
-  return (
-    <AppShell
-      xp={profile.total_xp ?? 0}
-      streak={profile.current_streak ?? 0}
-      username={profile.username}
-      avatarUrl={profile.avatar_url ?? ''}
-      role={profile.account_type === 'teacher' ? 'teacher' : 'student'}
-    >
-      {children}
-    </AppShell>
-  );
+  const shell = await loadShell(supabase, user.id, {
+    ...profile,
+    username: profile.username,
+  });
+  return <AppShell shell={shell}>{children}</AppShell>;
 }

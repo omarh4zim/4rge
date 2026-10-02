@@ -1,7 +1,6 @@
 'use client';
 
-import Editor, { useMonaco, type OnMount } from '@monaco-editor/react';
-import { useEffect } from 'react';
+import Editor, { type BeforeMount, type OnMount } from '@monaco-editor/react';
 import { useWorkspaceStore } from '@/store/workspace';
 
 // Basic Dart keyword definitions for Monaco
@@ -204,11 +203,14 @@ export function CodeEditor({
   label?: string;
 }) {
   const fontSize = useWorkspaceStore((s) => s.editorFontSize);
-  const monaco = useMonaco();
-
-  useEffect(() => {
-    if (!monaco) return;
-    if (!monaco.languages.getLanguages().some((l) => l.id === 'dart')) {
+  // Language + theme go in before the editor is created (no useMonaco():
+  // its cancellable loader rejects on unmount and trips the dev overlay).
+  const beforeMount: BeforeMount = (monaco) => {
+    if (
+      !monaco.languages
+        .getLanguages()
+        .some((l: { id: string }) => l.id === 'dart')
+    ) {
       monaco.languages.register({ id: 'dart' });
       monaco.languages.setMonarchTokensProvider(
         'dart',
@@ -231,8 +233,7 @@ export function CodeEditor({
         'editor.lineHighlightBackground': '#12151C',
       },
     });
-    monaco.editor.setTheme('4rge-dark');
-  }, [monaco]);
+  };
 
   const onMount: OnMount = (editor, m) => {
     editor.addCommand(m.KeyMod.CtrlCmd | m.KeyMod.Shift | m.KeyCode.Enter, () =>
@@ -248,6 +249,7 @@ export function CodeEditor({
       theme="4rge-dark"
       defaultValue={initialValue}
       onChange={(v) => onChange(v ?? '')}
+      beforeMount={beforeMount}
       onMount={onMount}
       loading={
         <div className="h-full w-full animate-pulse border-2 border-border bg-surface" />

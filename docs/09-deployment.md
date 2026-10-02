@@ -64,3 +64,7 @@ Carried from R2 (accepted as a conditional pass on 2026-10-02). These are human-
 - [ ] Gmail SMTP on dev (interim, ADR-004), then a real-inbox sign-up (8-digit code) and forgot/reset password with `+alias` addresses. Screenshots go in `docs/verification/R2/`.
 - [ ] Google sign-up against dev → onboarding (username pre-suggested) → dashboard; link/unlink Google in Settings → Account.
 - [ ] GitHub OAuth app created and keys pasted into Supabase; GitHub sign-in and link/unlink tested.
+
+R9 hardening, to revisit:
+
+- [ ] **Private-class XP on the global leaderboard.** R3 decision: XP earned in private classes counts toward the global board. Abuse is bounded by the 150-XP cap per item and by owners never earning XP in their own course, but a teacher could still enroll sock-puppet students. Before launch, check the dev/pilot data (top global XP vs. class sizes and join times). If farming shows up, count only public-course XP globally or add flagged-account exclusion (doc 04 anti-abuse).

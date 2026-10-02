@@ -36,11 +36,11 @@ import {
 export const metadata: Metadata = {
   title: '4RGE | Zero-Setup Flutter in the Browser',
   description:
-    'Write Flutter code, see it run instantly. No SDK setup, no PATH variables, no Android Studio. Built for Mobile Application Programming courses.',
+    'Write Flutter code, see it run instantly. No SDK setup, no PATH variables, no Android Studio. Built for self-learners and mobile development classes.',
   openGraph: {
     title: '4RGE — Zero-Setup Flutter in the Browser',
     description:
-      'Write Flutter code, see it run instantly. Headless grading, gamified progress. Built for Mobile Application Programming.',
+      'Write Flutter code, see it run instantly. Headless grading, gamified progress. Built for learners and their teachers.',
     url: 'https://4rge.dev',
     siteName: '4RGE',
     locale: 'en_US',
@@ -352,7 +352,7 @@ export default function LandingPage() {
                 Built for
               </span>
               <Badge variant="default" size="sm">
-                Mobile Application Programming
+                Self-learners & university classes
               </Badge>
             </div>
           </div>
@@ -430,7 +430,7 @@ export default function LandingPage() {
             <div className="flex items-center gap-2 px-4 py-3 border-b-2 border-[#262B38] bg-[#12151C]">
               <Terminal className="w-4 h-4 text-[#00FF66]" aria-hidden />
               <span className="font-mono text-[10px] uppercase tracking-widest text-[#8A92A6]">
-                professor@csc311 ~ %
+                teacher@class ~ %
               </span>
             </div>
             <div className="p-6 font-mono text-sm space-y-3">
@@ -558,8 +558,8 @@ export default function LandingPage() {
             />
             <FeatureCard
               icon={Layers}
-              title="Dual-Track Quests"
-              description="Track A tests Dart logic with a terminal test runner. Track B renders Flutter UI with a live phone preview."
+              title="Dart & Flutter Quests"
+              description="Dart quests are checked by real tests. Flutter quests render in a live phone preview."
               accent="#00F0FF"
             />
             <FeatureCard

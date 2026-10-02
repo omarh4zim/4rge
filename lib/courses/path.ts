@@ -108,3 +108,65 @@ export function buildPath(
 
   return { sections, next, done, total };
 }
+
+/** Not-done items with a due date before now + window (overdue included), soonest first. */
+export function dueSoon(
+  path: CoursePath | undefined,
+  windowMs: number,
+  now: Date = new Date()
+): PathNode[] {
+  const limit = now.getTime() + windowMs;
+  return (path?.sections ?? [])
+    .flatMap((s) => s.items)
+    .filter(
+      (i) =>
+        i.state !== 'done' &&
+        i.due_at !== null &&
+        new Date(i.due_at).getTime() < limit
+    )
+    .sort((a, b) => a.due_at!.localeCompare(b.due_at!));
+}
+
+type Client = Awaited<
+  ReturnType<typeof import('@/lib/supabase/server').createClient>
+>;
+
+/**
+ * Paths for several courses at once (dashboard): one items query, one
+ * outline RPC per course, the user's completed items. RLS scopes all of it.
+ */
+export async function loadPaths(
+  supabase: Client,
+  userId: string,
+  courseIds: string[]
+): Promise<Map<string, CoursePath>> {
+  const out = new Map<string, CoursePath>();
+  if (courseIds.length === 0) return out;
+  const [outlines, { data: items }, { data: done }] = await Promise.all([
+    Promise.all(
+      courseIds.map((id) =>
+        supabase
+          .rpc('course_outline', { p_course_id: id })
+          .then((r) => [id, r.data ?? []] as const)
+      )
+    ),
+    supabase
+      .from('course_items')
+      .select(
+        'id, module_id, kind, title, position, xp, due_at, course_modules!inner(course_id)'
+      )
+      .in('course_modules.course_id', courseIds)
+      .eq('published', true),
+    supabase
+      .from('item_progress')
+      .select('item_id')
+      .eq('user_id', userId)
+      .eq('status', 'completed'),
+  ]);
+  const completed = new Set((done ?? []).map((d) => d.item_id));
+  for (const [id, outline] of outlines) {
+    const mine = (items ?? []).filter((i) => i.course_modules.course_id === id);
+    out.set(id, buildPath(outline, mine, completed));
+  }
+  return out;
+}

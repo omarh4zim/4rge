@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildPath,
+  dueSoon,
   type OutlineModule,
   type PathItemInput,
 } from '../lib/courses/path';
@@ -98,5 +99,23 @@ describe('buildPath', () => {
   it('items in modules missing from the outline are ignored', () => {
     const p = buildPath([mod('a', 1)], [item('x1', 'x', 1)], new Set(), NOW);
     expect(p.total).toBe(0);
+  });
+
+  it('dueSoon: not done, inside the window, overdue first', () => {
+    const p = buildPath(
+      [mod('a', 1)],
+      [
+        item('far', 'a', 1, '2026-11-30T00:00:00Z'),
+        item('soon', 'a', 2, '2026-10-05T00:00:00Z'),
+        item('late', 'a', 3, '2026-09-30T00:00:00Z'),
+        item('done', 'a', 4, '2026-10-03T00:00:00Z'),
+      ],
+      new Set(['done']),
+      NOW
+    );
+    expect(dueSoon(p, 7 * 86_400_000, NOW).map((i) => i.id)).toEqual([
+      'late',
+      'soon',
+    ]);
   });
 });

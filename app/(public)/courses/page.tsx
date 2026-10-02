@@ -21,8 +21,17 @@ export const metadata: Metadata = {
 export default async function CoursesPage() {
   const supabase = await createClient();
   const {
-    data: { user },
+    data: { user: authUser },
   } = await supabase.auth.getUser();
+  // Not-onboarded accounts browse like visitors (onboarding comes first).
+  const { data: me } = authUser
+    ? await supabase
+        .from('profiles')
+        .select('onboarded_at')
+        .eq('id', authUser.id)
+        .maybeSingle()
+    : { data: null };
+  const user = me?.onboarded_at ? authUser : null;
 
   const { data: rows, error } = await supabase
     .from('courses')

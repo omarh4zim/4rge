@@ -160,7 +160,9 @@ export function QuizForm({
           }`}
         >
           <p className="font-mono text-sm font-black uppercase tracking-widest">
-            {result.correct} / {result.total} correct
+            {result.passed
+              ? `${result.correct} / ${result.total} correct`
+              : 'Not passed yet'}
           </p>
           <p className="mt-1 text-sm">
             {result.passed

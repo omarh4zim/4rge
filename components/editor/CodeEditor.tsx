@@ -175,6 +175,16 @@ const dartLanguageDef = {
   },
 };
 
+// Monaco rejects its pending work with {type: 'cancelation'} when an editor
+// unmounts (navigation, tab switch). That's expected, so keep it out of the
+// console and the dev overlay. Registered once, and never removed, because
+// the rejection lands after the component is gone.
+if (typeof window !== 'undefined') {
+  window.addEventListener('unhandledrejection', (event) => {
+    if (event.reason?.type === 'cancelation') event.preventDefault();
+  });
+}
+
 /**
  * Monaco editor for Dart. Uncontrolled: `initialValue` seeds it and every
  * edit is reported through onChange (a controlled `value` can drop keystrokes
@@ -223,15 +233,6 @@ export function CodeEditor({
     });
     monaco.editor.setTheme('4rge-dark');
   }, [monaco]);
-
-  // Monaco cancels pending work on unmount; keep that out of the dev overlay.
-  useEffect(() => {
-    const onRejection = (event: PromiseRejectionEvent) => {
-      if (event.reason?.type === 'cancelation') event.preventDefault();
-    };
-    window.addEventListener('unhandledrejection', onRejection);
-    return () => window.removeEventListener('unhandledrejection', onRejection);
-  }, []);
 
   const onMount: OnMount = (editor, m) => {
     editor.addCommand(m.KeyMod.CtrlCmd | m.KeyMod.Shift | m.KeyCode.Enter, () =>

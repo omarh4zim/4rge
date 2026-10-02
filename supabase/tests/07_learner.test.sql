@@ -1,7 +1,7 @@
 -- R3: anon catalog, course outline, leaderboards, profile RPCs, complete_item.
 begin;
 \ir _fixtures.psql
-select plan(38);
+select plan(39);
 
 -- Fixture additions: XP for the student in c3 and a user without a username.
 insert into auth.users (id, email, aud, role) values
@@ -128,6 +128,12 @@ insert into public.enrollments (user_id, course_id) values
 select tests.as_service();
 select throws_ok($$select public.complete_item('00000000-0000-0000-0000-00000000000a',
   '00000000-0000-0000-0000-0000000000a6', 'lesson_read', 2)$$, '42501', null, 'owners never earn XP in their own course');
+reset role;
+
+update public.courses set join_code = 'CSC311' where id = '00000000-0000-0000-0000-0000000000c5';
+select tests.as_user('00000000-0000-0000-0000-000000000051');
+select results_eq($$select slug from public.join_course_by_code('csc311')$$, $$values ('b-live')$$,
+  'legacy 6-character codes join (case-insensitive)');
 reset role;
 
 -- Materials: readable only through a visible item (or by the owner).

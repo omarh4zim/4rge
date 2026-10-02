@@ -34,6 +34,13 @@ async function visibleItem(itemId: string, kind: 'lesson' | 'quiz') {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
+  // Only onboarded accounts take part (doc 11 gate 3 also covers actions).
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('onboarded_at')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (!profile?.onboarded_at) return null;
   const { data: item } = await supabase
     .from('course_items')
     .select('id, kind, xp, quiz, course_modules!inner(course_id)')
@@ -109,9 +116,11 @@ export async function submitQuiz(
   }
 
   const graded = gradeQuiz(quiz, key, submitted.data);
-  // Per-question right/wrong only after a pass: otherwise a few submissions
-  // would reveal the whole key (security review, R3).
-  const result = graded.passed ? graded : { ...graded, results: {} };
+  // On a fail, say only that it failed: per-question marks or even a score
+  // let a few submissions map out the key (security review + verifier, R3).
+  const result = graded.passed
+    ? graded
+    : { ...graded, correct: 0, results: {} };
   if (!result.passed) return { result, xpAwarded: 0 };
   const xp = found.item.xp > 0 ? found.item.xp : DEFAULT_XP.quiz;
   return {

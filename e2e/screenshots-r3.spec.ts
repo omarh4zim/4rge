@@ -127,7 +127,7 @@ for (const size of SIZES) {
         .getByLabel('static')
         .check();
       await page.getByRole('button', { name: 'Check answers' }).click();
-      await expect(page.getByText('0 / 2 correct')).toBeVisible();
+      await expect(page.getByText('Not passed yet')).toBeVisible();
       await shoot(page, '09-quiz-failed');
       await page
         .getByRole('group', { name: /compile-time constant/ })
@@ -242,5 +242,26 @@ test.describe('at 375px', () => {
     await shoot(page, '28-course-path');
     await page.goto(`/courses/${cls.slug}/items/${items.lesson}`);
     await shoot(page, '29-lesson');
+  });
+});
+
+test.describe('teacher shell at 1440px', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+  test('teacher sees Teach', async ({ page }) => {
+    const username = uniqueUsername('shottch');
+    await createUser(uniqueEmail('shottch'), {
+      username,
+      account_type: 'teacher',
+      display_name: 'Dr. Rivera',
+      onboarded: true,
+    });
+    await login(page, username);
+    await page.goto('/teach');
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Main navigation' })
+        .getByRole('link', { name: 'Teach' })
+    ).toHaveAttribute('aria-current', 'page');
+    await shoot(page, '30-teacher-shell-teach');
   });
 });

@@ -23,6 +23,12 @@ export async function joinCourseByCode(rawCode: string): Promise<JoinResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect('/login?next=%2Fcourses');
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('onboarded_at')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (!profile?.onboarded_at) redirect('/onboarding');
 
   const { data, error } = await supabase.rpc('join_course_by_code', {
     p_code: code.data,
@@ -42,6 +48,12 @@ export async function enrollInCourse(courseId: string): Promise<JoinResult> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect('/signup');
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('onboarded_at')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (!profile?.onboarded_at) redirect('/onboarding');
 
   const { error } = await supabase.rpc('enroll_public', {
     p_course_id: id.data,

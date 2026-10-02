@@ -160,7 +160,10 @@ function IconCluster({ shell }: { shell: ShellData }) {
       </Tooltip>
 
       <div className="relative">
-        <Tooltip content="Achievements" side="bottom">
+        <Tooltip
+          content={open === 'achievements' ? null : 'Achievements'}
+          side="bottom"
+        >
           <button
             id="btn-achievements"
             onClick={() =>
@@ -218,7 +221,10 @@ function IconCluster({ shell }: { shell: ShellData }) {
       </div>
 
       <div className="relative">
-        <Tooltip content="Notifications" side="bottom">
+        <Tooltip
+          content={open === 'bell' ? null : 'Notifications'}
+          side="bottom"
+        >
           <button
             id="btn-notifications"
             onClick={toggleBell}

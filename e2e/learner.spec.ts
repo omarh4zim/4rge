@@ -158,7 +158,7 @@ test('quiz is graded on the server: wrong answers earn nothing, a pass earns XP 
     .getByLabel('static')
     .check();
   await page.getByRole('button', { name: 'Check answers' }).click();
-  await expect(page.getByText('0 / 2 correct')).toBeVisible();
+  await expect(page.getByText('Not passed yet')).toBeVisible();
   let { data: xp } = await admin
     .from('xp_events')
     .select('amount')
@@ -255,4 +255,51 @@ test('leaderboard shows public fields; /u/[username] works signed out', async ({
   const missing = await p2.goto('/u/nobody_by_this_name');
   expect(missing?.status()).toBe(404);
   await anon.close();
+});
+
+test('legacy 6-character class codes still join', async ({ page }) => {
+  const cls = await createPrivateCourse(`Legacy ${Date.now()}`);
+  const code = `L${Math.floor(Math.random() * 1e5)
+    .toString()
+    .padStart(5, '0')}`;
+  await admin.from('courses').update({ join_code: code }).eq('id', cls.id);
+  const me = await student('legacy');
+  await login(page, me.username);
+  await page.goto('/courses');
+  await page.getByLabel('Class code').fill(code);
+  await page.getByRole('button', { name: 'Find class' }).click();
+  await expect(page.getByText(cls.title)).toBeVisible();
+  await page.getByRole('button', { name: 'Join class' }).click();
+  await expect(page).toHaveURL(new RegExp(`/courses/${cls.slug}\\?joined=1$`), {
+    timeout: 20_000,
+  });
+});
+
+test('shell is role-aware: teachers see Teach, students do not', async ({
+  page,
+  browser,
+}) => {
+  const me = await student('navstu');
+  await login(page, me.username);
+  await page.goto('/dashboard');
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  for (const label of ['Dashboard', 'Courses', 'Sandbox', 'Leaderboard'])
+    await expect(nav.getByRole('link', { name: label })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Teach' })).toHaveCount(0);
+
+  const teacherName = uniqueUsername('navtch');
+  await createUser(uniqueEmail('navtch'), {
+    username: teacherName,
+    account_type: 'teacher',
+    onboarded: true,
+  });
+  const ctx = await browser.newContext();
+  const tp = await ctx.newPage();
+  await login(tp, teacherName);
+  await tp.goto('/dashboard');
+  const tnav = tp.getByRole('navigation', { name: 'Main navigation' });
+  await expect(tnav.getByRole('link', { name: 'Teach' })).toBeVisible();
+  await tnav.getByRole('link', { name: 'Teach' }).click();
+  await expect(tp).toHaveURL(/\/teach$/);
+  await ctx.close();
 });

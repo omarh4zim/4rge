@@ -15,12 +15,12 @@ grant select (id, owner_id, slug, code_label, title, description, term, cover_co
 create policy courses_select_anon on public.courses
   for select to anon using (visibility = 'public' and status = 'published');
 
--- Only onboarded users (with a username) are public. The view stays
+-- Only onboarded users are public. The view stays
 -- security_barrier and owner-run: it is the one window on other profiles.
 create or replace view public.public_profiles with (security_barrier = true) as
   select id, username, display_name, avatar_url, total_xp, current_streak
   from public.profiles
-  where username is not null;
+  where username is not null and onboarded_at is not null;
 grant select on public.public_profiles to anon, authenticated;
 
 -- 2. Hideable course leaderboards -----------------------------------------
@@ -195,6 +195,7 @@ as $$
   from public.profiles pr
   join public.xp_events x on x.user_id = pr.id
   where pr.username = p_username::extensions.citext
+    and pr.onboarded_at is not null
     and x.created_at >= now() - interval '366 days'
   group by 1
   order by 1;

@@ -1,7 +1,7 @@
 -- R3: anon catalog, course outline, leaderboards, profile RPCs, complete_item.
 begin;
 \ir _fixtures.psql
-select plan(39);
+select plan(40);
 
 -- Fixture additions: XP for the student in c3 and a user without a username.
 insert into auth.users (id, email, aud, role) values
@@ -29,6 +29,11 @@ select ok((select count(*) from public.public_profiles where username = 'student
   'anon can read public profiles');
 select is((select count(*) from public.public_profiles where id = '00000000-0000-0000-0000-0000000000f9')::int, 0,
   'users without a username are not public');
+reset role;
+update public.profiles set username = 'half_done' where id = '00000000-0000-0000-0000-0000000000f9';
+select tests.as_anon();
+select is((select count(*) from public.public_profiles where username = 'half_done')::int, 0,
+  'users who have not finished onboarding are not public');
 select results_eq(
   $$select course_id from public.course_item_counts(array['00000000-0000-0000-0000-0000000000c1',
     '00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-0000000000c2']::uuid[])$$,

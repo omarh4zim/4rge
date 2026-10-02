@@ -33,15 +33,15 @@ insert into auth.users (id, email, aud, role, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000051', 'student@test.local',  'authenticated', 'authenticated', '{"full_name":"Student"}'),
   ('00000000-0000-0000-0000-000000000057', 'stranger@test.local', 'authenticated', 'authenticated', '{"full_name":"Stranger"}');
 
-update public.profiles set is_admin = true, account_type = 'teacher', username = 'admin'
+update public.profiles set is_admin = true, account_type = 'teacher', username = 'admin', onboarded_at = now()
   where id = '00000000-0000-0000-0000-0000000000ad';
-update public.profiles set account_type = 'teacher', username = 'teacher_a'
+update public.profiles set account_type = 'teacher', username = 'teacher_a', onboarded_at = now()
   where id = '00000000-0000-0000-0000-00000000000a';
-update public.profiles set account_type = 'teacher', username = 'teacher_b'
+update public.profiles set account_type = 'teacher', username = 'teacher_b', onboarded_at = now()
   where id = '00000000-0000-0000-0000-00000000000b';
-update public.profiles set account_type = 'student', username = 'student_one'
+update public.profiles set account_type = 'student', username = 'student_one', onboarded_at = now()
   where id = '00000000-0000-0000-0000-000000000051';
-update public.profiles set account_type = 'student', username = 'stranger'
+update public.profiles set account_type = 'student', username = 'stranger', onboarded_at = now()
   where id = '00000000-0000-0000-0000-000000000057';
 
 -- Courses

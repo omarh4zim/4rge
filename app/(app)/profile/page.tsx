@@ -1,20 +1,21 @@
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
 
-export default async function ProfileFallbackPage() {
+/** /profile → your public profile at /u/[username]. */
+export default async function ProfileRedirect() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
   const { data: profile } = await supabase
-    .from("profiles")
-    .select("username")
-    .eq("id", user.id)
+    .from('profiles')
+    .select('username')
+    .eq('id', user.id)
     .single();
-
-  if (profile?.username) {
-    redirect(`/profile/${profile.username}`);
-  } else {
-    redirect(`/profile/${user.id}`);
-  }
+  redirect(
+    profile?.username
+      ? `/u/${encodeURIComponent(profile.username)}`
+      : '/onboarding'
+  );
 }

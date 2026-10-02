@@ -71,8 +71,10 @@ select ok(not has_function_privilege('anon', 'private.item_course_id(uuid)', 'ex
 select ok(
   not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
               where n.nspname = 'public' and p.prosecdef
-                and has_function_privilege('anon', p.oid, 'execute')),
-  'anon can execute no security-definer function in public');
+                and has_function_privilege('anon', p.oid, 'execute')
+                and p.proname not in ('course_item_counts', 'leaderboard',
+                                      'profile_badges', 'profile_activity')),
+  'anon can execute only the R3 read-only catalog/profile functions');
 select ok(not has_schema_privilege('authenticated', 'legacy', 'usage')
           and not has_schema_privilege('anon', 'legacy', 'usage'),
   'legacy schema is closed to anon and authenticated');

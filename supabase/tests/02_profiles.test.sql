@@ -19,11 +19,11 @@ select results_eq(
 select throws_ok($$select resolve_username_email('student_one')$$, '42501', null,
   'authenticated cannot resolve username → email');
 
--- Anon can read neither.
+-- Anon: no profiles; the public view since R3 (doc 11: /u/* is public).
 reset role;
 select tests.as_anon();
 select throws_ok($$select * from public.profiles$$, '42501', null, 'anon cannot read profiles');
-select throws_ok($$select * from public.public_profiles$$, '42501', null, 'anon cannot read public_profiles');
+select lives_ok($$select username, total_xp from public.public_profiles$$, 'anon can read public_profiles (R3)');
 
 -- Role escalation.
 reset role;

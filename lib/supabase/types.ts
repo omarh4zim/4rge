@@ -193,6 +193,7 @@ export type Database = {
           id: string;
           join_code: string | null;
           join_code_enabled: boolean;
+          leaderboard_hidden: boolean;
           owner_id: string;
           slug: string;
           status: Database['public']['Enums']['course_status'];
@@ -209,6 +210,7 @@ export type Database = {
           id?: string;
           join_code?: string | null;
           join_code_enabled?: boolean;
+          leaderboard_hidden?: boolean;
           owner_id: string;
           slug: string;
           status?: Database['public']['Enums']['course_status'];
@@ -225,6 +227,7 @@ export type Database = {
           id?: string;
           join_code?: string | null;
           join_code_enabled?: boolean;
+          leaderboard_hidden?: boolean;
           owner_id?: string;
           slug?: string;
           status?: Database['public']['Enums']['course_status'];
@@ -885,6 +888,33 @@ export type Database = {
         Args: { p_key: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
       };
+      complete_item: {
+        Args: {
+          p_item_id: string;
+          p_reason: string;
+          p_user_id: string;
+          p_xp: number;
+        };
+        Returns: boolean;
+      };
+      course_item_counts: {
+        Args: { p_course_ids: string[] };
+        Returns: {
+          course_id: string;
+          item_count: number;
+        }[];
+      };
+      course_outline: {
+        Args: { p_course_id: string };
+        Returns: {
+          description: string;
+          id: string;
+          position: number;
+          release_at: string;
+          released: boolean;
+          title: string;
+        }[];
+      };
       enroll_public: { Args: { p_course_id: string }; Returns: undefined };
       join_course_by_code: {
         Args: { p_code: string };
@@ -894,12 +924,44 @@ export type Database = {
           title: string;
         }[];
       };
+      leaderboard: {
+        Args: {
+          p_course_id?: string;
+          p_limit?: number;
+          p_period?: string;
+          p_scope?: string;
+        };
+        Returns: {
+          avatar_url: string;
+          current_streak: number;
+          display_name: string;
+          is_me: boolean;
+          rank: number;
+          user_id: string;
+          username: string;
+          xp: number;
+        }[];
+      };
       preview_course_by_code: {
         Args: { p_code: string };
         Returns: {
           code_label: string;
           teacher_name: string;
           title: string;
+        }[];
+      };
+      profile_activity: {
+        Args: { p_username: string };
+        Returns: {
+          day: string;
+          xp: number;
+        }[];
+      };
+      profile_badges: {
+        Args: { p_username: string };
+        Returns: {
+          achievement_id: string;
+          earned_at: string;
         }[];
       };
       resolve_username_email: { Args: { p_username: string }; Returns: string };

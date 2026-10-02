@@ -28,7 +28,7 @@ select is((select count(*) from public.course_modules where course_id = '0000000
 select is((select count(*) from public.quests)::int, 1, 'student reads the quest behind a visible item');
 select throws_ok($$select * from public.quest_secrets$$, '42501', null, 'student cannot read quest_secrets');
 select throws_ok($$select * from public.quiz_secrets$$, '42501', null, 'student cannot read quiz_secrets');
-select throws_ok($$select test_code from legacy.quests$$, '42501', null, 'student cannot read v1 legacy.quests tests');
+select throws_ok($$select test_code from legacy.quests$$, '42P01', null, 'v1 legacy.quests is gone (R3 drop)');
 
 -- Teacher A (owner of c3) vs teacher B
 reset role;
@@ -75,9 +75,12 @@ select ok(
                 and p.proname not in ('course_item_counts', 'leaderboard',
                                       'profile_badges', 'profile_activity')),
   'anon can execute only the R3 read-only catalog/profile functions');
-select ok(not has_schema_privilege('authenticated', 'legacy', 'usage')
-          and not has_schema_privilege('anon', 'legacy', 'usage'),
-  'legacy schema is closed to anon and authenticated');
+select ok(not exists (select 1 from pg_namespace where nspname = 'legacy')
+          and not exists (select 1 from information_schema.columns
+                          where table_schema = 'public' and table_name = 'profiles'
+                            and column_name in ('role','goal','experience','streak_freezes',
+                                                'public_profile','level','streak_count')),
+  'legacy schema and v1 profile columns are dropped (R3)');
 
 select * from finish();
 rollback;

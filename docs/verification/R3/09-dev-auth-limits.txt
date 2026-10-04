@@ -14,5 +14,6 @@ App-side limit (lib/auth/rate-limit.ts): signup 5 -> 60 per hour per IP. login (
 account, verify, resend and forgot are unchanged.
 
 CSC 311 join code on dev: already rotated. It is a random 8-character code (not CSC311), the course
-row was last updated 2026-10-02 23:28 UTC (during the R3 dev check), 0 enrollments. The code is not
+row was last updated 2026-10-02 23:28 UTC, after the R3 dev join check (screenshot 31 still shows
+CSC311), 0 enrollments. The code is not
 recorded in git.

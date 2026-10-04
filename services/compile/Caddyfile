@@ -1,0 +1,47 @@
+# 4RGE compile service front door (ADR-003 "Security").
+# dart_services has no auth and answers CORS `*`, so it listens on 127.0.0.1:8082 only and
+# everything from outside goes through here:
+#   /artifacts/*   public, immutable per pin, CORS * (the run frame's origin is opaque)
+#   /healthz       public, the version JSON (startup probe + scripts/check-compile-health.mjs)
+#   /api/v3/<allowlisted>  only with X-Compile-Token (sent by the Next.js /api/code/* routes)
+#   anything else  404 (/ws, compileDDC, fixes, the Gemini endpoints, ...)
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:{$PORT:8080} {
+	@artifacts path /artifacts/*
+	handle @artifacts {
+		reverse_proxy 127.0.0.1:8082 {
+			header_down -Access-Control-Allow-Origin
+			header_down -Cache-Control
+		}
+		header Access-Control-Allow-Origin "*"
+		header Cache-Control "public, max-age=31536000, immutable"
+	}
+
+	handle /healthz {
+		rewrite * /api/v3/version
+		reverse_proxy 127.0.0.1:8082 {
+			header_down -Access-Control-Allow-Origin
+		}
+		header Cache-Control "no-store"
+	}
+
+	@api {
+		path /api/v3/compileNewDDC /api/v3/compileNewDDCReload /api/v3/analyze /api/v3/format /api/v3/complete /api/v3/document /api/v3/version
+		header X-Compile-Token {$COMPILE_SERVICE_TOKEN}
+	}
+	handle @api {
+		request_header -X-Compile-Token
+		reverse_proxy 127.0.0.1:8082 {
+			header_down -Access-Control-Allow-Origin
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}

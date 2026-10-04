@@ -1,0 +1,122 @@
+# Builds the pinned compile service image (ADR-003) and deploys it to Cloud Run (doc 09).
+#   Flutter base (services/compile/flutter.Dockerfile, exact tag)
+#   → upstream dart_services (dart-lang/dart-pad at the pinned commit, Dockerfile unmodified)
+#   → ours (services/compile/Dockerfile: Caddy token gate)
+# Deploy runs only when the GCP repository variables are set (👤 doc 09 one-time setup).
+name: compile-image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [rebuild, main]
+    paths:
+      - 'services/compile/**'
+      - '.github/workflows/compile-image.yml'
+
+concurrency:
+  group: compile-image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  id-token: write # Workload Identity Federation
+
+env:
+  DARTPAD_COMMIT: 8f0ff6ee3599ab9b8e72a6fdca95e936b6ddbfa9
+  FLUTTER_VERSION: 3.47.5
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pin matches services/compile/pin.json
+        run: |
+          test "$(jq -r .dartpadCommit services/compile/pin.json)" = "$DARTPAD_COMMIT"
+          test "$(jq -r .flutterVersion services/compile/pin.json)" = "$FLUTTER_VERSION"
+
+      - name: Free disk space (the images need ~8 GB)
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+
+      - name: Check out dart-pad at the pinned commit
+        uses: actions/checkout@v4
+        with:
+          repository: dart-lang/dart-pad
+          ref: ${{ env.DARTPAD_COMMIT }}
+          path: _vendor/dart-pad
+
+      - name: Build Flutter base image
+        run: >
+          docker build -f services/compile/flutter.Dockerfile
+          --build-arg "FLUTTER_VERSION=$FLUTTER_VERSION"
+          -t "gcr.io/local/flutter:$FLUTTER_VERSION" services/compile
+
+      - name: Build upstream dart_services image
+        run: >
+          docker build -f _vendor/dart-pad/pkgs/dart_services/Dockerfile
+          --build-arg PROJECT_ID=local --build-arg "FLUTTER_CHANNEL=$FLUTTER_VERSION"
+          --build-arg "BUILD_SHA=$DARTPAD_COMMIT"
+          -t "4rge/dart-services:${DARTPAD_COMMIT::7}-$FLUTTER_VERSION" _vendor/dart-pad
+
+      - name: Build compile service image
+        run: |
+          echo "TAG=${DARTPAD_COMMIT::7}-$FLUTTER_VERSION-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          docker build --build-arg "BASE_IMAGE=4rge/dart-services:${DARTPAD_COMMIT::7}-$FLUTTER_VERSION" \
+            -t 4rge/compile:ci services/compile
+
+      - name: Smoke test the image
+        run: |
+          token=$(openssl rand -hex 24)
+          docker run -d --name compile -p 8085:8080 -e "COMPILE_SERVICE_TOKEN=$token" 4rge/compile:ci
+          for _ in $(seq 1 60); do curl -sf -o /dev/null http://localhost:8085/healthz && break; sleep 2; done
+          COMPILE_SERVICE_TOKEN="$token" node scripts/check-compile-health.mjs http://localhost:8085
+          docker rm -f compile
+
+      - name: Authenticate to Google Cloud
+        if: vars.GCP_PROJECT_ID != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+        if: vars.GCP_PROJECT_ID != ''
+
+      - name: Push to Artifact Registry
+        if: vars.GCP_PROJECT_ID != ''
+        env:
+          REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_AR_REPO }}
+        run: |
+          gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+          echo "IMAGE=$REGISTRY/compile:$TAG" >> "$GITHUB_ENV"
+          docker tag 4rge/compile:ci "$REGISTRY/compile:$TAG"
+          docker push "$REGISTRY/compile:$TAG"
+
+      - name: Deploy to Cloud Run
+        if: vars.GCP_PROJECT_ID != ''
+        env:
+          SERVICE: ${{ vars.COMPILE_SERVICE_NAME || 'compile-staging' }}
+        run: |
+          # shellcheck disable=SC2016 # envsubst takes the variable names literally
+          envsubst '${SERVICE} ${IMAGE}' < services/compile/cloudrun.yaml > /tmp/cloudrun.yaml
+          gcloud run services replace /tmp/cloudrun.yaml \
+            --project "${{ vars.GCP_PROJECT_ID }}" --region "${{ vars.GCP_REGION }}"
+          # Public at the network level; Caddy's token gate guards /api/v3 (ADR-003).
+          gcloud run services add-iam-policy-binding "$SERVICE" \
+            --project "${{ vars.GCP_PROJECT_ID }}" --region "${{ vars.GCP_REGION }}" \
+            --member=allUsers --role=roles/run.invoker --quiet
+          url=$(gcloud run services describe "$SERVICE" --project "${{ vars.GCP_PROJECT_ID }}" \
+            --region "${{ vars.GCP_REGION }}" --format='value(status.url)')
+          echo "SERVICE_URL=$url" >> "$GITHUB_ENV"
+          echo "Deployed $IMAGE to $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Health check the deployed service
+        if: vars.GCP_PROJECT_ID != ''
+        run: |
+          token=$(gcloud secrets versions access latest --secret=compile-service-token \
+            --project "${{ vars.GCP_PROJECT_ID }}")
+          echo "::add-mask::$token"
+          COMPILE_SERVICE_TOKEN="$token" node scripts/check-compile-health.mjs "$SERVICE_URL"

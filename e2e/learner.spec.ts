@@ -80,7 +80,8 @@ test('self-learner enrolls from the catalog, reads a lesson and earns XP', async
   await expect(
     page.getByRole('heading', { name: 'Variables', level: 1 })
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: /Run · soon/ })).toBeDisabled();
+  // R4: the lesson's Dart block has a real Run button (e2e/items-runner.spec.ts runs it).
+  await expect(page.getByRole('button', { name: 'Run' }).first()).toBeEnabled();
   await page.getByRole('button', { name: 'Mark as read' }).click();
   await expect(page.getByText('Read · +2 XP')).toBeVisible();
 
@@ -188,7 +189,7 @@ test('quiz is graded on the server: wrong answers earn nothing, a pass earns XP 
   expect(xp).toEqual([{ amount: 10, reason: 'quiz_pass' }]);
 });
 
-test('practice workspace saves drafts; run and submit wait for R4/R5', async ({
+test('practice workspace saves drafts; submit waits for R5', async ({
   page,
 }) => {
   const cls = await createPrivateCourse(`Practice Class ${Date.now()}`);

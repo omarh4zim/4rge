@@ -206,7 +206,7 @@ export function ItemWorkspace({
         className="h-44 shrink-0 border-t-2 border-border"
       />
       {checks.length > 0 && (
-        <details className="shrink-0 border-t-2 border-border">
+        <details open className="shrink-0 border-t-2 border-border">
           <summary className="flex h-11 cursor-pointer items-center gap-2 px-3 font-mono text-xs font-bold uppercase tracking-widest text-muted focus-visible:outline-2 focus-visible:outline-cyan">
             <ListChecks className="h-4 w-4" aria-hidden /> What the tests check
           </summary>

@@ -72,30 +72,39 @@ export default async function DashboardPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect('/login');
 
-  const [{ data: profile }, { data: enrollments }, { data: badges }] =
-    await Promise.all([
-      supabase
-        .from('profiles')
-        .select(
-          'username, display_name, total_xp, current_streak, longest_streak'
-        )
-        .eq('id', user.id)
-        .single(),
-      supabase
-        .from('enrollments')
-        .select(
-          'enrolled_at, courses(id, slug, title, code_label, description, term, cover_color, owner_id, status)'
-        )
-        .eq('user_id', user.id)
-        .eq('status', 'active')
-        .order('enrolled_at', { ascending: false }),
-      supabase
-        .from('user_achievements')
-        .select('achievement_id, earned_at')
-        .eq('user_id', user.id)
-        .order('earned_at', { ascending: false })
-        .limit(3),
-    ]);
+  const [
+    { data: profile, error: profileError },
+    { data: enrollments, error: enrollError },
+    { data: badges, error: badgeError },
+  ] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select(
+        'username, display_name, total_xp, current_streak, longest_streak'
+      )
+      .eq('id', user.id)
+      .single(),
+    supabase
+      .from('enrollments')
+      .select(
+        'enrolled_at, courses(id, slug, title, code_label, description, term, cover_color, owner_id, status)'
+      )
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .order('enrolled_at', { ascending: false }),
+    supabase
+      .from('user_achievements')
+      .select('achievement_id, earned_at')
+      .eq('user_id', user.id)
+      .order('earned_at', { ascending: false })
+      .limit(3),
+  ]);
+
+  // A failed query must show the error state, not the "Get started" empty
+  // state (R3 verifier): error.tsx renders it with a retry.
+  if (profileError || enrollError || badgeError) {
+    throw new Error('dashboard: could not load profile, enrollments or badges');
+  }
 
   const courses = (enrollments ?? [])
     .map((e) => e.courses)

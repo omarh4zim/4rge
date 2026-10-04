@@ -2,20 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Code2, EyeOff, Flame, Star, Zap } from 'lucide-react';
-import { createClient } from '@/lib/supabase/server';
 import { computeRank } from '@/lib/gamification/rank';
 import { ACHIEVEMENTS, achievementFor } from '@/lib/gamification/achievements';
 import { ActivityHeatmap } from '@/components/profile/ActivityHeatmap';
+import { decodeUsername as decode, loadPublicProfile } from './load';
 
 type Props = { params: Promise<{ username: string }> };
-
-function decode(raw: string): string | null {
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return null;
-  }
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username } = await params;
@@ -28,25 +20,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * Opt-in (doc 04): a private profile is a 404 for everyone but its owner.
  */
 export default async function PublicProfilePage({ params }: Props) {
-  const username = decode((await params).username)?.toLowerCase() ?? '';
-  if (!/^[a-z][a-z0-9_]{2,19}$/.test(username)) notFound();
-
-  const supabase = await createClient();
-  const [{ data: profile }, { data: auth }] = await Promise.all([
-    supabase
-      .from('public_profiles')
-      .select(
-        'id, username, display_name, avatar_url, total_xp, current_streak, public_profile'
-      )
-      .eq('username', username)
-      .maybeSingle(),
-    supabase.auth.getUser(),
-  ]);
-  if (!profile?.username) notFound();
-  // The view also shows classmates and teachers to each other; the page
-  // itself is only for opted-in profiles (and yourself).
-  const isMe = !!auth.user && auth.user.id === profile.id;
-  if (!profile.public_profile && !isMe) notFound();
+  const loaded = await loadPublicProfile((await params).username);
+  if (!loaded) notFound();
+  const { supabase, username, isMe, profile } = loaded;
 
   const [{ data: badges }, { data: activity }, { data: shared }] =
     await Promise.all([

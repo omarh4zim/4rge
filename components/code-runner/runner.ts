@@ -180,7 +180,6 @@ export class Runner {
       return this.set({ status: 'error' });
     }
     if (token !== this.runToken || !this.frameWindow) return;
-
     sendToFrame(this.frameWindow, {
       command: 'execute',
       js: compiled.result,
@@ -255,11 +254,13 @@ export class Runner {
     return this.run(code);
   }
 
+  /**
+   * Stops timers. Deliberately does not cancel in-flight runs: React Strict Mode
+   * runs effect cleanup once on a still-mounted component (dev), and a click can
+   * land before it. Work that finishes after a real unmount only updates this
+   * runner's own store, which nothing renders any more.
+   */
   dispose() {
-    this.runToken++;
     this.clearSlowTimer();
-    this.waiters = [];
-    this.reloadWaiter = null;
-    this.frameWindow = null;
   }
 }

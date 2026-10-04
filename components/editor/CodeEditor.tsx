@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Editor, { type BeforeMount, type OnMount } from '@monaco-editor/react';
 import { useWorkspaceStore } from '@/store/workspace';
+import { attachDartIntel } from './dart-intel';
 
 // Basic Dart keyword definitions for Monaco
 const dartLanguageDef = {
@@ -187,22 +189,37 @@ if (typeof window !== 'undefined') {
 /**
  * Monaco editor for Dart. Uncontrolled: `initialValue` seeds it and every
  * edit is reported through onChange (a controlled `value` can drop keystrokes
- * when renders lag). To replace the text, remount it with a new `key`. Ctrl/Cmd+Enter → onRun, Ctrl/Cmd+Shift+Enter → onSubmit.
+ * when renders lag). To replace the text, remount it with a new `key`. Ctrl/Cmd+Enter → onRun, Ctrl/Cmd+Shift+Enter → onSubmit,
+ * Ctrl/Cmd+S → onSave (hot reload). `intel` turns on squiggles, completion, hover and Format
+ * from the real analysis server (doc 13 §3); it needs a signed-in user.
  */
 export function CodeEditor({
   initialValue,
   onChange,
   onRun,
   onSubmit,
+  onSave,
+  intel = false,
+  readOnly = false,
   label = 'Code editor',
 }: {
   initialValue: string;
-  onChange: (code: string) => void;
+  onChange?: (code: string) => void;
   onRun?: () => void;
   onSubmit?: () => void;
+  onSave?: () => void;
+  intel?: boolean;
+  readOnly?: boolean;
   label?: string;
 }) {
   const fontSize = useWorkspaceStore((s) => s.editorFontSize);
+  // Keyboard commands are bound once at mount; read the latest callbacks through a ref.
+  const handlers = useRef({ onRun, onSubmit, onSave });
+  useEffect(() => {
+    handlers.current = { onRun, onSubmit, onSave };
+  });
+  const detachIntel = useRef<(() => void) | null>(null);
+  useEffect(() => () => detachIntel.current?.(), []);
   // Language + theme go in before the editor is created (no useMonaco():
   // its cancellable loader rejects on unmount and trips the dev overlay).
   const beforeMount: BeforeMount = (monaco) => {
@@ -237,9 +254,16 @@ export function CodeEditor({
 
   const onMount: OnMount = (editor, m) => {
     editor.addCommand(m.KeyMod.CtrlCmd | m.KeyMod.Shift | m.KeyCode.Enter, () =>
-      onSubmit?.()
+      handlers.current.onSubmit?.()
     );
-    editor.addCommand(m.KeyMod.CtrlCmd | m.KeyCode.Enter, () => onRun?.());
+    editor.addCommand(m.KeyMod.CtrlCmd | m.KeyCode.Enter, () =>
+      handlers.current.onRun?.()
+    );
+    // Always swallow Ctrl/Cmd+S so the browser's "Save page" never opens.
+    editor.addCommand(m.KeyMod.CtrlCmd | m.KeyCode.KeyS, () =>
+      handlers.current.onSave?.()
+    );
+    if (intel && !readOnly) detachIntel.current = attachDartIntel(m, editor);
   };
 
   return (
@@ -248,7 +272,7 @@ export function CodeEditor({
       language="dart"
       theme="4rge-dark"
       defaultValue={initialValue}
-      onChange={(v) => onChange(v ?? '')}
+      onChange={(v) => onChange?.(v ?? '')}
       beforeMount={beforeMount}
       onMount={onMount}
       loading={
@@ -256,6 +280,8 @@ export function CodeEditor({
       }
       options={{
         ariaLabel: label,
+        readOnly,
+        domReadOnly: readOnly,
         minimap: { enabled: false },
         fontSize,
         fontFamily: 'var(--font-mono), Consolas, monospace',

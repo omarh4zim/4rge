@@ -179,6 +179,96 @@ test('Signed-out users are refused by the compile proxy', async ({
   expect(res.status()).toBe(401);
 });
 
+test('Share: a signed-out visitor sees the code and it runs only after clicking Run', async ({
+  page,
+  browser,
+}) => {
+  await signIn(page);
+  await page.goto('/sandbox');
+  await page.getByLabel('Snippet name').fill('E2E shared counter');
+  await page.getByRole('button', { name: 'Share' }).click();
+  const link = page.getByTestId('share-url');
+  await expect(link).toBeVisible({ timeout: 15_000 });
+  const href = (await link.getAttribute('href'))!;
+  expect(href).toMatch(/^\/s\/[A-Za-z0-9]{10}$/);
+  await page.screenshot({ path: `${SHOTS}/09-sandbox-shared.png` });
+
+  const anon = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  const viewer = await anon.newPage();
+  await viewer.goto(href);
+  await expect(
+    viewer.getByRole('heading', { name: 'E2E shared counter' })
+  ).toBeVisible();
+  await expect(viewer.locator('.monaco-editor')).toContainText('CounterApp');
+  // Never auto-runs: no frame, nothing compiled, until the viewer asks.
+  await viewer.waitForTimeout(2_000);
+  await expect(viewer.getByTestId('run-frame')).toHaveCount(0);
+  await expect(viewer.getByTestId('run-status')).toHaveAttribute(
+    'data-status',
+    'idle'
+  );
+  await viewer.screenshot({
+    path: `${SHOTS}/10-shared-logged-out-before-run.png`,
+  });
+
+  await viewer.getByRole('button', { name: 'Run' }).click();
+  await expectStatus(viewer, 'running');
+  await viewer.waitForTimeout(1_000);
+  await tapFab(viewer);
+  await expectConsoleLine(viewer, 'count=1');
+  await viewer.screenshot({
+    path: `${SHOTS}/11-shared-logged-out-after-run.png`,
+  });
+
+  // Fork needs an account: signed-out viewers go to login and come back.
+  await viewer.getByRole('link', { name: 'Fork' }).click();
+  await expect(viewer).toHaveURL(/\/login\?next=/);
+
+  // Unshare: the link stops working.
+  await page.getByRole('button', { name: 'Unshare' }).click();
+  await expect(page.getByTestId('share-url')).toHaveCount(0);
+  const gone = await viewer.goto(href);
+  expect(gone?.status()).toBe(404);
+  await anon.close();
+});
+
+test('Fork: a signed-in user starts from a shared snippet and saves their own copy', async ({
+  page,
+  browser,
+}) => {
+  // Owner shares.
+  await signIn(page);
+  await page.goto('/sandbox?template=dart');
+  await page.getByLabel('Snippet name').fill('E2E fork source');
+  await page.getByRole('button', { name: 'Share' }).click();
+  const href = (await page.getByTestId('share-url').getAttribute('href'))!;
+
+  // Someone else forks.
+  const other = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    extraHTTPHeaders: {},
+  });
+  const forker = await other.newPage();
+  await signIn(forker);
+  await forker.goto(href);
+  await forker.getByRole('link', { name: 'Fork' }).click();
+  await expect(forker).toHaveURL(/\/sandbox\?fork=/);
+  await expect(forker.getByLabel('Snippet name')).toHaveValue(
+    'E2E fork source (fork)'
+  );
+  await expect(forker.locator('.monaco-editor')).toContainText('Class average');
+  await forker.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(forker).toHaveURL(/\/sandbox\?snippet=/);
+  await forker.getByRole('button', { name: 'My snippets' }).click();
+  await expect(
+    forker.getByRole('complementary', { name: 'My snippets' })
+  ).toContainText('E2E fork source (fork)');
+  await forker.screenshot({ path: `${SHOTS}/12-forked-and-saved.png` });
+  await other.close();
+});
+
 test.describe('360 px', () => {
   test.use({ viewport: { width: 360, height: 780 } });
 

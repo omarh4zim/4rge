@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { EyeOff, Flame, Star, Zap } from 'lucide-react';
+import { Code2, EyeOff, Flame, Star, Zap } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import { computeRank } from '@/lib/gamification/rank';
 import { ACHIEVEMENTS, achievementFor } from '@/lib/gamification/achievements';
@@ -48,10 +48,20 @@ export default async function PublicProfilePage({ params }: Props) {
   const isMe = !!auth.user && auth.user.id === profile.id;
   if (!profile.public_profile && !isMe) notFound();
 
-  const [{ data: badges }, { data: activity }] = await Promise.all([
-    supabase.rpc('profile_badges', { p_username: username }),
-    supabase.rpc('profile_activity', { p_username: username }),
-  ]);
+  const [{ data: badges }, { data: activity }, { data: shared }] =
+    await Promise.all([
+      supabase.rpc('profile_badges', { p_username: username }),
+      supabase.rpc('profile_activity', { p_username: username }),
+      // RLS returns only public snippets (or all of your own; filtered to public here).
+      supabase
+        .from('snippets')
+        .select('title, share_slug, updated_at')
+        .eq('owner_id', profile.id ?? '')
+        .eq('is_public', true)
+        .not('share_slug', 'is', null)
+        .order('updated_at', { ascending: false })
+        .limit(12),
+    ]);
 
   const xp = profile.total_xp ?? 0;
   const { rank, level, progressToNext } = computeRank(xp);
@@ -179,6 +189,46 @@ export default async function PublicProfilePage({ params }: Props) {
             );
           })}
         </ul>
+      </section>
+
+      <section aria-labelledby="snippets" className="space-y-3">
+        <h2
+          id="snippets"
+          className="font-mono text-sm font-black uppercase tracking-widest text-muted"
+        >
+          Shared snippets · {shared?.length ?? 0}
+        </h2>
+        {shared && shared.length > 0 ? (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {shared.map((s) => (
+              <li key={s.share_slug}>
+                <Link
+                  href={`/s/${s.share_slug}`}
+                  className="flex items-center gap-3 border-2 border-border bg-surface px-3 py-3 hover:border-cyan focus-visible:outline-2 focus-visible:outline-cyan"
+                >
+                  <Code2 className="h-5 w-5 shrink-0 text-cyan" aria-hidden />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold">
+                      {s.title}
+                    </span>
+                    <time
+                      dateTime={s.updated_at}
+                      className="block font-mono text-[10px] text-muted"
+                    >
+                      {s.updated_at.slice(0, 10)}
+                    </time>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="border-2 border-dashed border-border px-4 py-6 text-center text-sm text-muted">
+            {isMe
+              ? 'Share a snippet from the sandbox and it shows up here.'
+              : 'No shared snippets yet.'}
+          </p>
+        )}
       </section>
     </div>
   );

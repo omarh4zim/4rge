@@ -28,12 +28,15 @@ export function RunnerToolbar({
   runner,
   getCode,
   runLabel = 'Run',
+  canReload = true,
   className = '',
   children,
 }: {
   runner: Runner;
   getCode: () => string;
   runLabel?: string;
+  /** False for read-only code: there are no edits to hot-reload. */
+  canReload?: boolean;
   className?: string;
   children?: React.ReactNode;
 }) {
@@ -54,17 +57,19 @@ export function RunnerToolbar({
       >
         <Play aria-hidden /> {runLabel}
       </Button>
-      <Button
-        variant="secondary"
-        className="h-11"
-        onClick={() => runner.reload(getCode())}
-        disabled={busy || !appAlive || mode !== 'flutter'}
-        title="Hot reload keeps the app's state (Ctrl/Cmd+S)"
-      >
-        <RefreshCw aria-hidden />{' '}
-        <span className="hidden sm:inline">Hot reload</span>
-        <span className="sm:hidden">Reload</span>
-      </Button>
+      {canReload && (
+        <Button
+          variant="secondary"
+          className="h-11"
+          onClick={() => runner.reload(getCode())}
+          disabled={busy || !appAlive || mode !== 'flutter'}
+          title="Hot reload keeps the app's state (Ctrl/Cmd+S)"
+        >
+          <RefreshCw aria-hidden />{' '}
+          <span className="hidden sm:inline">Hot reload</span>
+          <span className="sm:hidden">Reload</span>
+        </Button>
+      )}
       <Button
         variant="outline"
         className="h-11"

@@ -217,6 +217,7 @@ export function CodeRunner({
     <RunnerToolbar
       runner={runner}
       getCode={getCode}
+      canReload={!readOnly}
       className="shrink-0 border-b-2 border-border p-2"
     >
       {toolbarExtra}

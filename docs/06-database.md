@@ -212,7 +212,9 @@ create table snippets (
   title text not null default 'Untitled',
   code text not null check (length(code) < 100000),
   is_public boolean not null default false,
-  share_slug text unique,                     -- /s/[share_slug]
+  share_slug text unique,                     -- /s/[share_slug]; 10 random chars (unambiguous base62), set by the
+                                              -- shareSnippet action on first share and kept on unshare, so re-sharing
+                                              -- restores the same link. The page only resolves while is_public (RLS).
   forked_from uuid references snippets on delete set null,
   updated_at timestamptz not null default now()
 );

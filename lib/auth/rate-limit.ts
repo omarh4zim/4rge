@@ -22,6 +22,8 @@ export const LIMITS = {
   document: { max: 120, windowSeconds: 60 },
   // Logged-out Run of a shared /s/[slug] snippet, per IP.
   compileAnon: { max: 10, windowSeconds: 60 },
+  // Snippet save/share, per user (stops scripted spam of public share pages).
+  snippetWrite: { max: 60, windowSeconds: 10 * 60 },
 } as const;
 
 export type LimitKind = keyof typeof LIMITS;

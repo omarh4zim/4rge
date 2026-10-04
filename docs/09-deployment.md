@@ -11,7 +11,7 @@
 ## Env vars (never commit; `.env.example` lists them all)
 
 Web: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `COMPILE_SERVICE_URL`, `COMPILE_SERVICE_TOKEN` (server only; the shared secret the compile service's proxy requires on `/api/v3/*`, ADR-003), `NEXT_PUBLIC_COMPILE_ARTIFACTS_URL` (public base of the compile service's `/artifacts`, read by the run frame), `RUNNER_URL`, `RUNNER_SIGNING_SECRET`, `NEXT_PUBLIC_RUN_FRAME_ORIGIN`, `NEXT_PUBLIC_CONTACT_EMAIL` (shown on /terms and /privacy), `SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`.
-Run frame (its own Vercel project, read at build time by `scripts/build-run-frame.mjs`): `RUN_FRAME_PARENT_ORIGINS` (comma list of app origins allowed to embed it and post to it), `NEXT_PUBLIC_COMPILE_ARTIFACTS_URL`.
+Run frame (its own Vercel project, read at build time by `run-frame/build.mjs`): `RUN_FRAME_PARENT_ORIGINS` (comma list of app origins allowed to embed it and post to it), `NEXT_PUBLIC_COMPILE_ARTIFACTS_URL`.
 Compile service (Cloud Run): `COMPILE_SERVICE_TOKEN` (same value as the web app's).
 Local only (never set in Vercel): `DEV_DEMO_EMAIL`, `DEV_DEMO_PASSWORD` for the dev sign-in button; the server action refuses it in production anyway.
 Auth rate limits (doc 07) live in Postgres (`check_rate_limit`, R2), so no Redis is needed for them. The compile-proxy limits (R4) use the same Postgres limiter, and the compile cache is a Postgres table (`private.compile_cache`). Add Upstash only if that becomes a bottleneck.

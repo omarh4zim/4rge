@@ -14,6 +14,12 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Archived v1 one-off scripts, kept as-is for reference.
     "scripts/_v1-archive/**",
+    // Vendored, unmodified third-party JS (docs/THIRD_PARTY.md) and build output.
+    "spikes/r0-compile/frame/require.js",
+    "spikes/r0-compile/frame/flutter.js",
+    "run-frame/src/require.js",
+    "run-frame/src/flutter.js",
+    "run-frame/.vercel/**",
   ]),
 ]);
 

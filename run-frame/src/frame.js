@@ -1,0 +1,122 @@
+// Copyright (c) 2023, the Dart project authors.  Please see the AUTHORS file
+// for details. All rights reserved. Use of this source code is governed by a
+// BSD-style license that can be found in the LICENSE-DARTPAD.txt file.
+//
+// 4RGE run frame. Ported from dart-lang/dart-pad@8f0ff6e pkgs/dartpad_ui/web/frame.js
+// plus the JS decoration from pkgs/dartpad_ui/lib/app/execution/view_factory/frame.dart.
+// Changes from upstream (marked "4RGE"):
+//  - messages are accepted only from the app origins baked in at build time (config.js),
+//    and posted only to the parent's (checked) origin instead of '*';
+//  - the frame decorates the compiled module itself (artifacts URL, CanvasKit URL from config),
+//    so the parent sends only the compiler output plus an isFlutter flag;
+//  - Dart-only programs (no Flutter import) load only the Dart SDK, like upstream's non-Flutter path.
+
+var CONFIG = self.RUN_FRAME_CONFIG;
+// 4RGE: the app origin we talk to. The parent names itself in the URL (?parent=<origin>);
+// we use it only if it is on the build-time allowlist, and every incoming message must
+// also come from exactly that origin.
+var parentOrigin = frameGuard.pickParentOrigin(
+  location.search,
+  CONFIG.parentOrigins
+);
+
+function post(msg) {
+  if (parentOrigin) parent.postMessage(msg, parentOrigin);
+}
+
+function messageHandler(e) {
+  // 4RGE: opaque origin + direct parent + allowlisted app origin (guard.js).
+  if (!parentOrigin || !frameGuard.isAllowedMessage(e, window, [parentOrigin]))
+    return;
+  var obj = e.data || {};
+  if (obj.command === 'execute') {
+    runApp(decorate(String(obj.js), obj.isFlutter !== false), false);
+  } else if (obj.command === 'executeReload') {
+    runApp(String(obj.js), true);
+  }
+}
+
+// Used by the bootstrapped flutter script to report Flutter errors separately from console output.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- called by name from compiled code
+function reportFlutterError(e) {
+  post({ sender: 'frame', type: 'stderr', message: String(e) });
+}
+
+// Port of frame.dart _decorateJavaScript (new DDC, full run). dartPrint and window.onerror
+// use this file's post(), so output only goes to the app origin.
+function decorate(js, isFlutter) {
+  var libs = isFlutter
+    ? '["dart_sdk_new", "flutter_web_new"]'
+    : '["dart_sdk_new"]';
+  return (
+    'function dartPrint(message) { post({ sender: "frame", type: "stdout", message: message.toString() }); }\n' +
+    'window.onerror = function(message, url, line, column, error) {\n' +
+    '  var errorMessage = error == null ? "" : ", error: " + error;\n' +
+    '  post({ sender: "frame", type: "jserr", message: message + errorMessage });\n' +
+    '};\n' +
+    'require.config({ "baseUrl": ' +
+    JSON.stringify(CONFIG.artifactsUrl) +
+    ', "waitSeconds": 60,\n' +
+    '  "onNodeCreated": function(node) { node.setAttribute("crossorigin", "anonymous"); } });\n' +
+    '{\n' +
+    'let __ddcInitCode = function() {' +
+    js +
+    '\n};\n' +
+    'function contextLoaded() {\n' +
+    '  __ddcInitCode();\n' +
+    '  dartDevEmbedder.runMain("package:dartpad_sample/bootstrap.dart", {});\n' +
+    (isFlutter ? '' : '  post({ sender: "frame", type: "started" });\n') +
+    '}\n' +
+    'function moduleLoaderLoaded() { require(' +
+    libs +
+    ', contextLoaded); }\n' +
+    'require(["ddc_module_loader"], moduleLoaderLoaded);\n' +
+    '}\n'
+  );
+}
+
+function runApp(compiledScript, reload) {
+  var blob = new Blob([compiledScript], { type: 'text/javascript' });
+  var url = URL.createObjectURL(blob);
+  if (reload) {
+    dartDevEmbedder
+      .hotReload([url], ['package:dartpad_sample/main.dart'])
+      .then(function () {
+        if (
+          dartDevEmbedder.debugger.extensionNames.includes(
+            'ext.flutter.reassemble'
+          )
+        ) {
+          dartDevEmbedder.debugger.invokeExtension(
+            'ext.flutter.reassemble',
+            '{}'
+          );
+        }
+        post({ sender: 'frame', type: 'reloaded' });
+      })
+      .catch(function (err) {
+        post({
+          sender: 'frame',
+          type: 'jserr',
+          message: 'Hot reload failed: ' + err,
+        });
+      });
+    return;
+  }
+  _flutter.loader.loadEntrypoint({
+    entrypointUrl: url,
+    onEntrypointLoaded: async function (engineInitializer) {
+      var appRunner = await engineInitializer.initializeEngine({
+        canvasKitBaseUrl: CONFIG.canvasKitBaseUrl,
+        assetBase: 'frame/',
+      });
+      appRunner.runApp();
+      post({ sender: 'frame', type: 'started' });
+    },
+  });
+}
+
+window.addEventListener('load', function () {
+  window.addEventListener('message', messageHandler, false);
+  post({ sender: 'frame', type: 'ready' });
+});

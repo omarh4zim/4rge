@@ -58,9 +58,13 @@ A port of DartPad's `pkgs/dartpad_ui/web/frame.js` and the JS decoration from `f
   - frame → parent: `ready`, `started`, `reloaded`, `stdout`, `stderr`, `jserr`
 - BSD notice in `docs/THIRD_PARTY.md`.
 
-### 5. Hosting: open — decide at R4, budget-constrained
+### 5. Hosting: Cloud Run (decided at R4, 2026-10-04)
 
-Not decided. The human is looking for free or on-demand container hosting, so Fly.io vs Cloud Run (or another host that runs the same image) stays open until R4. The numbers below are inputs to that decision, not a recommendation. Constraint for any choice: start-up takes ~21 s, so an on-demand host must be started before class (scheduled or on "Go live"), not on the first request.
+**Cloud Run**, request-based billing, **min instances 0** outside class so idle time costs nothing and light use fits the free tier. 2 vCPU / 4 GiB, concurrency 4 (compiles serialize inside the instance; analyze/complete are cheap), max instances 2, startup CPU boost, startup probe on `/api/v3/version`.
+
+- Image path: GitHub Actions builds the pinned image and pushes it to **Artifact Registry** (Cloud Run can't pull from GHCR directly), then `gcloud run deploy` (`.github/workflows/compile-image.yml`).
+- Cold start is ~21 s, so the instance is **warmed before class**: min instances raised to 1 for class hours, or a warm-up request a minute ahead; R8's "Go live" automates it (doc 09).
+- Chosen over Fly.io (≈ $58/month always-on, no free tier), an Oracle Always Free VM (needs an arm64 image and self-run TLS/updates) and Hugging Face Spaces (sleeps, meant for ML demos). The numbers below were the inputs.
 
 ## Measured (spike, 8-CPU Docker Desktop host)
 
@@ -75,7 +79,7 @@ Not decided. The human is looking for free or on-demand container hosting, so Fl
 | Compiled user module    | 34 KB, fine to proxy through Vercel functions                           |
 | Concurrency             | `serialize()` runs **one compile at a time per instance**               |
 
-## Hosting options (inputs for R4, not decided)
+## Hosting options (inputs to the R4 decision in §5)
 
 - **Cold start rules out naive scale-to-zero.** 21 s to become ready means a class can't wait on a cold instance. Either keep one instance on, or start it on a schedule / on demand ahead of use; the cost of an always-on 2 vCPU / 4 GB box is the upper bound.
 - **Fly.io** ([docs.fly.io/about/pricing](https://docs.fly.io/about/pricing/), fetched 2026-09-29): `performance-2x` 4 GB ≈ **$58/month** always-on; 8 GB ≈ $117/month. A second Machine can sit stopped (rootfs $0.15/GB/month) and start for class hours on a schedule.
@@ -122,4 +126,4 @@ The per-run `flutter build web` path (`lib/runner/flutter-compiler.ts`, `app/api
 - **FlutterLite** (regex/AST renderer, ADR-001): not real Flutter. It violates non-negotiable #1. Rejected.
 - **`flutter build web` per run** (today): 10–40 s, no hot reload, can't run on Vercel. Rejected.
 - **Using dartpad.dev's hosted backend:** no SLA, no pin control, and it breaks when they upgrade. Rejected.
-- **Hosting (Fly.io vs Cloud Run vs other):** see §5; open until R4.
+- **Hosting on Fly.io, an Oracle Always Free VM or Hugging Face Spaces:** see §5; Cloud Run chosen at R4.

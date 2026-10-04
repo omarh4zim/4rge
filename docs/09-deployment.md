@@ -2,17 +2,19 @@
 
 ## Environments
 
-| Env     | Web            | DB                   | Compile Service                    | Grading Runner             | Run frame                           |
-| ------- | -------------- | -------------------- | ---------------------------------- | -------------------------- | ----------------------------------- |
-| local   | `pnpm dev`     | `supabase start`     | Docker (`services/compile`)        | Docker (`services/runner`) | local static server on another port |
-| staging | Vercel preview | Supabase dev project | Cloud Run/Fly staging              | Cloud Run/Fly staging      | separate Vercel project/subdomain   |
-| prod    | Vercel prod    | Supabase prod        | Cloud Run/Fly prod, min 1 instance | Cloud Run/Fly prod         | `run.<domain>`                      |
+| Env     | Web            | DB                   | Compile Service                   | Grading Runner             | Run frame                           |
+| ------- | -------------- | -------------------- | --------------------------------- | -------------------------- | ----------------------------------- |
+| local   | `pnpm dev`     | `supabase start`     | Docker (`services/compile`)       | Docker (`services/runner`) | local static server on another port |
+| staging | Vercel preview | Supabase dev project | Cloud Run staging (min 0, warmed) | Cloud Run/Fly staging      | separate Vercel project/subdomain   |
+| prod    | Vercel prod    | Supabase prod        | Cloud Run prod, warmed for class  | Cloud Run/Fly prod         | `run.<domain>`                      |
 
 ## Env vars (never commit; `.env.example` lists them all)
 
-Web: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `COMPILE_SERVICE_URL`, `RUNNER_URL`, `RUNNER_SIGNING_SECRET`, `NEXT_PUBLIC_RUN_FRAME_ORIGIN`, `NEXT_PUBLIC_CONTACT_EMAIL` (shown on /terms and /privacy), `SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`.
+Web: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `COMPILE_SERVICE_URL`, `COMPILE_SERVICE_TOKEN` (server only; the shared secret the compile service's proxy requires on `/api/v3/*`, ADR-003), `NEXT_PUBLIC_COMPILE_ARTIFACTS_URL` (public base of the compile service's `/artifacts`, read by the run frame), `RUNNER_URL`, `RUNNER_SIGNING_SECRET`, `NEXT_PUBLIC_RUN_FRAME_ORIGIN`, `NEXT_PUBLIC_CONTACT_EMAIL` (shown on /terms and /privacy), `SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`.
+Run frame (its own Vercel project, read at build time by `scripts/build-run-frame.mjs`): `RUN_FRAME_PARENT_ORIGINS` (comma list of app origins allowed to embed it and post to it), `NEXT_PUBLIC_COMPILE_ARTIFACTS_URL`.
+Compile service (Cloud Run): `COMPILE_SERVICE_TOKEN` (same value as the web app's).
 Local only (never set in Vercel): `DEV_DEMO_EMAIL`, `DEV_DEMO_PASSWORD` for the dev sign-in button; the server action refuses it in production anyway.
-Auth rate limits (doc 07) live in Postgres (`check_rate_limit`, R2), so no Redis is needed for them. Add Upstash only if a later phase needs it (e.g. compile-proxy limits).
+Auth rate limits (doc 07) live in Postgres (`check_rate_limit`, R2), so no Redis is needed for them. The compile-proxy limits (R4) use the same Postgres limiter, and the compile cache is a Postgres table (`private.compile_cache`). Add Upstash only if that becomes a bottleneck.
 Runner: `RUNNER_SIGNING_SECRET`. Compile service: optional `REDIS_URL`.
 Supabase Auth (dashboard, not env): Google + GitHub provider keys, redirect URLs for localhost/staging/prod, custom SMTP credentials, email templates.
 
@@ -32,13 +34,20 @@ Supabase Auth (dashboard, not env): Google + GitHub provider keys, redirect URLs
 1. Buy a domain (needed for sending email and for the run-frame subdomain).
 2. Email provider (Resend or Postmark): verify the domain (SPF/DKIM DNS records), create SMTP credentials, paste them into Supabase → Auth → SMTP.
 3. Google Cloud console: OAuth client (web), authorized redirect = Supabase callback URL. GitHub: OAuth app, same callback.
-4. Cloud Run (or Fly) account with billing, for the two containers.
+4. Google Cloud project with billing, for the compile service (and the grading runner unless R5 picks otherwise): enable Cloud Run + Artifact Registry, create a Docker repo in Artifact Registry, and give GitHub Actions a deploy identity (Workload Identity Federation for this repo, or a service-account JSON key stored as a GitHub secret).
 5. Vercel: project for the web app + one for the run frame; env vars per environment.
 6. Sentry + PostHog projects.
 
 ## Pipeline
 
 Push/PR → CI (lint, typecheck, unit, pgTAP, Playwright smoke, malicious-sample suite, secret scan) → Vercel preview → review → merge to `main` → prod. DB migrations are applied by CI to prod after merge, never from an agent session. Container images built in CI, tagged with the git SHA; the web app pins the service versions it talks to.
+
+## Compile service on Cloud Run (R4)
+
+- Built and deployed by `.github/workflows/compile-image.yml`: pinned Flutter base → upstream `dart_services` image → our layer (`services/compile`, Caddy in front). Pushed to Artifact Registry, deployed with `gcloud run deploy`.
+- Shape: 2 vCPU / 4 GiB, request-based billing, concurrency 4, max instances 2, **min instances 0** outside class, startup CPU boost, startup probe on `/api/v3/version`.
+- **Warm before class.** Start-up takes ~21 s, so never let a class hit a cold instance: before class, either set min instances to 1 (`gcloud run services update <svc> --min-instances=1`, back to 0 afterwards) or send a warm-up request to `/api/v3/version` a minute ahead. R8's "Go live" will automate this.
+- Health: `node scripts/check-compile-health.mjs <url>` asserts the pinned dart-pad commit and Flutter version.
 
 ## Cost notes (verify at launch)
 

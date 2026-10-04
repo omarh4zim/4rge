@@ -71,8 +71,8 @@ This plan reshapes the existing app into the product in `00-vision.md`: public 4
 - R4.4 `/sandbox` with templates, snippets (save, list, fork), share `/s/[slug]` (click-to-run for others' code), local draft recovery.
 - R4.5 Wire `<CodeRunner>` into Flutter quest previews, practice items, and lesson Run buttons. Delete the per-run `flutter build web` preview path.
 - **DoD:** all acceptance checks in 13 §Acceptance, run against the deployed staging URL from a real phone as well as desktop.
-- **Hosting is deferred:** the container host (Fly.io vs Cloud Run, or another free / on-demand container host) is still open in ADR-003. Decide at R4, budget-constrained.
-- 👤 **You do:** pick the container host (free or on-demand preferred) and create the project/account; add `COMPILE_SERVICE_URL` and the run-frame origin to Vercel env.
+- **Hosting decided at R4:** Cloud Run, min instances 0, warmed before class (ADR-003 §5, doc 09).
+- 👤 **You do:** create the GCP project (billing, Cloud Run, Artifact Registry, a deploy identity for GitHub Actions) and the run-frame Vercel project; add the env vars from doc 09 (`COMPILE_SERVICE_URL`, `COMPILE_SERVICE_TOKEN`, `NEXT_PUBLIC_COMPILE_ARTIFACTS_URL`, `NEXT_PUBLIC_RUN_FRAME_ORIGIN`, `RUN_FRAME_PARENT_ORIGINS`).
 
 ## R5 — Grading runner + submissions
 
@@ -80,7 +80,7 @@ This plan reshapes the existing app into the product in `00-vision.md`: public 4
 
 - R5.1 Grading runner container (13 §4) deployed to staging; signed requests only; isolation + limits per 07.
 - R5.2 Submit route: auth, rate limit, load test code from `quest_secrets` server-side, call runner, store submission with `error_key`, award XP via `award_xp` (idempotent), update progress, return per-check results.
-- R5.3 Error-translation table (compiler/runtime message → `error_key` + plain-English explanation), shared with the sandbox console.
+- R5.3 Error-translation table (compiler/runtime message → `error_key` + plain-English explanation), shared with the sandbox console. R4 seeds `lib/code/errors.ts` with the common patterns for the console; R5.3 adds `error_key` and the grading-side patterns.
 - R5.4 Validation-gate endpoint (solution passes all, starter fails ≥1, within limits) → sets `validated_at`. Re-run it for all migrated quests.
 - R5.5 Malicious-sample suite (infinite loop, memory bomb, huge output, file read, network, disallowed imports) in CI.
 - **DoD:** keyword-stuffed non-working submission fails; correct solution passes; resubmitting never double-awards XP; malicious suite contained; all migrated quests validated.

@@ -97,3 +97,4 @@ D:\Projects\fluttercraft\spikes\r0-compile\frame\require.js
 
 ✖ 89 problems (0 errors, 89 warnings)
 
+exit 0

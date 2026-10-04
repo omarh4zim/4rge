@@ -13,6 +13,15 @@ export const LIMITS = {
   resend: { max: 5, windowSeconds: 10 * 60 }, // per email (code sends)
   forgot: { max: 3, windowSeconds: 60 * 60 }, // per email (stops mail-bombing one inbox)
   quiz: { max: 10, windowSeconds: 10 * 60 }, // per user + item (no brute-forcing the key)
+  // Compile proxy (doc 13 §1), per user.
+  compile: { max: 30, windowSeconds: 60 },
+  reload: { max: 120, windowSeconds: 60 },
+  analyze: { max: 120, windowSeconds: 60 },
+  format: { max: 120, windowSeconds: 60 },
+  complete: { max: 120, windowSeconds: 60 },
+  document: { max: 120, windowSeconds: 60 },
+  // Logged-out Run of a shared /s/[slug] snippet, per IP.
+  compileAnon: { max: 10, windowSeconds: 60 },
 } as const;
 
 export type LimitKind = keyof typeof LIMITS;

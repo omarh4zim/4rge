@@ -5,6 +5,7 @@ import { isFlutterSource } from '../lib/code/mode';
 
 describe('error translation table', () => {
   const cases: [string, string][] = [
+    ["main.dart:4:13: Error: Method not found: 'main'.", 'no_main'],
     ["main.dart:26:26: Error: Expected ';' after this.", 'expected_semicolon'],
     ["Error: Undefined name 'counter'.", 'undefined_name'],
     [

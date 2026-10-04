@@ -22,6 +22,14 @@ type Rule = {
 
 const RULES: Rule[] = [
   {
+    key: 'no_main',
+    pattern: /Method not found: 'main'|No 'main' method/,
+    meaning: () =>
+      "This file has no main() function, so there's nothing to start.",
+    tryThis: () =>
+      'Add one that calls your code, e.g. void main() { print(yourFunction()); }. Quests that only define a function are checked by their tests when you submit.',
+  },
+  {
     key: 'expected_semicolon',
     pattern: /Expected ';' after this|Expected to find ';'/,
     meaning: () => 'A statement is missing its semicolon at the end.',

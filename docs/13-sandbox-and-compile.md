@@ -25,6 +25,12 @@ Supabase: Postgres + Auth + Storage + Realtime (Live Class)
 ## 2. Run frame (where the compiled app actually runs)
 
 - A tiny static page on a **separate origin** (e.g. `run.4rge.dev`, or a separate Vercel project) embedded as the phone screen: `<iframe sandbox="allow-scripts" src="https://run…">`. Student code must never run on the app's origin, where it could read the session cookie.
+- **Loading cost and pre-warming (R4).** A frame has to load the DDC SDK and Flutter framework before it can run anything: about 90 MB of JS, roughly 4–5 s to parse on a laptop. To keep Run fast:
+  - The frame preloads them before it says `ready`.
+  - The sandbox and the item workspace create the first frame about a second after the page opens. This never runs code; it is skipped under Save-Data and not done on shared `/s/` pages or lessons.
+  - On desktop-class devices (≥1024 px wide, ≥4 GB memory), one hidden spare frame loads after 15 s without a run or hot reload, ready for the next full Run.
+  - Every full Run still gets a frame that has never run code.
+  - Measured locally: first Run ≈1.1 s, Restart after idle ≈1 s, versus ≈5 s and ≈4 s without (`docs/verification/R4/latency-local.txt`).
 - **Port DartPad's own frame bootstrap** (in `pkgs/dartpad_ui`) instead of hand-writing one: it loads the DDC module loader, the Dart SDK JS and the Flutter engine, receives compiled code via `postMessage`, runs it, applies hot reload deltas, and posts console output and errors back. Hand-rolled harnesses caused both earlier white-screen bugs. Keep the BSD license notice and add it to `docs/THIRD_PARTY.md`.
 - Parent ↔ frame messages (wire names from DartPad's protocol, ADR-003 §4): parent → frame `execute` (run), `executeReload` (reload), `restart`; frame → parent `ready`, `started`, `reloaded`, `stdout`/`stderr` (console), `jserr` (error). Check origins on both sides:
   - **Frame side:** accept a message only if `event.source === window.parent` and `event.origin` is in the build-time allowlist (`RUN_FRAME_PARENT_ORIGINS`); post only to that origin, never `*`.

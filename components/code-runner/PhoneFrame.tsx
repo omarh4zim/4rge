@@ -100,7 +100,7 @@ export function PhoneFrame({
       aria-label="Phone preview"
       className={`flex min-h-0 flex-col ${className}`}
     >
-      {showControls && (
+      {showControls && !dartOnly && (
         <div className="flex h-11 shrink-0 items-center gap-1 border-b-2 border-border px-2">
           <select
             value={device}

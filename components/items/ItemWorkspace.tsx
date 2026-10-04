@@ -2,16 +2,19 @@
 
 /**
  * Practice / quest workspace (doc 05: instructions · editor · phone/tests).
- * R3 scope: instructions, the editor and draft autosave. Running code arrives
- * with the compile service (R4) and grading with the runner (R5); until then
- * Run and Submit are visibly disabled. Nothing is executed in the browser or
- * in Next.js (non-negotiable 1).
+ * Run / hot reload go through the compile service into the run frame on its
+ * own origin (R4, doc 13). Grading arrives with the runner (R5); until then
+ * Submit is visibly disabled. Nothing is executed in Next.js (non-negotiable 1).
  */
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
-import { Play, Send, RotateCcw, Smartphone, ListChecks } from 'lucide-react';
+import { Send, RotateCcw, ListChecks } from 'lucide-react';
 import { Markdown } from '@/components/content/Markdown';
+import { Console } from '@/components/code-runner/Console';
+import { PhoneFrame } from '@/components/code-runner/PhoneFrame';
+import { RunnerToolbar } from '@/components/code-runner/RunnerToolbar';
+import { useRunner } from '@/components/code-runner/hooks';
 import {
   ResizableHandle,
   ResizablePanel,
@@ -86,6 +89,12 @@ export function ItemWorkspace({
   canSave: boolean;
 }) {
   const [code, setCode] = useState(draftCode ?? starterCode);
+  const codeRef = useRef(code);
+  const updateCode = (next: string) => {
+    codeRef.current = next;
+    setCode(next);
+  };
+  const runner = useRunner();
   const [save, setSave] = useState<SaveState>('idle');
   const [editorKey, setEditorKey] = useState(0);
   const [tab, setTab] = useState<MobileTab>('code');
@@ -146,7 +155,7 @@ export function ItemWorkspace({
           <button
             type="button"
             onClick={() => {
-              setCode(starterCode);
+              updateCode(starterCode);
               setEditorKey((k) => k + 1);
             }}
             className="flex h-8 items-center gap-1 border-2 border-border px-2 font-mono text-[10px] uppercase tracking-widest text-muted hover:border-amber hover:text-amber"
@@ -160,19 +169,18 @@ export function ItemWorkspace({
         <CodeEditor
           key={editorKey}
           initialValue={code}
-          onChange={setCode}
+          onChange={updateCode}
+          onRun={() => void runner.run(codeRef.current)}
+          onSave={() => void runner.reload(codeRef.current)}
+          intel
           label={`${kind} code editor`}
         />
       </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t-2 border-border p-3">
-        <button
-          type="button"
-          disabled
-          title="Running code arrives with the sandbox"
-          className="inline-flex h-11 items-center gap-2 border-2 border-border px-4 font-mono text-xs font-bold uppercase tracking-widest text-muted disabled:cursor-not-allowed"
-        >
-          <Play className="h-4 w-4" aria-hidden /> Run · soon
-        </button>
+      <RunnerToolbar
+        runner={runner}
+        getCode={() => codeRef.current}
+        className="shrink-0 border-t-2 border-border p-3"
+      >
         {kind === 'quest' && (
           <button
             type="button"
@@ -183,31 +191,26 @@ export function ItemWorkspace({
             <Send className="h-4 w-4" aria-hidden /> Submit · soon
           </button>
         )}
-      </div>
+      </RunnerToolbar>
     </section>
   );
 
   const checksPane = (
     <section
       aria-label={kind === 'quest' ? 'Preview and tests' : 'Preview'}
-      className="h-full overflow-y-auto p-5"
+      className="flex h-full min-h-0 flex-col"
     >
-      <div className="flex flex-col items-center gap-3 border-2 border-dashed border-border p-6 text-center">
-        <Smartphone className="h-8 w-8 text-muted" aria-hidden />
-        <p className="text-sm font-bold">The phone preview is on its way</p>
-        <p className="text-xs text-muted">
-          Soon your code will compile for real and run right here.
-          {kind === 'quest' &&
-            ' Submitting runs the real tests and awards XP.'}{' '}
-          Your draft is kept until then.
-        </p>
-      </div>
+      <PhoneFrame runner={runner} className="min-h-0 flex-1" />
+      <Console
+        runner={runner}
+        className="h-44 shrink-0 border-t-2 border-border"
+      />
       {checks.length > 0 && (
-        <div className="mt-5">
-          <h3 className="mb-2 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-widest text-muted">
+        <details className="shrink-0 border-t-2 border-border">
+          <summary className="flex h-11 cursor-pointer items-center gap-2 px-3 font-mono text-xs font-bold uppercase tracking-widest text-muted focus-visible:outline-2 focus-visible:outline-cyan">
             <ListChecks className="h-4 w-4" aria-hidden /> What the tests check
-          </h3>
-          <ul className="space-y-1.5">
+          </summary>
+          <ul className="max-h-48 space-y-1.5 overflow-y-auto px-3 pb-3">
             {checks.map((c) => (
               <li
                 key={c}
@@ -217,10 +220,19 @@ export function ItemWorkspace({
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
     </section>
   );
+
+  // Mobile: after Run, show where the result appears.
+  useEffect(() => {
+    if (desktop) return;
+    return runner.store.subscribe((st, prev) => {
+      if (st.status === 'starting' && prev.status !== 'starting')
+        setTab('checks');
+    });
+  }, [runner, desktop]);
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col">
@@ -255,7 +267,7 @@ export function ItemWorkspace({
               [
                 ['instructions', 'Instructions'],
                 ['code', 'Code'],
-                ['checks', kind === 'quest' ? 'Tests' : 'Preview'],
+                ['checks', 'Preview'],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -274,12 +286,17 @@ export function ItemWorkspace({
               </button>
             ))}
           </div>
-          <div className="min-h-0 flex-1">
-            {tab === 'instructions'
-              ? instructionsPane
-              : tab === 'code'
-                ? editorPane
-                : checksPane}
+          {/* All panes stay mounted: switching tabs must not stop the running app. */}
+          <div
+            className={`min-h-0 flex-1 ${tab === 'instructions' ? '' : 'hidden'}`}
+          >
+            {instructionsPane}
+          </div>
+          <div className={`min-h-0 flex-1 ${tab === 'code' ? '' : 'hidden'}`}>
+            {editorPane}
+          </div>
+          <div className={`min-h-0 flex-1 ${tab === 'checks' ? '' : 'hidden'}`}>
+            {checksPane}
           </div>
         </>
       )}

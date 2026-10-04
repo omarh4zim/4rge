@@ -63,6 +63,7 @@ export function CodeRunner({
   onChange,
   toolbarExtra,
   handleRef,
+  autoRun = false,
   className = '',
 }: {
   initialCode: string;
@@ -81,6 +82,8 @@ export function CodeRunner({
   onChange?: (code: string) => void;
   toolbarExtra?: React.ReactNode;
   handleRef?: React.Ref<CodeRunnerHandle>;
+  /** Run once on mount. Only for code the learner just asked to run (a lesson's Run button), never shared code. */
+  autoRun?: boolean;
   className?: string;
 }) {
   const runner = useRunner({ snippetSlug });
@@ -113,6 +116,14 @@ export function CodeRunner({
   }, [seedCode]);
 
   const getCode = useCallback(() => code.current, []);
+  // A ref, not state: Strict Mode mounts effects twice in dev and this must run once.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (!autoRun || autoRan.current || snippetSlug) return;
+    autoRan.current = true;
+    void runner.run(code.current);
+  }, [autoRun, runner, snippetSlug]);
+
   useImperativeHandle(handleRef, () => ({ getCode, runner }), [
     getCode,
     runner,

@@ -2,12 +2,12 @@
  * Teacher/course markdown (lessons, quest instructions, announcements).
  * Raw HTML is NOT rendered (no rehype-raw): course text is user content and
  * would otherwise be an XSS path. react-markdown also drops unsafe URLs.
- * With `runnable`, Dart code blocks get a Run button (wired to the sandbox
- * in R4; disabled until then).
+ * With `runnable`, ```dart / ```flutter blocks get a Run button that opens a
+ * real CodeRunner inline (R4, doc 13 §3).
  */
 import ReactMarkdown, { type Components } from 'react-markdown';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
-import { Play } from 'lucide-react';
+import { RunnableBlock } from '@/components/code-runner/RunnableBlock';
 
 function codeLanguage(children: ReactNode): string | null {
   const child = Array.isArray(children) ? children[0] : children;
@@ -15,6 +15,18 @@ function codeLanguage(children: ReactNode): string | null {
   const cls = (child as ReactElement<{ className?: string }>).props.className;
   const m = /language-(\w+)/.exec(cls ?? '');
   return m ? m[1] : null;
+}
+
+/** The raw text of a fenced block (react-markdown passes it as the code element's children). */
+function codeText(children: ReactNode): string {
+  const child = Array.isArray(children) ? children[0] : children;
+  if (!isValidElement(child)) return '';
+  const inner = (child as ReactElement<{ children?: ReactNode }>).props
+    .children;
+  return (Array.isArray(inner) ? inner.join('') : String(inner ?? '')).replace(
+    /\n$/,
+    ''
+  );
 }
 
 function components(runnable: boolean): Components {
@@ -84,22 +96,9 @@ function components(runnable: boolean): Components {
       if (!runnable || (lang !== 'dart' && lang !== 'flutter'))
         return <div className="my-4">{block}</div>;
       return (
-        <div className="my-4">
-          <div className="flex items-center justify-between border-2 border-b-0 border-border bg-elevated px-3 py-1.5">
-            <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
-              {lang}
-            </span>
-            <button
-              type="button"
-              disabled
-              title="Running code arrives with the sandbox"
-              className="inline-flex h-8 items-center gap-1.5 border-2 border-border px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-muted disabled:cursor-not-allowed"
-            >
-              <Play className="h-3 w-3" aria-hidden /> Run · soon
-            </button>
-          </div>
+        <RunnableBlock code={codeText(children)} lang={lang}>
           {block}
-        </div>
+        </RunnableBlock>
       );
     },
     code: ({ className, children }) =>

@@ -123,7 +123,7 @@ The Flutter SDK plus pub downloads are about 1–1.5 GB. Build in CI (GitHub Act
 
 ### The old path goes away
 
-The per-run `flutter build web` path (`lib/runner/flutter-compiler.ts`, `app/api/compile`, `app/api/preview`) is deleted in R4.5.
+The per-run `flutter build web` path (`lib/runner/flutter-compiler.ts`, `app/api/compile`, `app/api/preview`) was deleted in R3 (commit `01df00e`), ahead of R4.5. R4.5 confirmed nothing in `app/`, `components/` or `lib/` builds or runs Dart in-process (`docs/verification/R4/old-preview-path-removed.txt`).
 
 ## Alternatives considered
 

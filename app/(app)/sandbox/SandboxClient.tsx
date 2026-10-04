@@ -46,7 +46,15 @@ type Current = {
   forkedFromSlug: string | null;
 };
 
-function startState(start: SandboxStart): {
+/** Drafts are per account, so a shared classroom computer never shows one student's code to another. */
+function draftKeyFor(userId: string, slot: string) {
+  return `sandbox:${userId}:${slot}`;
+}
+
+function startState(
+  start: SandboxStart,
+  userId: string
+): {
   current: Current;
   code: string;
   draftKey: string;
@@ -62,7 +70,7 @@ function startState(start: SandboxStart): {
         forkedFromSlug: null,
       },
       code: s.code,
-      draftKey: `sandbox:${s.id}`,
+      draftKey: draftKeyFor(userId, s.id),
     };
   }
   if (start.kind === 'fork') {
@@ -75,7 +83,7 @@ function startState(start: SandboxStart): {
         forkedFromSlug: start.slug,
       },
       code: start.code,
-      draftKey: `sandbox:fork:${start.slug}`,
+      draftKey: draftKeyFor(userId, `fork:${start.slug}`),
     };
   }
   const t = templateById(start.templateId) ?? TEMPLATES[0];
@@ -88,7 +96,7 @@ function startState(start: SandboxStart): {
       forkedFromSlug: null,
     },
     code: t.code,
-    draftKey: 'sandbox:scratch',
+    draftKey: draftKeyFor(userId, 'scratch'),
   };
 }
 
@@ -100,13 +108,15 @@ export function SandboxClient({
   snippets: initialSnippets,
   listError,
   notice,
+  userId,
 }: {
+  userId: string;
   start: SandboxStart;
   snippets: SnippetSummary[];
   listError: boolean;
   notice: string | null;
 }) {
-  const [initial] = useState(() => startState(start));
+  const [initial] = useState(() => startState(start, userId));
   const [current, setCurrent] = useState<Current>(initial.current);
   const [seed, setSeed] = useState({
     code: initial.code,
@@ -216,7 +226,7 @@ export function SandboxClient({
       const res = await deleteSnippet(s.id);
       if (!res.ok) return setMessage({ kind: 'error', text: res.error });
       setSnippets((list) => list.filter((x) => x.id !== s.id));
-      clearDraft(`sandbox:${s.id}`);
+      clearDraft(draftKeyFor(userId, s.id));
       if (current.id === s.id) {
         setCurrent((c) => ({
           ...c,
@@ -235,7 +245,7 @@ export function SandboxClient({
   /** Save as copy: a new, unsaved buffer with the same code. */
   const duplicate = () => {
     const code = runner.current?.getCode() ?? seed.code;
-    clearDraft('sandbox:scratch');
+    clearDraft(draftKeyFor(userId, 'scratch'));
     setCurrent({
       id: null,
       title: `${current.title} (copy)`.slice(0, 80),
@@ -245,7 +255,7 @@ export function SandboxClient({
     });
     setSeed((s) => ({
       code,
-      draftKey: 'sandbox:scratch',
+      draftKey: draftKeyFor(userId, 'scratch'),
       generation: s.generation + 1,
     }));
     window.history.replaceState(null, '', '/sandbox');
@@ -257,7 +267,7 @@ export function SandboxClient({
   const applyTemplate = (id: string) => {
     const t = templateById(id);
     if (!t) return;
-    clearDraft('sandbox:scratch');
+    clearDraft(draftKeyFor(userId, 'scratch'));
     setCurrent({
       id: null,
       title: t.name,
@@ -267,7 +277,7 @@ export function SandboxClient({
     });
     setSeed((s) => ({
       code: t.code,
-      draftKey: 'sandbox:scratch',
+      draftKey: draftKeyFor(userId, 'scratch'),
       generation: s.generation + 1,
     }));
     window.history.replaceState(null, '', '/sandbox');

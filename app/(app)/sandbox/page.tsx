@@ -60,6 +60,7 @@ export default async function SandboxPage({
 
   return (
     <SandboxClient
+      userId={user!.id}
       start={start}
       snippets={(list ?? []) as SnippetSummary[]}
       listError={Boolean(listError)}

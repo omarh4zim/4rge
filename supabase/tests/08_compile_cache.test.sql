@@ -33,8 +33,10 @@ update private.compile_cache set created_at = now() - interval '8 days' where ha
 select tests.as_service();
 select public.compile_cache_put(repeat('c', 64), 'fresh', null);
 reset role;
+-- Only look at this test's own rows: real compiles may already be cached locally.
 select is(
-  (select array_agg(hash order by hash) from private.compile_cache),
+  (select array_agg(hash order by hash) from private.compile_cache
+   where hash in (repeat('b', 64), repeat('c', 64))),
   array[repeat('c', 64)],
   'expired entry swept on write; new entry stored');
 

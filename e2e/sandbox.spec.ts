@@ -7,6 +7,7 @@ import {
   expectStatus,
   replaceCode,
   requireCompileService,
+  editorText,
   tapFab,
   timeUntilRunning,
 } from './helpers/runner';
@@ -319,6 +320,85 @@ test('Fork: a signed-in user starts from a shared snippet and saves their own co
   await other.close();
 });
 
+test('editor intelligence: completion, hover docs and Format come from the analysis server', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto('/sandbox?template=dart');
+  const editor = page.locator('.monaco-editor').first();
+  await expect(editor).toContainText('Class average');
+
+  // Completion: a member list after "scores." (inside main()).
+  await replaceCode(
+    page,
+    // Ends at "scores." so the cursor sits right after the dot.
+    'void main() {\n  final scores = <int>[1, 2];\n  scores.',
+    undefined,
+    { format: false }
+  );
+  const completion = page.waitForResponse((r) =>
+    r.url().includes('/api/code/complete')
+  );
+  await page.keyboard.press('Control+Space');
+  expect((await completion).status()).toBe(200);
+  const suggest = page.locator('.monaco-editor .suggest-widget');
+  await expect(suggest).toBeVisible();
+  await expect(suggest).toContainText('length');
+  await page.screenshot({ path: `${SHOTS}/21-editor-completion.png` });
+  await page.keyboard.press('Escape');
+
+  // Hover: dartdoc for print().
+  await replaceCode(page, "void main() {\n  print('hi');\n}\n", 'print');
+  const hoverDoc = page.waitForResponse((r) =>
+    r.url().includes('/api/code/document')
+  );
+  await editor.getByText('print', { exact: true }).hover();
+  expect((await hoverDoc).status()).toBe(200);
+  await expect(page.locator('.monaco-hover').first()).toContainText('print');
+  await page.screenshot({ path: `${SHOTS}/22-editor-hover.png` });
+
+  // Format (Shift+Alt+F): the real Dart formatter rewrites one squashed line.
+  await replaceCode(page, 'void main(){print(1);print(2);}', undefined, {
+    format: false,
+  });
+  const formatted = page.waitForResponse((r) =>
+    r.url().includes('/api/code/format')
+  );
+  await page.keyboard.press('Shift+Alt+F');
+  expect((await formatted).status()).toBe(200);
+  await expect(editor).toContainText('void main() {');
+  // main, print, print, } and the trailing newline dart format adds
+  await expect(page.locator('.monaco-editor .view-line')).toHaveCount(5);
+});
+
+test('draft recovery: unsaved edits survive a refresh and can be discarded', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto('/sandbox');
+  await replaceCode(
+    page,
+    COUNTER.replace(
+      "title: const Text('Counter')",
+      "title: const Text('My draft')"
+    ),
+    'My draft'
+  );
+  await page.waitForTimeout(800); // drafts are written 400 ms after the last edit
+  await page.reload();
+  await expect(
+    page.getByText('We restored your unsaved changes.')
+  ).toBeVisible();
+  await expect.poll(() => editorText(page)).toContain('My draft');
+  await page.screenshot({ path: `${SHOTS}/23-draft-restored.png` });
+  await page.getByRole('button', { name: 'Discard them' }).click();
+  await expect.poll(() => editorText(page)).not.toContain('My draft');
+  await page.reload();
+  await expect(page.getByText('We restored your unsaved changes.')).toHaveCount(
+    0
+  );
+});
+
 test.describe('360 px', () => {
   test.use({ viewport: { width: 360, height: 780 } });
 
@@ -327,6 +407,8 @@ test.describe('360 px', () => {
   }) => {
     await signIn(page);
     await page.goto('/sandbox');
+    await expect(page.getByRole('tab', { name: 'Code' })).toBeVisible(); // hydrated, mobile layout
+    await expect(page.locator('.monaco-editor').first()).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/06-sandbox-360-code.png` });
     await page.getByRole('button', { name: 'Run' }).click();
     await expect(page.getByRole('tab', { name: 'Phone' })).toHaveAttribute(

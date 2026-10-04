@@ -38,12 +38,19 @@ const saveSchema = z.object({
   forkedFromSlug: slugSchema.nullable().optional(),
 });
 
+/** The signed-in, onboarded user (doc 11 gates), or user = null. */
 async function sessionClient() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  return { supabase, user };
+  if (!user) return { supabase, user: null };
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('onboarded_at')
+    .eq('id', user.id)
+    .maybeSingle();
+  return { supabase, user: profile?.onboarded_at ? user : null };
 }
 
 const SLUG_ALPHABET =

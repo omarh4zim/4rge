@@ -42,6 +42,8 @@ test.describe('375 px', () => {
   test('sandbox: code, phone after Run', async ({ page }) => {
     await signIn(page);
     await page.goto('/sandbox');
+    await expect(page.getByRole('tab', { name: 'Code' })).toBeVisible(); // hydrated, mobile layout
+    await expect(page.locator('.monaco-editor').first()).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/15-sandbox-375-code.png` });
     await page.getByRole('button', { name: 'Run' }).click();
     await expectStatus(page, 'running');
@@ -98,6 +100,7 @@ test('error state: compiler unavailable', async ({ page }) => {
     })
   );
   await page.goto('/sandbox');
+  await expect(page.locator('.monaco-editor').first()).toBeVisible();
   await page.getByRole('button', { name: 'Run' }).click();
   await expectStatus(page, 'error');
   await expect(page.getByTestId('console')).toContainText('starting up');

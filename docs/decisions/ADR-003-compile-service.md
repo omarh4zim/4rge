@@ -54,7 +54,7 @@ A port of DartPad's `pkgs/dartpad_ui/web/frame.js` and the JS decoration from `f
 
 - The frame is `<iframe sandbox="allow-scripts">` on a separate origin. Without `allow-same-origin` its origin is opaque (`null`), which upstream's frame.js requires anyway.
 - Messages:
-  - parent → frame: `execute`, `executeReload`, `restart`
+  - parent → frame: `execute`, `executeReload` (the spike also had `restart`; R4 restarts by running in a fresh frame instead)
   - frame → parent: `ready`, `started`, `reloaded`, `stdout`, `stderr`, `jserr`
 - BSD notice in `docs/THIRD_PARTY.md`.
 

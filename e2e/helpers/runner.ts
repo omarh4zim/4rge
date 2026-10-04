@@ -124,3 +124,18 @@ export async function timeUntilRunning(
     )
   );
 }
+
+/** The editor's whole text (Monaco only renders the visible lines into the DOM). */
+export async function editorText(page: Page): Promise<string> {
+  return page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          monaco?: { editor: { getModels(): { getValue(): string }[] } };
+        }
+      ).monaco?.editor
+        .getModels()
+        .map((m) => m.getValue())
+        .join('\n') ?? ''
+  );
+}

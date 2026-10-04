@@ -67,9 +67,17 @@ export type CodeDeps = {
 
 export const defaultDeps: CodeDeps = {
   async userId() {
+    // A session alone isn't enough: like every app feature, compiling needs a
+    // finished onboarding (doc 11 gates). Others are treated as signed out.
     const supabase = await createClient();
     const { data } = await supabase.auth.getUser();
-    return data.user?.id ?? null;
+    if (!data.user) return null;
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('onboarded_at')
+      .eq('id', data.user.id)
+      .maybeSingle();
+    return profile?.onboarded_at ? data.user.id : null;
   },
   async publicSnippetCode(slug) {
     const supabase = await createClient();

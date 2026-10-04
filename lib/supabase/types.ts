@@ -873,6 +873,17 @@ export type Database = {
         Args: { p_key: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
       };
+      compile_cache_get: {
+        Args: { p_hash: string };
+        Returns: {
+          delta_dill: string;
+          result: string;
+        }[];
+      };
+      compile_cache_put: {
+        Args: { p_delta_dill: string; p_hash: string; p_result: string };
+        Returns: undefined;
+      };
       complete_item: {
         Args: {
           p_item_id: string;

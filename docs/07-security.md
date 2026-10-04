@@ -48,6 +48,10 @@ Attackers are mostly students: they want free XP, other students' answers, the h
 ## Web app
 
 - Zod validation on every API route and server action; same-site cookies; strict CSP (allow the compile service, run frame origin, Supabase, Monaco workers); `frame-ancestors` set.
+  - R4 ships the framing part:
+    - The app sends `frame-src 'self' <run frame> <Supabase>`, `frame-ancestors 'none'`, `object-src 'none'`, `X-Frame-Options: DENY` and `nosniff` (`next.config.ts`).
+    - The run frame sends its own strict CSP: scripts only from itself plus the compile artifacts, `frame-ancestors` limited to the app origins, no third-party script hosts (`run-frame/build.mjs`).
+    - The app's full script/connect CSP is R9.
 - Markdown sanitized (no raw HTML); no `dangerouslySetInnerHTML` on user content; PDF-extracted text treated as data.
 - Dependency and secret scanning in CI; no secrets in the client bundle (checked in R9).
 

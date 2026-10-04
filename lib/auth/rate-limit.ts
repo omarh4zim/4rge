@@ -7,7 +7,8 @@ export const LIMITS = {
   // Per account (resolved email), across all IPs and username/email forms: a
   // backstop against guessing from many addresses. Can slow a targeted user.
   account: { max: 20, windowSeconds: 60 * 60 },
-  signup: { max: 5, windowSeconds: 60 * 60 }, // per IP
+  // Per IP: a whole class signs up from one school network (R3 decision).
+  signup: { max: 60, windowSeconds: 60 * 60 },
   verify: { max: 5, windowSeconds: 10 * 60 }, // per email (code checks)
   resend: { max: 5, windowSeconds: 10 * 60 }, // per email (code sends)
   forgot: { max: 3, windowSeconds: 60 * 60 }, // per email (stops mail-bombing one inbox)

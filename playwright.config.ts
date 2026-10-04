@@ -53,10 +53,13 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `pnpm exec next dev --port ${PORT}`,
+      // E2E_PROD=1 runs a production build instead (for latency numbers; slow to start).
+      command: process.env.E2E_PROD
+        ? `pnpm exec next build && pnpm exec next start --port ${PORT}`
+        : `pnpm exec next dev --port ${PORT}`,
       url: `http://localhost:${PORT}/login`,
       reuseExistingServer: false,
-      timeout: 180_000,
+      timeout: process.env.E2E_PROD ? 600_000 : 180_000,
       env: {
         NEXT_PUBLIC_SUPABASE_URL: SUPABASE_URL,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY,

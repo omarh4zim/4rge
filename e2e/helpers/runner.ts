@@ -44,15 +44,29 @@ export async function expectStatus(
 }
 
 /**
- * Replaces the editor's whole text. insertText sends one input event, which Monaco
- * applies like a paste (typing key by key would trigger auto-closing brackets).
- * Then checks the editor really holds the new text.
+ * Replaces the editor's whole text. insertText sends one input event; Monaco
+ * treats it like typing, so new lines get auto-indented into a staircase. We
+ * then run Format (Shift+Alt+F → /api/code/format, the real Dart formatter),
+ * which also exercises Format end to end. Code with a syntax error can't be
+ * formatted; it just stays as typed (whitespace doesn't matter to Dart).
  */
-export async function replaceCode(page: Page, code: string, marker?: string) {
+export async function replaceCode(
+  page: Page,
+  code: string,
+  marker?: string,
+  { format = true }: { format?: boolean } = {}
+) {
   const editor = page.locator('.monaco-editor').first();
   await editor.click();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.insertText(code);
+  if (!format) return;
+  const formatted = page.waitForResponse(
+    (r) => r.url().includes('/api/code/format'),
+    { timeout: 15_000 }
+  );
+  await page.keyboard.press('Shift+Alt+F');
+  await formatted;
   if (marker) await expect(editor).toContainText(marker);
 }
 
@@ -73,4 +87,40 @@ export async function expectConsoleLine(
   timeout = 15_000
 ) {
   await expect(consoleLog(page)).toContainText(text, { timeout });
+}
+
+/**
+ * Milliseconds from `action` until the run status is 'running' again after
+ * having left it (or, with `via`, after passing through that status). Measured
+ * in the page with a MutationObserver: expect.poll's back-off would quantize it.
+ */
+export async function timeUntilRunning(
+  page: Page,
+  action: () => Promise<void>,
+  via?: string
+): Promise<number> {
+  await page.evaluate((viaStatus) => {
+    const el = document.querySelector('[data-testid="run-status"]')!;
+    (window as unknown as { __timing: Promise<number> }).__timing = new Promise(
+      (resolve) => {
+        const t0 = performance.now();
+        let armed = false;
+        const mo = new MutationObserver(() => {
+          const st = el.getAttribute('data-status');
+          if (viaStatus ? st === viaStatus : st !== 'running') armed = true;
+          if (armed && st === 'running') {
+            mo.disconnect();
+            resolve(performance.now() - t0);
+          }
+        });
+        mo.observe(el, { attributes: true, attributeFilter: ['data-status'] });
+      }
+    );
+  }, via ?? null);
+  await action();
+  return Math.round(
+    await page.evaluate(
+      () => (window as unknown as { __timing: Promise<number> }).__timing
+    )
+  );
 }

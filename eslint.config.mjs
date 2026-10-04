@@ -20,6 +20,7 @@ const eslintConfig = defineConfig([
     "run-frame/src/require.js",
     "run-frame/src/flutter.js",
     "run-frame/.vercel/**",
+    "run-frame/.cache/**",
   ]),
 ]);
 

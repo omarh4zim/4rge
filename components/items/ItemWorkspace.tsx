@@ -95,6 +95,11 @@ export function ItemWorkspace({
     setCode(next);
   };
   const runner = useRunner();
+  // Load the run frame (no user code) right away so the first Run is quick.
+  useEffect(() => {
+    const t = setTimeout(() => runner.prewarm(), 800);
+    return () => clearTimeout(t);
+  }, [runner]);
   const [save, setSave] = useState<SaveState>('idle');
   const [editorKey, setEditorKey] = useState(0);
   const [tab, setTab] = useState<MobileTab>('code');

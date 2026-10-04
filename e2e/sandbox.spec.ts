@@ -8,6 +8,7 @@ import {
   replaceCode,
   requireCompileService,
   tapFab,
+  timeUntilRunning,
 } from './helpers/runner';
 import { TEMPLATES } from '../lib/code/templates';
 
@@ -65,7 +66,14 @@ test('Counter: Run, then hot reload keeps the counter value', async ({
 }) => {
   await signIn(page);
   await page.goto('/sandbox');
-  await page.getByRole('button', { name: 'Run' }).click();
+  // E2E_THINK_MS: wait like a learner reading the code first (lets the prewarmed frame load).
+  if (process.env.E2E_THINK_MS)
+    await page.waitForTimeout(Number(process.env.E2E_THINK_MS));
+  // Run → app started in the frame (doc 05 budget: p95 < 4 s), timed in the page.
+  const runMs = await timeUntilRunning(page, () =>
+    page.getByRole('button', { name: 'Run' }).click()
+  );
+  console.log(`run (click → app started in the frame): ${runMs} ms`);
   await expectStatus(page, 'running');
   await page.waitForTimeout(1000); // first frame paint
   await page.screenshot({ path: `${SHOTS}/01-sandbox-counter-running.png` });
@@ -86,11 +94,13 @@ test('Counter: Run, then hot reload keeps the counter value', async ({
     ),
     'Hot reloaded'
   );
-  const t0 = Date.now();
-  await page.keyboard.press('ControlOrMeta+S');
-  await expectStatus(page, 'reloading', 5_000);
+  const reloadMs = await timeUntilRunning(
+    page,
+    () => page.keyboard.press('ControlOrMeta+S'),
+    'reloading'
+  );
+  console.log(`hot reload (save → applied in the frame): ${reloadMs} ms`);
   await expectStatus(page, 'running');
-  console.log(`hot reload (save → applied): ${Date.now() - t0} ms`);
   await page.waitForTimeout(500);
   await page.screenshot({
     path: `${SHOTS}/03-sandbox-after-reload-still-3.png`,
@@ -99,7 +109,44 @@ test('Counter: Run, then hot reload keeps the counter value', async ({
   // If state survived, the next tap prints 4, not 1.
   await tapFab(page);
   await expectConsoleLine(page, 'count=4');
+
   await expect(consoleLog(page)).not.toContainText('count=1count=1');
+});
+
+test('latency (E2E_PERF=1): first Run after reading, hot reload, Restart after idle', async ({
+  page,
+}) => {
+  test.skip(
+    !process.env.E2E_PERF,
+    'set E2E_PERF=1 (ideally with E2E_PROD=1) to measure'
+  );
+  await signIn(page);
+  await page.goto('/sandbox');
+  await page.waitForTimeout(10_000); // reading the template; the frame prewarms meanwhile
+  const runMs = await timeUntilRunning(page, () =>
+    page.getByRole('button', { name: 'Run' }).click()
+  );
+  await page.waitForTimeout(3_000);
+  await replaceCode(
+    page,
+    COUNTER.replace(
+      "title: const Text('Counter')",
+      "title: const Text('Perf')"
+    ),
+    'Perf'
+  );
+  const reloadMs = await timeUntilRunning(
+    page,
+    () => page.keyboard.press('ControlOrMeta+S'),
+    'reloading'
+  );
+  await page.waitForTimeout(25_000); // idle: the spare frame loads after 15 s
+  const restartMs = await timeUntilRunning(page, () =>
+    page.getByRole('button', { name: 'Restart' }).click()
+  );
+  console.log(
+    `PERF first-run=${runMs} hot-reload=${reloadMs} restart-after-idle=${restartMs}`
+  );
 });
 
 test('Syntax error: squiggle within ~1 s, readable console message, no white screen', async ({
@@ -112,7 +159,9 @@ test('Syntax error: squiggle within ~1 s, readable console message, no white scr
 
   await replaceCode(
     page,
-    COUNTER.replace('setState(() => _count++);', 'setState(() => _count++)')
+    COUNTER.replace('setState(() => _count++);', 'setState(() => _count++)'),
+    undefined,
+    { format: false } // time the squiggle from the edit itself
   );
   // The squiggle exists as soon as the analysis server's marker is set (doc 13: ~1 s).
   const t0 = Date.now();

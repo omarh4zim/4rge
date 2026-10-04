@@ -54,7 +54,7 @@ export function PhoneFrame({
   showControls?: boolean;
   className?: string;
 }) {
-  const mounted = useRunnerState(runner, (s) => s.frameMounted);
+  const hasRun = useRunnerState(runner, (s) => s.hasRun);
   const mode = useRunnerState(runner, (s) => s.mode);
   const status = useRunnerState(runner, (s) => s.status);
 
@@ -93,7 +93,7 @@ export function PhoneFrame({
           ? 'Starting…'
           : '';
 
-  const dartOnly = mounted && mode === 'dart';
+  const dartOnly = hasRun && mode === 'dart';
 
   return (
     <section
@@ -181,7 +181,7 @@ export function PhoneFrame({
                 </div>
                 <div className="relative min-h-0 flex-1 bg-white">
                   <RunFrame runner={runner} />
-                  {!mounted && (
+                  {!hasRun && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface p-6 text-center">
                       {status === 'compiling' ? (
                         <div className="h-24 w-24 animate-pulse border-2 border-border bg-elevated motion-reduce:animate-none" />

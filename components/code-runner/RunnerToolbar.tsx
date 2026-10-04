@@ -43,7 +43,7 @@ export function RunnerToolbar({
   const status = useRunnerState(runner, (s) => s.status);
   const appAlive = useRunnerState(runner, (s) => s.appAlive);
   const mode = useRunnerState(runner, (s) => s.mode);
-  const mounted = useRunnerState(runner, (s) => s.frameMounted);
+  const hasRun = useRunnerState(runner, (s) => s.hasRun);
   const busy = status === 'compiling' || status === 'reloading';
 
   return (
@@ -74,7 +74,7 @@ export function RunnerToolbar({
         variant="outline"
         className="h-11"
         onClick={() => runner.restart(getCode())}
-        disabled={busy || !mounted}
+        disabled={busy || !hasRun}
         title="Restart from a clean state"
         aria-label="Restart"
       >

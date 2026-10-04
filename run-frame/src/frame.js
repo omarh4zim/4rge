@@ -116,7 +116,29 @@ function runApp(compiledScript, reload) {
   });
 }
 
+// 4RGE: preload the module loader, the Dart SDK and the Flutter framework before
+// saying `ready`. They are ~90 MB of DDC JavaScript to parse; doing it while the
+// learner is still reading/typing makes the first Run take about a second instead
+// of about five. No user code is involved: the compiled module only arrives with
+// `execute`. If preloading fails we still say ready; the run will report the error.
+/* eslint-disable @typescript-eslint/no-require-imports -- RequireJS (AMD) loader, not CommonJS */
+function preload(done) {
+  require.config({
+    baseUrl: CONFIG.artifactsUrl,
+    waitSeconds: 60,
+    onNodeCreated: function (node) {
+      node.setAttribute('crossorigin', 'anonymous');
+    },
+  });
+  require(['ddc_module_loader'], function () {
+    require(['dart_sdk_new', 'flutter_web_new'], done, done);
+  }, done);
+}
+/* eslint-enable @typescript-eslint/no-require-imports */
+
 window.addEventListener('load', function () {
   window.addEventListener('message', messageHandler, false);
-  post({ sender: 'frame', type: 'ready' });
+  preload(function () {
+    post({ sender: 'frame', type: 'ready' });
+  });
 });

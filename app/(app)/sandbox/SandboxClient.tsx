@@ -471,6 +471,7 @@ export function SandboxClient({
         initialCode={seed.code}
         storageKey={seed.draftKey}
         globalShortcuts
+        prewarm
         onChange={(c) => {
           dirty.current =
             savedCode.current === null

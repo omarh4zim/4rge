@@ -64,6 +64,7 @@ export function CodeRunner({
   toolbarExtra,
   handleRef,
   autoRun = false,
+  prewarm = false,
   className = '',
 }: {
   initialCode: string;
@@ -84,6 +85,8 @@ export function CodeRunner({
   handleRef?: React.Ref<CodeRunnerHandle>;
   /** Run once on mount. Only for code the learner just asked to run (a lesson's Run button), never shared code. */
   autoRun?: boolean;
+  /** Load the run frame (SDK + framework, no user code) shortly after mount, so the first Run is fast. */
+  prewarm?: boolean;
   className?: string;
 }) {
   const runner = useRunner({ snippetSlug });
@@ -116,6 +119,12 @@ export function CodeRunner({
   }, [seedCode]);
 
   const getCode = useCallback(() => code.current, []);
+  useEffect(() => {
+    if (!prewarm) return;
+    const t = setTimeout(() => runner.prewarm(), 800);
+    return () => clearTimeout(t);
+  }, [prewarm, runner]);
+
   // A ref, not state: Strict Mode mounts effects twice in dev and this must run once.
   const autoRan = useRef(false);
   useEffect(() => {

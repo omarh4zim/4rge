@@ -52,3 +52,6 @@ backup-*.json
 /test-results/
 /playwright-report/
 /blob-report/
+
+# run frame build cache (CanvasKit for the pinned engine)
+run-frame/.cache

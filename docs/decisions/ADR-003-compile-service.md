@@ -109,9 +109,13 @@ The base image's `ENTRYPOINT` is `flutter`; upstream's Cloud Run deploy override
 
 The spike's empty `FontManifest.json` renders icons as boxes. The frame host must also send `Access-Control-Allow-Origin: *` on its static files, because the frame's opaque origin makes even its own fetches cross-origin.
 
-### CanvasKit comes from `www.gstatic.com/flutter-canvaskit/<engine>/`
+### CanvasKit is self-hosted on the run-frame origin (R4)
 
-It must be allowed in the frame's CSP. Self-hosting it from the pinned engine is optional in R4.
+The spike loaded CanvasKit from `www.gstatic.com/flutter-canvaskit/<engine>/`. R4 serves it from the frame origin instead.
+
+- `run-frame/build.mjs` fetches the four files for the pinned engine once, at build time, into `run-frame/.cache` (not committed). The files are `canvaskit.{js,wasm}` and `chromium/canvaskit.{js,wasm}`, about 13 MB.
+- The build then ships them as `canvaskit/`.
+- **Why:** every fresh browser otherwise re-downloads about 7 MB cross-origin before the first frame. On slow links this blew the e2e start budget. Self-hosting also keeps gstatic out of the frame CSP's `script-src`/`connect-src`, and the files can't drift from the pin.
 
 ### Building needs a decent network
 

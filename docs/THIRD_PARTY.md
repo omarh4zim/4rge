@@ -15,6 +15,7 @@ Code copied or ported into this repo from other projects, with its license. Add 
     - `frame.html` and `frame.js` are ported from `pkgs/dartpad_ui/web/frame.html|frame.js`. `frame.js` also takes the JS decoration from `pkgs/dartpad_ui/lib/app/execution/view_factory/frame.dart`. The changes are marked "4RGE": an origin allowlist, posting to the parent origin only, and decorating inside the frame.
     - `frame/assets/` (font manifest, MaterialIcons, CupertinoIcons) is copied from `pkgs/dartpad_ui/web/frame/assets`. MaterialIcons is Apache-2.0 (Google). CupertinoIcons is MIT (Flutter authors).
     - `flutter.js` is copied from the pinned Flutter 3.47.5 SDK (`bin/cache/flutter_web_sdk/flutter_js/flutter.js`), BSD-3-Clause (Flutter authors).
+    - CanvasKit (`canvaskit/` in the built frame) is fetched at build time for the pinned engine from `www.gstatic.com/flutter-canvaskit/<engine>/`. It is not committed. Skia/CanvasKit is BSD-3-Clause.
 
 ```
 Copyright 2014, the Dart project authors.

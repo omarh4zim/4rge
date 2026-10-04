@@ -24,6 +24,7 @@ const TYPES = {
   '.otf': 'font/otf',
   '.ttf': 'font/ttf',
   '.bin': 'application/octet-stream',
+  '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8',
 };
 

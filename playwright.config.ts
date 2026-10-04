@@ -8,6 +8,14 @@ import { ANON_KEY, SERVICE_ROLE_KEY, SUPABASE_URL } from './e2e/helpers/env';
  * Next allows one dev server per project directory).
  */
 const PORT = 3100;
+// R4: the sandbox needs the run frame (separate origin) and the compile service.
+// The compile service is Docker, started by hand:
+//   docker compose -f services/compile/docker-compose.yml up -d
+const FRAME_PORT = 5200;
+const COMPILE_URL =
+  process.env.E2E_COMPILE_SERVICE_URL ?? 'http://localhost:8085';
+const COMPILE_TOKEN =
+  process.env.E2E_COMPILE_SERVICE_TOKEN ?? 'local-dev-compile-token';
 
 // The app's auth rate limits key on the client IP (doc 07). Locally every
 // request comes from one address, so each worker (this config loads once per
@@ -43,15 +51,32 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: `pnpm exec next dev --port ${PORT}`,
-    url: `http://localhost:${PORT}/login`,
-    reuseExistingServer: false,
-    timeout: 180_000,
-    env: {
-      NEXT_PUBLIC_SUPABASE_URL: SUPABASE_URL,
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY,
-      SUPABASE_SERVICE_ROLE_KEY: SERVICE_ROLE_KEY,
+  webServer: [
+    {
+      command: `pnpm exec next dev --port ${PORT}`,
+      url: `http://localhost:${PORT}/login`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: {
+        NEXT_PUBLIC_SUPABASE_URL: SUPABASE_URL,
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY,
+        SUPABASE_SERVICE_ROLE_KEY: SERVICE_ROLE_KEY,
+        COMPILE_SERVICE_URL: COMPILE_URL,
+        COMPILE_SERVICE_TOKEN: COMPILE_TOKEN,
+        NEXT_PUBLIC_COMPILE_ARTIFACTS_URL: `${COMPILE_URL}/artifacts`,
+        NEXT_PUBLIC_RUN_FRAME_ORIGIN: `http://localhost:${FRAME_PORT}`,
+      },
     },
-  },
+    {
+      // A static server: reusing one that's already up (pnpm frame:dev) is fine.
+      command: `node run-frame/build.mjs && node run-frame/serve.mjs ${FRAME_PORT}`,
+      url: `http://localhost:${FRAME_PORT}/frame.html`,
+      reuseExistingServer: true,
+      timeout: 30_000,
+      env: {
+        RUN_FRAME_PARENT_ORIGINS: `http://localhost:${PORT},http://localhost:3000`,
+        NEXT_PUBLIC_COMPILE_ARTIFACTS_URL: `${COMPILE_URL}/artifacts`,
+      },
+    },
+  ],
 });

@@ -1,63 +1,97 @@
-# 00 — Vision
+# 4RGE — Product Spec v3 (LOCKED)
 
-## One-liner
+> Source of truth. If the code disagrees with this file, the code is wrong.
+> Anything not listed here is out of scope. Changing this file needs the human's OK.
+> Supersedes the v2 spec in `archive/v2/00-vision.md` (decided 2026-10-09).
 
-**4RGE** is Boot.dev for Dart & Flutter, with a classroom layer on top: anyone can learn from 4RGE's own public courses, and any teacher can run a private course for their class, with live coding, real compiled Flutter in the browser, and automatic grading. Zero setup.
+## 1. What 4RGE is
 
-## The problem it solves (validated, not hypothetical)
+A free web tool that turns one teacher's own Flutter/Dart course into a **personal tutor and practice space** for every student in the class, especially the ones who are behind.
 
-In CSC 311 (Mobile Application Programming), lab PCs and student laptops can't run Android Studio or the emulator. The professor already falls back to VS Code + Flutter-in-Chrome to live-code during lectures, and students can't follow along on their own machines. 4RGE removes the setup entirely: open a URL, write Dart/Flutter, see a real phone preview, get graded.
+- **Practice and tutoring only.** 4RGE never gives grades. The course grade lives in the teacher's own system (for CSC 311 it is 95% exams), so 4RGE's job is to get students to understand the material and pass the teacher's exams.
+- **Not a race.** No locked steps, no timers, no leaderboard, no XP. Students see their own progress only. The app suggests what to do next and never forces it.
+- **100% the teacher's material.** Every explanation, example, exercise and tutor answer comes from the class's uploaded slides and class code, and cites them ("Lecture 5 · slide 12").
+- Subject: Flutter / Dart only. English only. Classes are private and joined by code. No catalog.
 
-## Who uses it
+## 2. Roles
 
-| Account type                              | Who                      | What they get                                                                                                                   |
-| ----------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| **Student**                               | Enrolled in a real class | Joins their teacher's private course with a code, plus any public course                                                        |
-| **Self-learner** (personal)               | Learning on their own    | Public 4RGE courses, sandbox, leaderboard                                                                                       |
-| **Teacher**                               | Runs a class             | Everything a learner gets, plus the **Teach** area: create private courses, build content, go live, see progress, export grades |
-| **Admin** (internal, never self-selected) | 4RGE staff (you)         | Publishes the public 4RGE courses                                                                                               |
+| Role    | How they get it                             | What they can do                                                          |
+| ------- | ------------------------------------------- | ------------------------------------------------------------------------- |
+| Teacher | Picks "I'm a teacher" at signup. No checks. | Create classes, upload lectures, review/edit/publish AI drafts, see pulse |
+| Student | Default at signup.                          | Join classes by code, learn topics, practise, use the tutor, exam prep    |
 
-Student and self-learner have identical permissions; the choice only changes onboarding copy and dashboard prompts.
+- A teacher account can be run by the teacher or by a helper (TA) on the teacher's behalf.
+- Students can never reach `/teach` or any teacher API (RLS **and** route gates).
+- A student only sees **published** content of classes they joined.
 
-## Course model (resolved; supersedes the earlier "no catalog, one enrollment" model)
+## 3. Content model
 
-- **Public courses** are made by 4RGE (admin), listed in the catalog, and anyone can enroll in one click.
-- **Private courses** are made by teachers, **never listed anywhere**, and reachable only with their join code. Entering a valid code enrolls the student; the teacher sees them on the roster immediately.
-- A user can be enrolled in **many** courses at once. The dashboard shows all of them.
-- Nothing in the app hardcodes a course. CSC 311 is just one private course row owned by a teacher account.
+```
+Class        "CSC 311 – Mobile Application Programming, Fall 2026"  (join code)
+└── Lecture  "Lecture 6 – Creating Interactive Applications"  (one uploaded PDF + optional class code files)
+    └── Topic  "setState()"  (split from the lecture's own Plan/Outline slide)
+        ├── Understand   plain-language explanation, every paragraph cites slides, quick check questions
+        ├── Examples     the teacher's own code, runnable, with a line-by-line walkthrough
+        └── Practice     a ladder of exercises (types below), each with a real-execution Check
+```
 
-### Why letting people pick "Teacher" at signup is safe
+Practice types (all checked by **running the code for real**, never regex):
 
-Every teacher power is scoped to **courses that teacher owns**. A student who picks "Teacher" to snoop gets an empty Teach area: they can see only students who chose to join _their_ course with _their_ code. There is no global roster, no cross-course access, and no way to publish a public course (admin only). So the self-selected role grants no access to anyone else's data. A "Verified educator" badge (checked by institution email or by you) is a later nice-to-have, not a security control.
+| Type             | Student does                                       | Check                                                    |
+| ---------------- | -------------------------------------------------- | -------------------------------------------------------- |
+| Predict          | Reads code, writes what it prints                  | We run it and compare with what they wrote               |
+| Fix the bug      | Repairs code that fails to compile or misbehaves   | Compiles + hidden checks pass                            |
+| Fill the gap     | Completes the teacher's example with parts removed | Hidden checks pass                                       |
+| Write it         | Solves a task in the teacher's style               | Hidden checks call their functions                       |
+| Build the screen | Builds a Flutter screen                            | Checks drive the running app: type, tap, read the screen |
+| Explain it       | Explains code in their own words                   | AI feedback only, no pass/fail                           |
 
-## Product pillars
+Rules for generated content:
 
-1. **Learn** — Boot.dev-style path: lessons → practice → graded quests → XP, streaks, levels.
-2. **Play** — Sandbox: a real Flutter compiler in the browser with hot reload, save and share snippets.
-3. **Teach** — Course builder, Live Class (students watch the teacher's code and phone in real time and can fork it), gradebook, insights.
+- **Taught-so-far:** content and tutor answers only use concepts from published lectures up to the current one ("use only widgets covered in class").
+- **Bridges:** a topic links back to the earlier lecture it builds on ("onChanged is a callback — Lecture 3").
+- **Slide check:** every code example from slides or class files is compiled on upload; failures are shown to the teacher with a suggested fix before students see them.
+- Teacher solutions and check code never reach the browser as source; the tutor may use them to give hints, never to give the answer.
 
-## Principles
+## 4. Student experience
 
-1. **Zero setup.** Open URL → code → see phone.
-2. **Real, never faked.** Every preview is real compiler output; every "pass" is a real test run. No regex grading, ever.
-3. **Small wins.** Quests take 3–10 minutes and teach one idea.
-4. **Guided, never stuck.** 3-level hints, plain-English error explanations.
-5. **Teachers save time, never spend it.** Any teacher feature must remove work (grading, setup, live demos), not add a new admin chore.
-6. **Fun without dark patterns.** XP and streaks reward progress; no guilt copy, no fake urgency.
+Sign up → username (blocking) → class code → class home.
 
-## Core loops
+- **Class home (topic map):** lectures in order, topics inside, each with the student's own level (New · Learning · Got it). "Continue" button, "new this week" marker.
+- **Topic room:** Understand · Examples · Practice in one page, all open, plus the tutor panel.
+  - "Walk me through it" steps through example code line by line.
+  - Predict-then-run prompts before running examples.
+  - Console input: an Input box feeds `stdin.readLineSync()` so console examples run in the browser.
+  - Failed Check → error explained in plain English + hint ladder (nudge → point to the slide → show the shape). Never the full solution.
+- **Exam prep:** the teacher sets an exam (title, date, which lectures). Students take a mixed exam-style set with no hints until the end, then get weak spots linked back to topics. Doubles as a before/after quiz.
+- Code runs in the browser (real Dart/Flutter compiler, see §7).
 
-- **Learner:** dashboard → continue course → lesson → practice in sandbox → submit quest → XP → next.
-- **Teacher:** create course → share code → build/import content → go live in lecture → check insights → export grades.
+## 5. AI tutor
 
-## Success metrics
+- Panel on every topic and exercise. Knows the topic, the class's slides, the code on screen and the last error.
+- Grounded only in the class's material; taught-so-far rule applies.
+- Hints and explanations; **never** the full solution of a practice exercise.
+- English. Daily limit per student (configurable, default 30 questions).
+- Questions are logged so the teacher can see what confused students (anonymized by default).
+- Provider: Gemini API, paid tier (student data not used for training). Key is server-side only.
 
-- Activation: ≥60% of new learners pass their first quest in the first session.
-- Teacher activation: a new teacher creates a course and gets ≥1 student joined within 24h.
-- D7 learner retention ≥25%.
-- Sandbox: Run → phone updated p95 < 4s; hot reload < 1.5s.
-- Live Class: teacher edit → student screen p95 < 1s.
+## 6. Teacher experience
 
-## Non-goals (v1)
+- **Classes:** create a class, share the join code.
+- **Lecture import:** upload a lecture PDF (+ optional class code files). 4RGE extracts the slides, proposes topics from the lecture's own outline, compiles every code example (slide check), and drafts Understand / Examples / Practice per topic. The teacher reviews, edits inline, and publishes. Unpublished content is invisible to students.
+- **Class pulse:** top confusions (tutor questions + failed checks, grouped), hardest exercises, students who are falling behind, and a suggested 10-minute recap for the next lecture.
+- **Students:** grid of students × topics coloured by level; CSV export of progress (not grades).
+- **Exams:** create exam-prep sets (title, date, lectures covered).
+- **Flags:** students can flag a confusing/wrong explanation; flags land in the teacher's inbox.
 
-Drag-and-drop visual builder (4RGE is code-first), native device features, app-store publishing, payments, a native mobile app, public course marketplace for teachers (only admin publishes public courses).
+## 7. Tech and cost
+
+- Next.js on Vercel (Hobby), Supabase Free (auth, DB, storage, RLS). Hosting cost: **$0**.
+- Auth: email + Google OAuth only.
+- Code execution: our editor + run frame (separate origin) using Google's public DartPad backend (`stable.api.dartpad.dev`) for compile/analyze/format. No compile server of our own. Supported packages are whatever DartPad supports (no Firebase, sqflite, path_provider, flutter_test).
+- Checks run in the browser: the server appends hidden check code to the student's code, compiles it via DartPad, and the run frame reports results. Good enough for practice (it can be faked by a determined student, which only hurts them).
+- AI: Gemini API (paid tier, the only paid piece) for lecture import, generation, error explanation, hints, tutor and pulse. The whole course text is small enough to send as context; no vector search.
+
+## 8. Out of scope (delete if present)
+
+Public catalog · public profiles · sandbox/snippets/sharing · grading runner and grades · assignments/deadlines · XP, levels, streaks, achievements, leaderboards · Live Class · announcements/notifications · Arabic/RTL · GitHub OAuth · teacher verification · self-learner accounts · regex/AST "grading" or FlutterLite-style engines · anything not listed here.

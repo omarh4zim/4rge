@@ -147,7 +147,7 @@ function runApp(compiledScript, reload) {
     entrypointUrl: url,
     onEntrypointLoaded: async function (engineInitializer) {
       var appRunner = await engineInitializer.initializeEngine({
-        canvasKitBaseUrl: CONFIG.canvasKitBaseUrl,
+        canvasKitBaseUrl: canvasKitBaseUrl,
         assetBase: 'frame/',
       });
       appRunner.runApp();
@@ -176,9 +176,34 @@ function preload(done) {
 }
 /* eslint-enable @typescript-eslint/no-require-imports */
 
+// 4RGE: CanvasKit must match the engine the backend compiled for. The backend
+// names it in /api/v3/version; we take that exact build from Google's CDN.
+var canvasKitBaseUrl = null;
+function resolveCanvasKit(done) {
+  fetch(CONFIG.versionUrl, { cache: 'no-store' })
+    .then(function (r) {
+      return r.json();
+    })
+    .then(function (v) {
+      if (v && /^[0-9a-f]{40}$/.test(v.engineVersion)) {
+        canvasKitBaseUrl =
+          CONFIG.canvasKitOrigin +
+          '/flutter-canvaskit/' +
+          v.engineVersion +
+          '/';
+      }
+      done();
+    })
+    .catch(function () {
+      done();
+    });
+}
+
 window.addEventListener('load', function () {
   window.addEventListener('message', messageHandler, false);
-  preload(function () {
-    post({ sender: 'frame', type: 'ready' });
+  resolveCanvasKit(function () {
+    preload(function () {
+      post({ sender: 'frame', type: 'ready' });
+    });
   });
 });

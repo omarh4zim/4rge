@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { login } from './helpers/auth';
 import { latestCode } from './helpers/mailpit';
 import {
@@ -45,7 +46,7 @@ test('change password: current password required, then the new one works', async
   const ctx = await browser.newContext();
   const p2 = await ctx.newPage();
   await login(p2, u.username, next);
-  await expect(p2).toHaveURL(/\/dashboard$/);
+  await expect(p2).toHaveURL(/\/classes$/);
   await ctx.close();
 });
 
@@ -148,8 +149,8 @@ test('sign out everywhere ends the session', async ({ page }) => {
   await signedInStudent(page, 'signout');
   await page.getByRole('button', { name: 'Sign out everywhere' }).click();
   await expect(page).toHaveURL(/\/login$/);
-  await page.goto('/dashboard');
-  await expect(page).toHaveURL(/\/login\?next=%2Fdashboard$/);
+  await page.goto('/classes');
+  await expect(page).toHaveURL(/\/login\?next=%2Fclasses$/);
 });
 
 test('secure password change: an old session must confirm with an emailed code', async ({
@@ -187,6 +188,6 @@ test('secure password change: an old session must confirm with an emailed code',
   const ctx = await browser.newContext();
   const p2 = await ctx.newPage();
   await login(p2, u.username, next);
-  await expect(p2).toHaveURL(/\/dashboard$/);
+  await expect(p2).toHaveURL(/\/classes$/);
   await ctx.close();
 });

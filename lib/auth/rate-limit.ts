@@ -12,8 +12,8 @@ export const LIMITS = {
   verify: { max: 5, windowSeconds: 10 * 60 }, // per email (code checks)
   resend: { max: 5, windowSeconds: 10 * 60 }, // per email (code sends)
   forgot: { max: 3, windowSeconds: 60 * 60 }, // per email (stops mail-bombing one inbox)
-  quiz: { max: 10, windowSeconds: 10 * 60 }, // per user + item (no brute-forcing the key)
-  // Compile proxy (doc 13 §1), per user.
+  // Compile proxy (docs/01-architecture.md §Runner), per user. These also
+  // keep us a polite client of Google's public DartPad backend.
   compile: { max: 30, windowSeconds: 60 },
   reload: { max: 120, windowSeconds: 60 },
   analyze: { max: 120, windowSeconds: 60 },
@@ -22,10 +22,16 @@ export const LIMITS = {
   document: { max: 120, windowSeconds: 60 },
   // Shared by compile + reload (each also counts against its own limit above).
   build: { max: 60, windowSeconds: 60 },
-  // Logged-out Run of a shared /s/[slug] snippet, per IP.
-  compileAnon: { max: 10, windowSeconds: 60 },
-  // Snippet save/share, per user (stops scripted spam of public share pages).
-  snippetWrite: { max: 60, windowSeconds: 10 * 60 },
+  // A Check compiles student code + hidden checks.
+  check: { max: 20, windowSeconds: 60 },
+  // Tutor: a burst limit; the per-day quota is per class (courses.tutor_daily_limit).
+  tutor: { max: 8, windowSeconds: 60 },
+  // Plain-English error explanations and "explain it" feedback.
+  explain: { max: 30, windowSeconds: 60 * 60 },
+  // Teacher AI work (lecture import, regenerate), per teacher.
+  aiTeacher: { max: 120, windowSeconds: 60 * 60 },
+  // Flags on content, per student.
+  flag: { max: 20, windowSeconds: 60 * 60 },
 } as const;
 
 export type LimitKind = keyof typeof LIMITS;

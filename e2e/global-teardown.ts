@@ -1,46 +1,35 @@
-import { admin } from './helpers/users';
+import { admin, E2E_CLASS_PREFIX } from './helpers/users';
 
 /**
  * Removes what the suite created on the local stack, so pgTAP (which expects
- * only its own fixtures) can run right after e2e. Courses first: they
- * reference their owner with on delete restrict.
+ * only its own fixtures) can run right after e2e. Classes first: they
+ * reference their owner with on delete restrict; their content cascades.
  */
 export default async function globalTeardown() {
-  // xp_events.item_id has no cascade, so XP earned on e2e items goes first.
-  const { data: e2eCourses } = await admin
+  const { data: classes } = await admin
     .from('courses')
     .select('id')
-    .like('slug', 'e2e-%');
-  const courseIds = (e2eCourses ?? []).map((c) => c.id);
-  if (courseIds.length) {
-    const { data: items } = await admin
-      .from('course_items')
-      .select('id, course_modules!inner(course_id)')
-      .in('course_modules.course_id', courseIds);
-    const itemIds = (items ?? []).map((i) => i.id);
-    for (let i = 0; i < itemIds.length; i += 200) {
-      const { error } = await admin
-        .from('xp_events')
-        .delete()
-        .in('item_id', itemIds.slice(i, i + 200));
-      if (error) throw error;
-    }
-    for (const id of courseIds) {
+    .like('title', `${E2E_CLASS_PREFIX}%`);
+  for (const { id } of classes ?? []) {
+    const prefix = `courses/${id}`;
+    const { data: lectures } = await admin.storage
+      .from('course-materials')
+      .list(`${prefix}/lectures`);
+    for (const dir of lectures ?? []) {
       const { data: files } = await admin.storage
         .from('course-materials')
-        .list(`courses/${id}`);
+        .list(`${prefix}/lectures/${dir.name}`);
       if (files?.length)
         await admin.storage
           .from('course-materials')
-          .remove(files.map((f) => `courses/${id}/${f.name}`));
+          .remove(files.map((f) => `${prefix}/lectures/${dir.name}/${f.name}`));
     }
   }
-
-  const { error: courseError } = await admin
+  const { error: classError } = await admin
     .from('courses')
     .delete()
-    .like('slug', 'e2e-%');
-  if (courseError) throw courseError;
+    .like('title', `${E2E_CLASS_PREFIX}%`);
+  if (classError) throw classError;
 
   for (let page = 1; ; page++) {
     const { data, error } = await admin.auth.admin.listUsers({
@@ -51,16 +40,16 @@ export default async function globalTeardown() {
     const mine = data.users.filter((u) =>
       /^e2e\..*@test\.local$/.test(u.email ?? '')
     );
-    // Quests reference their author without a cascade.
+    // Classes a test created through the UI (any title) still block deletion.
     if (mine.length) {
-      const { error: qe } = await admin
-        .from('quests')
+      const { error: ce } = await admin
+        .from('courses')
         .delete()
         .in(
-          'author_id',
+          'owner_id',
           mine.map((u) => u.id)
         );
-      if (qe) throw qe;
+      if (ce) throw ce;
     }
     for (const u of mine) {
       const { error: e } = await admin.auth.admin.deleteUser(u.id);

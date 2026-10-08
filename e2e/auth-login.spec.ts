@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { login } from './helpers/auth';
 import { countMessagesTo, latestCode } from './helpers/mailpit';
 import {
@@ -36,12 +36,12 @@ async function attempt(
 test('login by username and by email both work', async ({ page, browser }) => {
   const u = await onboardedUser('both');
   await login(page, u.username.toUpperCase()); // usernames are case-insensitive
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/classes$/);
 
   const ctx = await browser.newContext();
   const p2 = await ctx.newPage();
   await login(p2, u.email);
-  await expect(p2).toHaveURL(/\/dashboard$/);
+  await expect(p2).toHaveURL(/\/classes$/);
   await ctx.close();
 });
 
@@ -110,14 +110,14 @@ test('forgot → reset password end-to-end, then sign in with the new one', asyn
   await page.getByLabel('New password', { exact: true }).fill(newPassword);
   await page.getByLabel('Confirm new password').fill(newPassword);
   await page.getByRole('button', { name: 'Set new password' }).click();
-  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/classes$/, { timeout: 20_000 });
 
   const ctx = await browser.newContext();
   const p2 = await ctx.newPage();
   await attempt(p2, u.username, STRONG_PASSWORD);
   await expect(p2.getByText(GENERIC)).toBeVisible();
   await login(p2, u.username, newPassword);
-  await expect(p2).toHaveURL(/\/dashboard$/);
+  await expect(p2).toHaveURL(/\/classes$/);
   await ctx.close();
 });
 

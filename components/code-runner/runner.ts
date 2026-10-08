@@ -20,6 +20,11 @@ import { codeApi, type CodeApiError, type CompileResult } from '@/lib/code/api';
 import { translateError, type Translation } from '@/lib/code/errors';
 import { readFrameMessage, sendToFrame } from '@/lib/code/frame-protocol';
 import { isFlutterSource } from '@/lib/code/mode';
+import {
+  parseResultLine,
+  type CheckCase,
+  type CheckOutcome,
+} from '@/lib/code/check-result';
 
 export type RunStatus =
   'idle' | 'compiling' | 'starting' | 'running' | 'reloading' | 'error';
@@ -55,6 +60,8 @@ const MAX_LOG_CHARS = 50_000;
 // competes with the running app (same-site frames can share a renderer), and hot
 // reload is the main editing loop, so it must never overlap with that.
 const SPARE_IDLE_MS = 15_000;
+// A Check run: compile + start + every check (5 s each, harness-enforced).
+const CHECK_TIMEOUT_MS = 60_000;
 
 let nextLogId = 1;
 
@@ -90,6 +97,16 @@ export class Runner {
   private slowTimer: ReturnType<typeof setTimeout> | null = null;
   private runToken = 0;
   private spareTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Lines for stdin.readLineSync() (the Input box); null = none. */
+  private stdin: string | null = null;
+  /** The running Check, if any: its nonce, collected cases and resolver. */
+  private pendingCheck: {
+    nonce: string;
+    cases: CheckCase[];
+    resolve: (o: CheckOutcome) => void;
+  } | null = null;
+  /** Output collected for a Predict run. */
+  private capture: string[] | null = null;
 
   constructor() {
     this.store = createStore<RunnerState>(() => ({
@@ -184,7 +201,7 @@ export class Runner {
         this.reloadWaiter?.();
         return;
       case 'stdout':
-        this.log('stdout', msg.message);
+        this.onStdout(msg.message);
         return;
       case 'stderr':
       case 'jserr':
@@ -196,6 +213,37 @@ export class Runner {
         return;
     }
   };
+
+  /** Program output; harness result lines (Checks) are consumed, not shown. */
+  private onStdout(text: string) {
+    const shown: string[] = [];
+    for (const line of text.split('\n')) {
+      const check = this.pendingCheck;
+      const result = check ? parseResultLine(line, check.nonce) : null;
+      if (!check || !result) {
+        shown.push(line);
+        continue;
+      }
+      if (result.type === 'case') check.cases.push(result.case);
+      else {
+        this.pendingCheck = null;
+        check.resolve({
+          kind: 'done',
+          passed: result.passed,
+          total: result.total,
+          cases: check.cases,
+          errors: result.errors,
+        });
+      }
+    }
+    if (shown.length === 0) return;
+    this.capture?.push(...shown);
+    this.log('stdout', shown.join('\n'));
+  }
+
+  setStdin(stdin: string | null) {
+    this.stdin = stdin;
+  }
 
   /** (Re)start the idle countdown for loading a spare frame. */
   private scheduleSpare() {
@@ -245,11 +293,96 @@ export class Runner {
     this.cancelSpare();
     this.set({ status: 'compiling', logs: [] });
 
-    const res = await codeApi.compile(code);
+    const res = await codeApi.compile(code, this.stdin);
     if (token !== this.runToken) return;
     if (!res.ok) return this.reportApiError(res);
 
     await this.start(code, res.data, token);
+  }
+
+  /**
+   * Check: the student's code + hidden checks, compiled by the server, run in
+   * a fresh frame. Resolves when the harness reports, or on error/timeout.
+   */
+  async check(code: string, exerciseId: string): Promise<CheckOutcome> {
+    const token = ++this.runToken;
+    this.clearSlowTimer();
+    this.cancelSpare();
+    this.cancelPendingCheck();
+    this.set({ status: 'compiling', logs: [] });
+
+    const res = await codeApi.check(exerciseId, code);
+    if (token !== this.runToken) return { kind: 'cancelled' };
+    if (!res.ok) {
+      this.reportApiError(res);
+      return res.error === 'compile'
+        ? {
+            kind: 'compile',
+            message: res.message,
+            inChecks: Boolean(res.inChecks),
+          }
+        : { kind: 'error', message: res.message };
+    }
+
+    const outcome = new Promise<CheckOutcome>((resolve) => {
+      const t = setTimeout(() => {
+        if (this.pendingCheck?.nonce !== res.data.nonce) return;
+        this.pendingCheck = null;
+        resolve({ kind: 'timeout' });
+      }, CHECK_TIMEOUT_MS);
+      this.pendingCheck = {
+        nonce: res.data.nonce,
+        cases: [],
+        resolve: (o) => {
+          clearTimeout(t);
+          resolve(o);
+        },
+      };
+    });
+    await this.start(
+      code,
+      { result: res.data.result, deltaDill: null },
+      token,
+      res.data.isFlutter
+    );
+    if (this.store.getState().status === 'error' && this.pendingCheck) {
+      // The frame never loaded; start() already logged why.
+      this.cancelPendingCheck();
+      return { kind: 'error', message: "The preview didn't load." };
+    }
+    return outcome;
+  }
+
+  private cancelPendingCheck() {
+    const c = this.pendingCheck;
+    this.pendingCheck = null;
+    c?.resolve({ kind: 'cancelled' });
+  }
+
+  /**
+   * Predict: run code the student has already read and collect what it
+   * prints (console programs only), for comparison with their prediction.
+   */
+  async runAndCollect(code: string, settleMs = 1200): Promise<string | null> {
+    this.capture = [];
+    await this.run(code);
+    const started = await new Promise<boolean>((resolve) => {
+      const unsub = this.store.subscribe((s) => {
+        if (s.status === 'running' || s.status === 'error') {
+          unsub();
+          resolve(s.status === 'running');
+        }
+      });
+      const s = this.store.getState();
+      if (s.status === 'running' || s.status === 'error') {
+        unsub();
+        resolve(s.status === 'running');
+      }
+    });
+    if (started) await new Promise((r) => setTimeout(r, settleMs));
+    const out = this.capture;
+    this.capture = null;
+    return started ? (out ?? []).join('\n') : null;
   }
 
   /** Pick the frame for a full run: an unused visible frame, else the spare, else a new one. */
@@ -262,8 +395,12 @@ export class Runner {
     return { frameGen: this.newFrameGen(), spareGen: s.spareGen };
   }
 
-  private async start(code: string, compiled: CompileResult, token: number) {
-    const isFlutter = isFlutterSource(code);
+  private async start(
+    code: string,
+    compiled: CompileResult,
+    token: number,
+    isFlutter = isFlutterSource(code)
+  ) {
     this.deltaDill = compiled.deltaDill;
     const { frameGen: gen, spareGen } = this.frameForRun();
     this.freshGens.delete(gen); // it's about to receive code
@@ -314,7 +451,7 @@ export class Runner {
     const token = ++this.runToken;
     this.cancelSpare();
     this.set({ status: 'reloading' });
-    const res = await codeApi.reload(code, this.deltaDill);
+    const res = await codeApi.reload(code, this.deltaDill, this.stdin);
     if (token !== this.runToken) return;
     if (!res.ok) {
       // The phone keeps the last good app; only the console shows the error.
@@ -361,5 +498,6 @@ export class Runner {
   dispose() {
     this.clearSlowTimer();
     this.cancelSpare();
+    this.cancelPendingCheck();
   }
 }

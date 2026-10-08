@@ -1,14 +1,14 @@
 import { expect, type Page } from '@playwright/test';
 
 export const COMPILE_URL =
-  process.env.E2E_COMPILE_SERVICE_URL ?? 'http://localhost:8085';
+  process.env.E2E_COMPILE_SERVICE_URL ?? 'https://stable.api.dartpad.dev';
 
-/** Fails loudly if the local compile service isn't up (it's Docker, started by hand). */
+/** Fails loudly if the DartPad backend can't be reached (it's on the internet). */
 export async function requireCompileService() {
-  const res = await fetch(`${COMPILE_URL}/healthz`).catch(() => null);
+  const res = await fetch(`${COMPILE_URL}/api/v3/version`).catch(() => null);
   if (!res?.ok) {
     throw new Error(
-      `Compile service not reachable at ${COMPILE_URL}. Start it with: docker compose -f services/compile/docker-compose.yml up -d`
+      `DartPad backend not reachable at ${COMPILE_URL}. Check the internet connection.`
     );
   }
 }
@@ -58,8 +58,26 @@ export async function replaceCode(
 ) {
   const editor = page.locator('.monaco-editor').first();
   await editor.click();
-  await page.keyboard.press('ControlOrMeta+A');
-  await page.keyboard.insertText(code);
+  // Set the model directly when Monaco's global is there: typing makes Monaco
+  // auto-close brackets and quotes, which corrupts multi-line programs.
+  const set = await page.evaluate((text) => {
+    const monaco = (
+      window as unknown as {
+        monaco?: {
+          editor: { getEditors(): { setValue(v: string): void }[] };
+        };
+      }
+    ).monaco;
+    const ed = monaco?.editor.getEditors()[0];
+    if (!ed) return false;
+    ed.setValue(text);
+    return true;
+  }, code);
+  if (!set) {
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.insertText(code);
+  }
+  if (marker) await expect(editor).toContainText(marker);
   if (!format) return;
   const formatted = page.waitForResponse(
     (r) => r.url().includes('/api/code/format'),

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 /** R4.6 (doc 07): the app can't be framed and may only frame the run frame + Supabase. */
 test('app pages send framing headers', async ({ request }) => {

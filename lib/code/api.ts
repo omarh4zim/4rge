@@ -1,4 +1,4 @@
-/** Browser client for /api/code/* (doc 13 §1). */
+/** Browser client for /api/code/* (docs/01-architecture.md §Runner). */
 
 export type CodeApiError = {
   ok: false;
@@ -10,17 +10,24 @@ export type CodeApiError = {
     | 'too_large'
     | 'unavailable'
     | 'not_found'
-    | 'changed'
+    | 'no_checks'
     | 'bad_request'
     | 'network';
   message: string;
+  /** Check compile errors caused by the task's names (lib/code/check.ts). */
+  inChecks?: boolean;
 };
 export type CodeApiResult<T> = { ok: true; data: T } | CodeApiError;
 
 export type CompileResult = {
   result: string;
   deltaDill: string | null;
-  cached?: boolean;
+};
+export type CheckCompileResult = {
+  result: string;
+  nonce: string;
+  isFlutter: boolean;
+  studentLines: number;
 };
 export type AnalysisIssue = {
   kind: 'error' | 'warning' | 'info';
@@ -91,13 +98,17 @@ async function call<T>(
     status: res.status,
     error: ((json?.error as string) ?? 'unavailable') as CodeApiError['error'],
     message: (json?.message as string) ?? `Request failed (${res.status})`,
+    inChecks: json?.inChecks === true,
   };
 }
 
 export const codeApi = {
-  compile: (source: string) => call<CompileResult>('compile', { source }),
-  reload: (source: string, deltaDill: string) =>
-    call<CompileResult>('reload', { source, deltaDill }),
+  compile: (source: string, stdin?: string | null) =>
+    call<CompileResult>('compile', { source, stdin: stdin ?? null }),
+  check: (exerciseId: string, source: string) =>
+    call<CheckCompileResult>('check', { exerciseId, source }),
+  reload: (source: string, deltaDill: string, stdin?: string | null) =>
+    call<CompileResult>('reload', { source, deltaDill, stdin: stdin ?? null }),
   analyze: (source: string, signal?: AbortSignal) =>
     call<AnalyzeResult>('analyze', { source }, signal),
   format: (source: string, offset: number) =>

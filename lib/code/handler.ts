@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { consumeRateLimit, type LimitKind } from '@/lib/auth/rate-limit';
 import { createClient } from '@/lib/supabase/server';
+import { composeRun } from './compose';
 import {
   callCompileService,
   type ServiceEndpoint,
@@ -37,8 +38,13 @@ const SCHEMAS = {
   format: z.object({ source, offset: offset.optional() }),
   complete: z.object({ source, offset }),
   document: z.object({ source, offset }),
-  compile: z.object({ source }),
-  reload: z.object({ source, deltaDill: z.string().max(MAX_DELTA_DILL_BYTES) }),
+  // stdin: lines for stdin.readLineSync() (the Input box); compiled in as a shim.
+  compile: z.object({ source, stdin: z.string().max(10_000).nullish() }),
+  reload: z.object({
+    source,
+    deltaDill: z.string().max(MAX_DELTA_DILL_BYTES),
+    stdin: z.string().max(10_000).nullish(),
+  }),
 } satisfies Record<CodeKind, z.ZodType>;
 
 export type CodeDeps = {
@@ -117,7 +123,11 @@ export async function handleCode(
       429
     );
 
-  const out = await deps.callService(ENDPOINT[kind], { ...body, source: code });
+  const { stdin, ...rest } = body;
+  const out = await deps.callService(ENDPOINT[kind], {
+    ...rest,
+    source: isBuild ? composeRun(code, stdin as string | null) : code,
+  });
   if (!out.ok) return serviceError(out);
   if (isBuild) {
     const data = out.data as { result: string; deltaDill?: string | null };

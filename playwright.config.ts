@@ -8,20 +8,15 @@ import { ANON_KEY, SERVICE_ROLE_KEY, SUPABASE_URL } from './e2e/helpers/env';
  * Next allows one dev server per project directory).
  */
 const PORT = 3100;
-// R4: the sandbox needs the run frame (separate origin) and the compile service.
-// The compile service is Docker, started by hand:
-//   docker compose -f services/compile/docker-compose.yml up -d
+// Running code needs the run frame (separate origin) and the DartPad backend
+// (Google's public instance unless E2E_COMPILE_SERVICE_URL says otherwise).
 const FRAME_PORT = 5200;
 const COMPILE_URL =
-  process.env.E2E_COMPILE_SERVICE_URL ?? 'http://localhost:8085';
-const COMPILE_TOKEN =
-  process.env.E2E_COMPILE_SERVICE_TOKEN ?? 'local-dev-compile-token';
+  process.env.E2E_COMPILE_SERVICE_URL ?? 'https://stable.api.dartpad.dev';
 
-// The app's auth rate limits key on the client IP (doc 07). Locally every
-// request comes from one address, so each worker (this config loads once per
-// worker process) presents its own made-up IP; a run never trips limits left
-// over from the previous one. Tests that check the limits still hit them.
-const workerIp = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+// The made-up client IP per worker lives in e2e/fixtures.ts: it is added only
+// to requests for the app, never to cross-origin ones (the DartPad backend's
+// CORS preflight rejects unknown headers).
 
 export default defineConfig({
   testDir: './e2e',
@@ -38,7 +33,6 @@ export default defineConfig({
   reporter: process.env.CI ? 'html' : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
-    extraHTTPHeaders: { 'x-forwarded-for': workerIp },
     trace: 'on-first-retry',
   },
   projects: [
@@ -65,8 +59,11 @@ export default defineConfig({
         NEXT_PUBLIC_SUPABASE_ANON_KEY: ANON_KEY,
         SUPABASE_SERVICE_ROLE_KEY: SERVICE_ROLE_KEY,
         COMPILE_SERVICE_URL: COMPILE_URL,
-        COMPILE_SERVICE_TOKEN: COMPILE_TOKEN,
+        COMPILE_SERVICE_TOKEN: '',
         NEXT_PUBLIC_COMPILE_ARTIFACTS_URL: `${COMPILE_URL}/artifacts`,
+        // AI calls in e2e go to the deterministic fake (lib/ai/fake.ts).
+        GEMINI_API_KEY: '',
+        AI_FAKE: '1',
         NEXT_PUBLIC_RUN_FRAME_ORIGIN: `http://localhost:${FRAME_PORT}`,
       },
     },

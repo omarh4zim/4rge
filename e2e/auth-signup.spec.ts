@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { latestCode } from './helpers/mailpit';
 import { STRONG_PASSWORD, uniqueEmail } from './helpers/users';
 

@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { SERVICE_ROLE_KEY, SUPABASE_URL } from './env';
 
@@ -19,11 +21,9 @@ export function uniqueUsername(tag: string): string {
 
 type Profile = {
   username?: string;
-  account_type?: 'student' | 'teacher' | 'self_learner';
+  account_type?: 'student' | 'teacher';
   onboarded?: boolean;
   display_name?: string;
-  /** Opt in to /u/[username] and the global leaderboard (doc 04; default off). */
-  public_profile?: boolean;
 };
 
 /** Creates a confirmed user (optionally already onboarded) via the admin API. */
@@ -38,12 +38,7 @@ export async function createUser(
     email_confirm: true,
   });
   if (error || !data.user) throw error ?? new Error('createUser failed');
-  if (
-    profile.username ||
-    profile.account_type ||
-    profile.onboarded ||
-    profile.public_profile
-  ) {
+  if (profile.username || profile.account_type || profile.onboarded) {
     const { error: e } = await admin
       .from('profiles')
       .update({
@@ -51,7 +46,6 @@ export async function createUser(
         account_type: profile.account_type,
         display_name: profile.display_name,
         onboarded_at: profile.onboarded ? new Date().toISOString() : null,
-        public_profile: profile.public_profile ?? false,
       })
       .eq('id', data.user.id);
     if (e) throw e;
@@ -59,255 +53,195 @@ export async function createUser(
   return data.user;
 }
 
-const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+/** Every e2e class title starts with this, so teardown can find them. */
+export const E2E_CLASS_PREFIX = 'E2E ';
 
-/** A published private course with a fresh join code, owned by a new teacher. */
-export async function createPrivateCourse(title: string) {
+/** A published class with a server-assigned join code, owned by a new teacher. */
+export async function createClass(title: string) {
   const teacher = await createUser(uniqueEmail('teacher'), {
     username: uniqueUsername('teach'),
     account_type: 'teacher',
     display_name: 'Dr. Test',
     onboarded: true,
   });
-  const code = Array.from(
-    { length: 8 },
-    () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]
-  ).join('');
-  const slug = `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
   const { data, error } = await admin
     .from('courses')
     .insert({
       owner_id: teacher.id,
-      slug,
-      title,
-      visibility: 'private',
+      title: E2E_CLASS_PREFIX + title,
       status: 'published',
-      join_code: code,
     })
-    .select('id')
+    .select('id, join_code, title')
     .single();
   if (error) throw error;
-  return { id: data.id as string, slug, code, title, teacher };
+  return {
+    id: data.id as string,
+    code: data.join_code as string,
+    title: data.title as string,
+    teacher,
+  };
 }
 
-/** A published public course (public needs an admin owner, doc 06). */
-export async function createPublicCourse(title: string) {
-  const owner = await createUser(uniqueEmail('admin'), {
-    username: uniqueUsername('adm'),
-    account_type: 'teacher',
+/** A student enrolled in the class. */
+export async function createStudentIn(classId: string, tag = 'student') {
+  const user = await createUser(uniqueEmail(tag), {
+    username: uniqueUsername(tag.slice(0, 8)),
+    account_type: 'student',
     onboarded: true,
   });
-  await admin.from('profiles').update({ is_admin: true }).eq('id', owner.id);
-  const slug = `e2e-pub-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
-  const { data, error } = await admin
-    .from('courses')
-    .insert({
-      owner_id: owner.id,
-      slug,
-      title,
-      visibility: 'public',
-      status: 'published',
-    })
-    .select('id')
-    .single();
+  const { error } = await admin
+    .from('enrollments')
+    .insert({ user_id: user.id, course_id: classId });
   if (error) throw error;
-  return { id: data.id as string, slug, title, owner };
+  return user;
 }
 
-const DAY = 24 * 60 * 60 * 1000;
+export const AGE_PROGRAM = `import 'dart:io';
 
-export const LESSON_MD = `# Variables
-
-Dart has \`var\`, \`final\` and \`const\`.
-
-\`\`\`dart
 void main() {
-  final name = 'Ada';
-  print('Hello, $name!');
+  print('Enter your age:');
+  int age = int.parse(stdin.readLineSync()!);
+  print('Your age is $age');
 }
-\`\`\`
-
-- \`final\`: set once, at runtime
-- \`const\`: known at compile time
 `;
 
-export const QUIZ = {
-  questions: [
-    {
-      id: 'q1',
-      prompt: 'Which keyword makes a compile-time constant?',
-      choices: [
-        { id: 'a', text: 'final' },
-        { id: 'b', text: 'const' },
-        { id: 'c', text: 'var' },
-      ],
-    },
-    {
-      id: 'q2',
-      prompt: 'Which can be set once, at runtime?',
-      choices: [
-        { id: 'a', text: 'final' },
-        { id: 'b', text: 'static' },
-      ],
-    },
-  ],
-};
+export const FLUTTER_STARTER = `import 'package:flutter/material.dart';
 
-/** Smallest valid one-page PDF, for the material viewer. */
-const TINY_PDF = `%PDF-1.4
-1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
-2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
-3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj
-4 0 obj<</Length 52>>stream
-BT /F1 18 Tf 40 100 Td (Week 1 lecture notes) Tj ET
-endstream endobj
-5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
-trailer<</Root 1 0 R>>
-%%EOF`;
+void main() => runApp(const MaterialApp(home: Text('Start here')));
+`;
+
+export const PREDICT_PROGRAM = `void main() {
+  var x = 7 ~/ 2;
+  print('x = $x');
+}
+`;
+
+const fixture = (f: string) =>
+  readFileSync(join(__dirname, '..', '..', '__tests__', 'fixtures', f), 'utf8');
 
 /**
- * Fills a course with one released module holding every item kind (lesson,
- * material, quiz, practice, quest; the practice item is due in 2 days) and
- * one module that opens in 30 days. Returns the item ids.
+ * One published lecture with one published topic holding an example and three
+ * exercises (Dart write, Flutter build, predict), with hidden checks.
  */
-export async function addCourseContent(courseId: string, ownerId: string) {
-  const { data: mods, error: me } = await admin
-    .from('course_modules')
-    .insert([
-      { course_id: courseId, title: 'Week 1 · Basics', position: 1 },
-      {
-        course_id: courseId,
-        title: 'Week 2 · Widgets',
-        position: 2,
-        release_at: new Date(Date.now() + 30 * DAY).toISOString(),
-      },
-    ])
-    .select('id, position');
-  if (me) throw me;
-  const week1 = mods!.find((m) => m.position === 1)!.id;
-  const week2 = mods!.find((m) => m.position === 2)!.id;
-
-  const { data: quest, error: qe } = await admin
-    .from('quests')
+export async function addClassContent(classId: string) {
+  const { data: lecture, error: le } = await admin
+    .from('lectures')
     .insert({
-      author_id: ownerId,
-      track: 'dart',
-      instructions_md:
-        '# Sum the evens\n\nReturn the sum of the even numbers in `xs`.',
-      starter_code: 'int sumEvens(List<int> xs) {\n  return 0;\n}\n',
-      visible_checks: [
-        'sumEvens([1, 2, 3, 4]) returns 6',
-        'An empty list returns 0',
-      ],
+      course_id: classId,
+      position: 1,
+      label: 'Lecture 5',
+      title: 'Intermediate Dart',
+      status: 'published',
+      import_status: 'ready',
     })
     .select('id')
     .single();
-  if (qe) throw qe;
-  await admin.from('quest_secrets').insert({
-    quest_id: quest.id,
-    solution_code:
-      'int sumEvens(List<int> xs) => xs.where((x) => x.isEven).fold(0, (a, b) => a + b);',
-    test_code: 'void main() {}',
-  });
-
-  const materialPath = `courses/${courseId}/week1.pdf`;
-  const { error: se } = await admin.storage
-    .from('course-materials')
-    .upload(materialPath, new Blob([TINY_PDF], { type: 'application/pdf' }), {
-      upsert: true,
-      contentType: 'application/pdf',
-    });
+  if (le) throw le;
+  const { data: topic, error: te } = await admin
+    .from('topics')
+    .insert({
+      lecture_id: lecture.id,
+      course_id: classId,
+      position: 1,
+      title: 'Classes and objects',
+      summary: 'Fields, constructors, getters and setters.',
+      status: 'published',
+      gen_status: 'ready',
+      content: {
+        sections: [
+          {
+            heading: 'What a class is',
+            body: 'A class is a blueprint. Each object built from it has its own values.',
+            slides: [3],
+          },
+        ],
+        checks: [],
+      },
+    })
+    .select('id')
+    .single();
+  if (te) throw te;
+  const { data: example, error: ee } = await admin
+    .from('examples')
+    .insert({
+      topic_id: topic.id,
+      course_id: classId,
+      title: 'Ask for your age',
+      code: AGE_PROGRAM,
+      runtime: 'dart',
+      stdin: '19\n',
+      compile_ok: true,
+    })
+    .select('id')
+    .single();
+  if (ee) throw ee;
+  const { data: exercises, error: xe } = await admin
+    .from('exercises')
+    .insert([
+      {
+        topic_id: topic.id,
+        course_id: classId,
+        position: 1,
+        kind: 'write',
+        title: 'Delivery trips',
+        prompt: 'Create a class named DeliveryTrip …',
+        starter_code: 'void main() {\n}\n',
+        runtime: 'dart',
+        verified: true,
+      },
+      {
+        topic_id: topic.id,
+        course_id: classId,
+        position: 2,
+        kind: 'build',
+        title: 'Café tip calculator',
+        prompt: 'Build a tip calculator …',
+        starter_code: FLUTTER_STARTER,
+        runtime: 'flutter',
+        verified: true,
+      },
+      {
+        topic_id: topic.id,
+        course_id: classId,
+        position: 3,
+        kind: 'predict',
+        title: 'What does it print?',
+        prompt: 'What does this program print?',
+        starter_code: PREDICT_PROGRAM,
+        runtime: 'dart',
+        verified: true,
+      },
+    ])
+    .select('id, kind');
+  if (xe) throw xe;
+  const id = (kind: string) =>
+    exercises!.find((x) => x.kind === kind)!.id as string;
+  const { error: se } = await admin.from('exercise_secrets').insert(
+    [
+      {
+        exercise_id: id('write'),
+        solution: fixture('delivery_trip.dart'),
+        check_code: fixture('delivery_trip.checks.dart'),
+        hints: ['Start with the class and its constructor.'],
+      },
+      {
+        exercise_id: id('build'),
+        solution: fixture('tip_calculator.dart'),
+        check_code: fixture('tip_calculator.checks.dart'),
+        hints: ['Keep the bill and the tip in the State class.'],
+      },
+      { exercise_id: id('predict'), expected_output: 'x = 3' },
+    ],
+    { defaultToNull: false }
+  );
   if (se) throw se;
-
-  const rows = [
-    {
-      module_id: week1,
-      kind: 'lesson',
-      title: 'Variables',
-      position: 1,
-      published: true,
-      xp: 2,
-      body_md: LESSON_MD,
-    },
-    {
-      module_id: week1,
-      kind: 'material',
-      title: 'Week 1 slides',
-      position: 2,
-      published: true,
-      material_path: materialPath,
-    },
-    {
-      module_id: week1,
-      kind: 'quiz',
-      title: 'Check: final vs const',
-      position: 3,
-      published: true,
-      xp: 10,
-      quiz: QUIZ,
-    },
-    {
-      module_id: week1,
-      kind: 'practice',
-      title: 'Practice: say hello',
-      position: 4,
-      published: true,
-      xp: 5,
-      starter_code: "void main() {\n  print('Hello');\n}\n",
-      body_md: 'Change the program so it greets you by name.',
-      due_at: new Date(Date.now() + 2 * DAY).toISOString(),
-    },
-    {
-      module_id: week1,
-      kind: 'quest',
-      title: 'Quest: sum the evens',
-      position: 5,
-      published: true,
-      xp: 35,
-      quest_id: quest.id,
-    },
-    {
-      module_id: week1,
-      kind: 'lesson',
-      title: 'Draft lesson',
-      position: 6,
-      published: false,
-      body_md: 'Not yet.',
-    },
-    {
-      module_id: week2,
-      kind: 'lesson',
-      title: 'Your first widget',
-      position: 1,
-      published: true,
-      body_md: 'Soon.',
-    },
-  ] as const;
-  const { data: items, error: ie } = await admin
-    .from('course_items')
-    .insert(
-      rows.map((r) => ({ ...r })),
-      { defaultToNull: false }
-    )
-    .select('id, title');
-  if (ie) throw ie;
-  const id = (title: string) =>
-    items!.find((i) => i.title === title)!.id as string;
-
-  const { error: ke } = await admin.from('quiz_secrets').insert({
-    item_id: id('Check: final vs const'),
-    answers: { q1: 'b', q2: 'a' },
-  });
-  if (ke) throw ke;
-
   return {
-    lesson: id('Variables'),
-    material: id('Week 1 slides'),
-    quiz: id('Check: final vs const'),
-    practice: id('Practice: say hello'),
-    quest: id('Quest: sum the evens'),
-    draft: id('Draft lesson'),
-    locked: id('Your first widget'),
+    lecture: lecture.id as string,
+    topic: topic.id as string,
+    example: example.id as string,
+    write: id('write'),
+    build: id('build'),
+    predict: id('predict'),
   };
 }
 

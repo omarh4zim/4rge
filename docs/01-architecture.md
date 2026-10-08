@@ -37,4 +37,10 @@ A student can fake a pass from their own browser; it only changes their own prac
 
 ## AI (Gemini)
 
-See §AI in `docs/01-architecture.md` once V4 lands: `lib/ai/*` (server only), model from `GEMINI_MODEL`, `AI_FAKE=1` for tests.
+- `lib/ai/gemini.ts`: REST `generateContent` (JSON with `responseJsonSchema`) and `streamGenerateContent?alt=sse` (tutor). Key `GEMINI_API_KEY`, model `GEMINI_MODEL` (default `gemini-3.8-flash`). No temperature. Server only (`server-only`).
+- `lib/ai/schemas.ts`: zod shapes for every AI answer; validated before anything is stored (one retry on invalid JSON).
+- `lib/ai/prompts.ts`: outline, topic page, slide fix, tutor, error explanation, Explain-it feedback, class pulse. All input material is wrapped in tags and declared data. Rules baked in: taught-so-far, the teacher's style, browser output, never the full solution, the FourgeT check API.
+- `lib/ai/fake.ts`: `AI_FAKE=1` gives deterministic answers (unit tests, e2e).
+- **Lecture import** (`lib/teach/import.ts`, routes under `/api/teach/*`), one step per request: `extract` (unpdf: text per slide, plus attached PDFs) → `outline` (topics from the lecture's own Plan slide) → `generate` per topic (Understand sections, bridges, examples, exercises + secrets). Slide check: every example is analyzed by the DartPad backend; a failing one keeps `original_code`, gets an AI minimal fix if that compiles, and the teacher sees both. Exercises whose solution + checks don't compile are flagged in `topics.gen_error`; `verified` is set only after the solution passes its checks in a browser (teacher review).
+- **Tutor** (`/api/tutor`): onboarded student, burst limit + per-class daily quota (`courses.tutor_daily_limit`), context read with the student's own client (published material only), reference solution only inside a secret tag, thread history per topic/exercise, both sides logged to `tutor_messages`.
+- `/api/ai/explain` (errors/failed checks in plain English) and `/api/ai/feedback` (Explain-it, records an attempt).

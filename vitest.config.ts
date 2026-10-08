@@ -13,6 +13,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './'),
+      // Next.js guards server modules with 'server-only'; tests run them in Node.
+      'server-only': path.resolve(__dirname, './__tests__/stubs/empty.ts'),
     },
   },
 });

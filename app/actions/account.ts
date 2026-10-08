@@ -326,22 +326,15 @@ export async function deleteAccount(input: {
     };
   }
 
-  // Courses and quests reference their owner (on delete restrict), so a
-  // teacher must hand them over first (transfer arrives with the Teach area).
-  const [{ count: courses }, { count: quests }] = await Promise.all([
-    supabase
-      .from('courses')
-      .select('id', { count: 'exact', head: true })
-      .eq('owner_id', user.id),
-    supabase
-      .from('quests')
-      .select('id', { count: 'exact', head: true })
-      .eq('author_id', user.id),
-  ]);
-  if ((courses ?? 0) > 0 || (quests ?? 0) > 0) {
+  // Classes reference their owner (on delete restrict), so a teacher must
+  // delete their classes first.
+  const { count: courses } = await supabase
+    .from('courses')
+    .select('id', { count: 'exact', head: true })
+    .eq('owner_id', user.id);
+  if ((courses ?? 0) > 0) {
     return {
-      error:
-        'You own courses or quests. Transfer or delete them before deleting your account.',
+      error: 'You own classes. Delete them before deleting your account.',
     };
   }
 

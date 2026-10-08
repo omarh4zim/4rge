@@ -26,6 +26,7 @@ end $$;
 grant execute on all functions in schema tests to anon, authenticated, service_role;
 
 -- Users (profiles come from the on_auth_user_created trigger).
+--   ad admin   0a teacher A   0b teacher B   51 student (in c3)   57 stranger
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000ad', 'admin@test.local',    'authenticated', 'authenticated', '{"full_name":"Admin"}'),
   ('00000000-0000-0000-0000-00000000000a', 'teacher.a@test.local','authenticated', 'authenticated', '{"full_name":"Teacher A"}'),
@@ -44,40 +45,51 @@ update public.profiles set account_type = 'student', username = 'student_one', o
 update public.profiles set account_type = 'student', username = 'stranger', onboarded_at = now()
   where id = '00000000-0000-0000-0000-000000000057';
 
--- Courses
---   c1 public published (admin)   c2 public draft (admin)
---   c3 A private published, code ABCD2345, student enrolled
---   c4 A private draft, code DRAFT234   c5 B private published, code BBBB2345
---   c6 A private published, code disabled (OFFF2345)
-insert into public.courses (id, owner_id, slug, title, visibility, status, join_code, join_code_enabled) values
-  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000ad', 'pub-live',  'Public live',  'public',  'published', null, true),
-  ('00000000-0000-0000-0000-0000000000c2', '00000000-0000-0000-0000-0000000000ad', 'pub-draft', 'Public draft', 'public',  'draft',     null, true),
-  ('00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-00000000000a', 'a-live',    'A live',       'private', 'published', 'ABCD2345', true),
-  ('00000000-0000-0000-0000-0000000000c4', '00000000-0000-0000-0000-00000000000a', 'a-draft',   'A draft',      'private', 'draft',     'DRAFT234', true),
-  ('00000000-0000-0000-0000-0000000000c5', '00000000-0000-0000-0000-00000000000b', 'b-live',    'B live',       'private', 'published', 'BBBB2345', true),
-  ('00000000-0000-0000-0000-0000000000c6', '00000000-0000-0000-0000-00000000000a', 'a-closed',  'A closed',     'private', 'published', 'OFFF2345', false);
-
--- c3 modules: m1 released, m2 releases in the future
-insert into public.course_modules (id, course_id, title, position, release_at) values
-  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000c3', 'Week 1', 1, null),
-  ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000c3', 'Week 9', 2, now() + interval '30 days'),
-  ('00000000-0000-0000-0000-0000000000e5', '00000000-0000-0000-0000-0000000000c5', 'B week', 1, null);
-
-insert into public.quests (id, author_id, track, instructions_md, starter_code) values
-  ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-00000000000a', 'dart', 'Sum evens', 'int f() => 0;');
-insert into public.quest_secrets (quest_id, solution_code, test_code) values
-  ('00000000-0000-0000-0000-0000000000f1', 'int f() => 42;', 'void main() {}');
-
--- items: i1 published quest (m1), i2 unpublished (m1), i3 published but in unreleased m2, i5 in B's course
-insert into public.course_items (id, module_id, kind, title, position, published, quest_id) values
-  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e1', 'quest',  'Q1',        1, true,  '00000000-0000-0000-0000-0000000000f1'),
-  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000e1', 'lesson', 'Hidden',    2, false, null),
-  ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000e2', 'lesson', 'Later',     1, true,  null),
-  ('00000000-0000-0000-0000-0000000000a5', '00000000-0000-0000-0000-0000000000e5', 'lesson', 'B lesson',  1, true,  null);
-insert into public.quiz_secrets (item_id, answers) values
-  ('00000000-0000-0000-0000-0000000000a2', '{"q1":"b"}');
+-- Classes
+--   c3 A published, code ABCD2345, student enrolled
+--   c4 A draft, code DRAFT234   c5 B published, code BBBB2345
+--   c6 A published, code disabled (OFFF2345)
+insert into public.courses (id, owner_id, title, status, join_code, join_code_enabled) values
+  ('00000000-0000-0000-0000-0000000000c3', '00000000-0000-0000-0000-00000000000a', 'A live',   'published', 'ABCD2345', true),
+  ('00000000-0000-0000-0000-0000000000c4', '00000000-0000-0000-0000-00000000000a', 'A draft',  'draft',     'DRAFT234', true),
+  ('00000000-0000-0000-0000-0000000000c5', '00000000-0000-0000-0000-00000000000b', 'B live',   'published', 'BBBB2345', true),
+  ('00000000-0000-0000-0000-0000000000c6', '00000000-0000-0000-0000-00000000000a', 'A closed', 'published', 'OFFF2345', false);
 
 insert into public.enrollments (user_id, course_id) values
   ('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-0000000000c3');
-insert into public.submissions (user_id, item_id, code, passed) values
-  ('00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-0000000000a1', 'int f() => 42;', true);
+
+-- Content
+--   l1 c3 published   l2 c3 draft   l5 c5 published
+--   t1 l1 published   t2 l1 draft   t3 l2 published (lecture still draft)   t5 l5 published
+insert into public.lectures (id, course_id, position, label, title, status) values
+  ('00000000-0000-0000-0000-0000000001e1', '00000000-0000-0000-0000-0000000000c3', 1, 'Lecture 1', 'Dart basics', 'published'),
+  ('00000000-0000-0000-0000-0000000001e2', '00000000-0000-0000-0000-0000000000c3', 2, 'Lecture 2', 'Functions',   'draft'),
+  ('00000000-0000-0000-0000-0000000001e5', '00000000-0000-0000-0000-0000000000c5', 1, 'Lecture 1', 'B lecture',   'published');
+
+insert into public.lecture_slides (lecture_id, number, text) values
+  ('00000000-0000-0000-0000-0000000001e1', 1, 'Variables'),
+  ('00000000-0000-0000-0000-0000000001e2', 1, 'Functions');
+
+insert into public.lecture_files (id, lecture_id, course_id, name, kind, text_content) values
+  ('00000000-0000-0000-0000-0000000002f1', '00000000-0000-0000-0000-0000000001e1',
+   '00000000-0000-0000-0000-0000000000c3', 'solution.txt', 'solution', 'void main() {}');
+
+insert into public.topics (id, lecture_id, course_id, position, title, status) values
+  ('00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-0000000001e1', '00000000-0000-0000-0000-0000000000c3', 1, 'Variables', 'published'),
+  ('00000000-0000-0000-0000-0000000003a2', '00000000-0000-0000-0000-0000000001e1', '00000000-0000-0000-0000-0000000000c3', 2, 'Hidden',    'draft'),
+  ('00000000-0000-0000-0000-0000000003a3', '00000000-0000-0000-0000-0000000001e2', '00000000-0000-0000-0000-0000000000c3', 1, 'Later',     'published'),
+  ('00000000-0000-0000-0000-0000000003a5', '00000000-0000-0000-0000-0000000001e5', '00000000-0000-0000-0000-0000000000c5', 1, 'B topic',   'published');
+
+insert into public.examples (id, topic_id, course_id, title, code) values
+  ('00000000-0000-0000-0000-0000000004b1', '00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-0000000000c3', 'Sum', 'void main() { print(1 + 2); }'),
+  ('00000000-0000-0000-0000-0000000004b2', '00000000-0000-0000-0000-0000000003a2', '00000000-0000-0000-0000-0000000000c3', 'Hidden', 'void main() {}');
+
+--   x1 write (t1)   x2 predict (t1)   x3 write (t2 hidden)   x5 write (t5, other class)
+insert into public.exercises (id, topic_id, course_id, kind, title, prompt) values
+  ('00000000-0000-0000-0000-0000000005c1', '00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-0000000000c3', 'write',   'Add',     'Write add()'),
+  ('00000000-0000-0000-0000-0000000005c2', '00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-0000000000c3', 'predict', 'Predict', 'What prints?'),
+  ('00000000-0000-0000-0000-0000000005c3', '00000000-0000-0000-0000-0000000003a2', '00000000-0000-0000-0000-0000000000c3', 'write',   'Hidden',  'Hidden'),
+  ('00000000-0000-0000-0000-0000000005c5', '00000000-0000-0000-0000-0000000003a5', '00000000-0000-0000-0000-0000000000c5', 'write',   'B ex',    'B');
+
+insert into public.exercise_secrets (exercise_id, solution, check_code, hints) values
+  ('00000000-0000-0000-0000-0000000005c1', 'int add(int a, int b) => a + b;', 'expect(add(1, 2), 3);', '["Use +"]');

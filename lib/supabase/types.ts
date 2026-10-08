@@ -34,207 +34,116 @@ export type Database = {
   };
   public: {
     Tables: {
-      course_announcements: {
+      attempts: {
         Row: {
-          author_id: string;
-          body_md: string;
+          code: string | null;
           course_id: string;
           created_at: string;
-          id: string;
+          exercise_id: string;
+          id: number;
+          passed: boolean;
+          summary: string | null;
+          topic_id: string;
+          user_id: string;
         };
         Insert: {
-          author_id: string;
-          body_md: string;
+          code?: string | null;
           course_id: string;
           created_at?: string;
-          id?: string;
+          exercise_id: string;
+          id?: never;
+          passed: boolean;
+          summary?: string | null;
+          topic_id: string;
+          user_id: string;
         };
         Update: {
-          author_id?: string;
-          body_md?: string;
+          code?: string | null;
           course_id?: string;
           created_at?: string;
-          id?: string;
+          exercise_id?: string;
+          id?: never;
+          passed?: boolean;
+          summary?: string | null;
+          topic_id?: string;
+          user_id?: string;
         };
         Relationships: [
           {
-            foreignKeyName: 'course_announcements_author_id_fkey';
-            columns: ['author_id'];
+            foreignKeyName: 'attempts_course_id_fkey';
+            columns: ['course_id'];
+            isOneToOne: false;
+            referencedRelation: 'courses';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'attempts_exercise_id_fkey';
+            columns: ['exercise_id'];
+            isOneToOne: false;
+            referencedRelation: 'exercises';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'attempts_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'attempts_user_id_fkey';
+            columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'course_announcements_author_id_fkey';
-            columns: ['author_id'];
-            isOneToOne: false;
-            referencedRelation: 'public_profiles';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'course_announcements_course_id_fkey';
-            columns: ['course_id'];
-            isOneToOne: false;
-            referencedRelation: 'courses';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      course_items: {
-        Row: {
-          body_md: string | null;
-          created_at: string;
-          due_at: string | null;
-          id: string;
-          kind: Database['public']['Enums']['item_kind'];
-          material_path: string | null;
-          module_id: string;
-          position: number;
-          published: boolean;
-          quest_id: string | null;
-          quiz: Json | null;
-          replay_id: string | null;
-          starter_code: string | null;
-          title: string;
-          xp: number;
-        };
-        Insert: {
-          body_md?: string | null;
-          created_at?: string;
-          due_at?: string | null;
-          id?: string;
-          kind: Database['public']['Enums']['item_kind'];
-          material_path?: string | null;
-          module_id: string;
-          position: number;
-          published?: boolean;
-          quest_id?: string | null;
-          quiz?: Json | null;
-          replay_id?: string | null;
-          starter_code?: string | null;
-          title: string;
-          xp?: number;
-        };
-        Update: {
-          body_md?: string | null;
-          created_at?: string;
-          due_at?: string | null;
-          id?: string;
-          kind?: Database['public']['Enums']['item_kind'];
-          material_path?: string | null;
-          module_id?: string;
-          position?: number;
-          published?: boolean;
-          quest_id?: string | null;
-          quiz?: Json | null;
-          replay_id?: string | null;
-          starter_code?: string | null;
-          title?: string;
-          xp?: number;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'course_items_module_id_fkey';
-            columns: ['module_id'];
-            isOneToOne: false;
-            referencedRelation: 'course_modules';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'course_items_quest_id_fkey';
-            columns: ['quest_id'];
-            isOneToOne: false;
-            referencedRelation: 'quests';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      course_modules: {
-        Row: {
-          course_id: string;
-          description: string | null;
-          id: string;
-          position: number;
-          release_at: string | null;
-          title: string;
-        };
-        Insert: {
-          course_id: string;
-          description?: string | null;
-          id?: string;
-          position: number;
-          release_at?: string | null;
-          title: string;
-        };
-        Update: {
-          course_id?: string;
-          description?: string | null;
-          id?: string;
-          position?: number;
-          release_at?: string | null;
-          title?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'course_modules_course_id_fkey';
-            columns: ['course_id'];
-            isOneToOne: false;
-            referencedRelation: 'courses';
             referencedColumns: ['id'];
           },
         ];
       };
       courses: {
         Row: {
+          anonymize_questions: boolean;
           code_label: string | null;
-          cover_color: string | null;
           created_at: string;
           description: string | null;
           id: string;
           join_code: string | null;
           join_code_enabled: boolean;
-          leaderboard_hidden: boolean;
           owner_id: string;
-          slug: string;
           status: Database['public']['Enums']['course_status'];
           term: string | null;
           title: string;
+          tutor_daily_limit: number;
           updated_at: string;
-          visibility: Database['public']['Enums']['course_visibility'];
         };
         Insert: {
+          anonymize_questions?: boolean;
           code_label?: string | null;
-          cover_color?: string | null;
           created_at?: string;
           description?: string | null;
           id?: string;
           join_code?: string | null;
           join_code_enabled?: boolean;
-          leaderboard_hidden?: boolean;
           owner_id: string;
-          slug: string;
           status?: Database['public']['Enums']['course_status'];
           term?: string | null;
           title: string;
+          tutor_daily_limit?: number;
           updated_at?: string;
-          visibility?: Database['public']['Enums']['course_visibility'];
         };
         Update: {
+          anonymize_questions?: boolean;
           code_label?: string | null;
-          cover_color?: string | null;
           created_at?: string;
           description?: string | null;
           id?: string;
           join_code?: string | null;
           join_code_enabled?: boolean;
-          leaderboard_hidden?: boolean;
           owner_id?: string;
-          slug?: string;
           status?: Database['public']['Enums']['course_status'];
           term?: string | null;
           title?: string;
+          tutor_daily_limit?: number;
           updated_at?: string;
-          visibility?: Database['public']['Enums']['course_visibility'];
         };
         Relationships: [
           {
@@ -242,13 +151,6 @@ export type Database = {
             columns: ['owner_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'courses_owner_id_fkey';
-            columns: ['owner_id'];
-            isOneToOne: false;
-            referencedRelation: 'public_profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -287,192 +189,490 @@ export type Database = {
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
-          {
-            foreignKeyName: 'enrollments_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'public_profiles';
-            referencedColumns: ['id'];
-          },
         ];
       };
-      item_progress: {
+      exam_attempts: {
         Row: {
-          attempts: number;
-          completed_at: string | null;
-          draft_code: string | null;
-          hints_used: number;
-          item_id: string;
-          status: Database['public']['Enums']['progress_status'];
+          correct: number;
+          course_id: string;
+          created_at: string;
+          exam_id: string;
+          id: string;
+          results: NonNullable<Json>;
+          total: number;
           user_id: string;
         };
         Insert: {
-          attempts?: number;
-          completed_at?: string | null;
-          draft_code?: string | null;
-          hints_used?: number;
-          item_id: string;
-          status?: Database['public']['Enums']['progress_status'];
+          correct: number;
+          course_id: string;
+          created_at?: string;
+          exam_id: string;
+          id?: string;
+          results?: NonNullable<Json>;
+          total: number;
           user_id: string;
         };
         Update: {
-          attempts?: number;
-          completed_at?: string | null;
-          draft_code?: string | null;
-          hints_used?: number;
-          item_id?: string;
-          status?: Database['public']['Enums']['progress_status'];
+          correct?: number;
+          course_id?: string;
+          created_at?: string;
+          exam_id?: string;
+          id?: string;
+          results?: NonNullable<Json>;
+          total?: number;
           user_id?: string;
         };
         Relationships: [
           {
-            foreignKeyName: 'item_progress_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'course_items';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'item_progress_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'item_progress_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'public_profiles';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      live_sessions: {
-        Row: {
-          course_id: string;
-          current_code: string | null;
-          ended_at: string | null;
-          host_id: string;
-          id: string;
-          started_at: string;
-          status: string;
-          title: string | null;
-        };
-        Insert: {
-          course_id: string;
-          current_code?: string | null;
-          ended_at?: string | null;
-          host_id: string;
-          id?: string;
-          started_at?: string;
-          status?: string;
-          title?: string | null;
-        };
-        Update: {
-          course_id?: string;
-          current_code?: string | null;
-          ended_at?: string | null;
-          host_id?: string;
-          id?: string;
-          started_at?: string;
-          status?: string;
-          title?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'live_sessions_course_id_fkey';
+            foreignKeyName: 'exam_attempts_course_id_fkey';
             columns: ['course_id'];
             isOneToOne: false;
             referencedRelation: 'courses';
             referencedColumns: ['id'];
           },
           {
-            foreignKeyName: 'live_sessions_host_id_fkey';
-            columns: ['host_id'];
+            foreignKeyName: 'exam_attempts_exam_id_fkey';
+            columns: ['exam_id'];
+            isOneToOne: false;
+            referencedRelation: 'exams';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'exam_attempts_user_id_fkey';
+            columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
-          {
-            foreignKeyName: 'live_sessions_host_id_fkey';
-            columns: ['host_id'];
-            isOneToOne: false;
-            referencedRelation: 'public_profiles';
-            referencedColumns: ['id'];
-          },
         ];
       };
-      live_snapshots: {
+      examples: {
         Row: {
           code: string;
+          compile_error: string | null;
+          compile_ok: boolean | null;
+          course_id: string;
           created_at: string;
-          id: number;
-          label: string | null;
-          session_id: string;
+          id: string;
+          origin: string;
+          original_code: string | null;
+          position: number;
+          predict: Json | null;
+          runtime: Database['public']['Enums']['code_runtime'];
+          slides: number[];
+          stdin: string;
+          title: string;
+          topic_id: string;
+          updated_at: string;
+          walkthrough: NonNullable<Json>;
         };
         Insert: {
           code: string;
+          compile_error?: string | null;
+          compile_ok?: boolean | null;
+          course_id: string;
           created_at?: string;
-          id?: number;
-          label?: string | null;
-          session_id: string;
+          id?: string;
+          origin?: string;
+          original_code?: string | null;
+          position?: number;
+          predict?: Json | null;
+          runtime?: Database['public']['Enums']['code_runtime'];
+          slides?: number[];
+          stdin?: string;
+          title: string;
+          topic_id: string;
+          updated_at?: string;
+          walkthrough?: NonNullable<Json>;
         };
         Update: {
           code?: string;
+          compile_error?: string | null;
+          compile_ok?: boolean | null;
+          course_id?: string;
           created_at?: string;
-          id?: number;
-          label?: string | null;
-          session_id?: string;
+          id?: string;
+          origin?: string;
+          original_code?: string | null;
+          position?: number;
+          predict?: Json | null;
+          runtime?: Database['public']['Enums']['code_runtime'];
+          slides?: number[];
+          stdin?: string;
+          title?: string;
+          topic_id?: string;
+          updated_at?: string;
+          walkthrough?: NonNullable<Json>;
         };
         Relationships: [
           {
-            foreignKeyName: 'live_snapshots_session_id_fkey';
-            columns: ['session_id'];
+            foreignKeyName: 'examples_course_id_fkey';
+            columns: ['course_id'];
             isOneToOne: false;
-            referencedRelation: 'live_sessions';
+            referencedRelation: 'courses';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'examples_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
             referencedColumns: ['id'];
           },
         ];
       };
-      notifications: {
+      exams: {
         Row: {
+          course_id: string;
           created_at: string;
-          id: number;
-          kind: string;
-          payload: NonNullable<Json>;
-          read_at: string | null;
+          exam_date: string | null;
+          id: string;
+          lecture_ids: string[];
+          question_count: number;
+          status: Database['public']['Enums']['content_status'];
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          course_id: string;
+          created_at?: string;
+          exam_date?: string | null;
+          id?: string;
+          lecture_ids?: string[];
+          question_count?: number;
+          status?: Database['public']['Enums']['content_status'];
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          course_id?: string;
+          created_at?: string;
+          exam_date?: string | null;
+          id?: string;
+          lecture_ids?: string[];
+          question_count?: number;
+          status?: Database['public']['Enums']['content_status'];
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'exams_course_id_fkey';
+            columns: ['course_id'];
+            isOneToOne: false;
+            referencedRelation: 'courses';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      exercise_secrets: {
+        Row: {
+          check_code: string;
+          exercise_id: string;
+          expected_output: string | null;
+          hints: NonNullable<Json>;
+          solution: string;
+          updated_at: string;
+        };
+        Insert: {
+          check_code?: string;
+          exercise_id: string;
+          expected_output?: string | null;
+          hints?: NonNullable<Json>;
+          solution?: string;
+          updated_at?: string;
+        };
+        Update: {
+          check_code?: string;
+          exercise_id?: string;
+          expected_output?: string | null;
+          hints?: NonNullable<Json>;
+          solution?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'exercise_secrets_exercise_id_fkey';
+            columns: ['exercise_id'];
+            isOneToOne: true;
+            referencedRelation: 'exercises';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      exercises: {
+        Row: {
+          course_id: string;
+          created_at: string;
+          difficulty: number;
+          id: string;
+          kind: Database['public']['Enums']['exercise_kind'];
+          origin: string;
+          position: number;
+          prompt: string;
+          runtime: Database['public']['Enums']['code_runtime'];
+          starter_code: string;
+          stdin: string;
+          title: string;
+          topic_id: string;
+          updated_at: string;
+          verified: boolean;
+        };
+        Insert: {
+          course_id: string;
+          created_at?: string;
+          difficulty?: number;
+          id?: string;
+          kind: Database['public']['Enums']['exercise_kind'];
+          origin?: string;
+          position?: number;
+          prompt: string;
+          runtime?: Database['public']['Enums']['code_runtime'];
+          starter_code?: string;
+          stdin?: string;
+          title: string;
+          topic_id: string;
+          updated_at?: string;
+          verified?: boolean;
+        };
+        Update: {
+          course_id?: string;
+          created_at?: string;
+          difficulty?: number;
+          id?: string;
+          kind?: Database['public']['Enums']['exercise_kind'];
+          origin?: string;
+          position?: number;
+          prompt?: string;
+          runtime?: Database['public']['Enums']['code_runtime'];
+          starter_code?: string;
+          stdin?: string;
+          title?: string;
+          topic_id?: string;
+          updated_at?: string;
+          verified?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'exercises_course_id_fkey';
+            columns: ['course_id'];
+            isOneToOne: false;
+            referencedRelation: 'courses';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'exercises_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      flags: {
+        Row: {
+          course_id: string;
+          created_at: string;
+          example_id: string | null;
+          exercise_id: string | null;
+          id: string;
+          note: string;
+          resolved_at: string | null;
+          status: string;
+          topic_id: string;
           user_id: string;
         };
         Insert: {
+          course_id: string;
           created_at?: string;
-          id?: number;
-          kind: string;
-          payload: NonNullable<Json>;
-          read_at?: string | null;
+          example_id?: string | null;
+          exercise_id?: string | null;
+          id?: string;
+          note: string;
+          resolved_at?: string | null;
+          status?: string;
+          topic_id: string;
           user_id: string;
         };
         Update: {
+          course_id?: string;
           created_at?: string;
-          id?: number;
-          kind?: string;
-          payload?: NonNullable<Json>;
-          read_at?: string | null;
+          example_id?: string | null;
+          exercise_id?: string | null;
+          id?: string;
+          note?: string;
+          resolved_at?: string | null;
+          status?: string;
+          topic_id?: string;
           user_id?: string;
         };
         Relationships: [
           {
-            foreignKeyName: 'notifications_user_id_fkey';
+            foreignKeyName: 'flags_course_id_fkey';
+            columns: ['course_id'];
+            isOneToOne: false;
+            referencedRelation: 'courses';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'flags_example_id_fkey';
+            columns: ['example_id'];
+            isOneToOne: false;
+            referencedRelation: 'examples';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'flags_exercise_id_fkey';
+            columns: ['exercise_id'];
+            isOneToOne: false;
+            referencedRelation: 'exercises';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'flags_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'flags_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
+        ];
+      };
+      lecture_files: {
+        Row: {
+          course_id: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          lecture_id: string;
+          name: string;
+          storage_path: string | null;
+          text_content: string;
+        };
+        Insert: {
+          course_id: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          lecture_id: string;
+          name: string;
+          storage_path?: string | null;
+          text_content?: string;
+        };
+        Update: {
+          course_id?: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          lecture_id?: string;
+          name?: string;
+          storage_path?: string | null;
+          text_content?: string;
+        };
+        Relationships: [
           {
-            foreignKeyName: 'notifications_user_id_fkey';
-            columns: ['user_id'];
+            foreignKeyName: 'lecture_files_course_id_fkey';
+            columns: ['course_id'];
             isOneToOne: false;
-            referencedRelation: 'public_profiles';
+            referencedRelation: 'courses';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'lecture_files_lecture_id_fkey';
+            columns: ['lecture_id'];
+            isOneToOne: false;
+            referencedRelation: 'lectures';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      lecture_slides: {
+        Row: {
+          lecture_id: string;
+          number: number;
+          text: string;
+        };
+        Insert: {
+          lecture_id: string;
+          number: number;
+          text?: string;
+        };
+        Update: {
+          lecture_id?: string;
+          number?: number;
+          text?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'lecture_slides_lecture_id_fkey';
+            columns: ['lecture_id'];
+            isOneToOne: false;
+            referencedRelation: 'lectures';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      lectures: {
+        Row: {
+          course_id: string;
+          created_at: string;
+          id: string;
+          import_error: string | null;
+          import_status: string;
+          label: string | null;
+          position: number;
+          published_at: string | null;
+          slide_count: number | null;
+          source_path: string | null;
+          status: Database['public']['Enums']['content_status'];
+          summary: string | null;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          course_id: string;
+          created_at?: string;
+          id?: string;
+          import_error?: string | null;
+          import_status?: string;
+          label?: string | null;
+          position?: number;
+          published_at?: string | null;
+          slide_count?: number | null;
+          source_path?: string | null;
+          status?: Database['public']['Enums']['content_status'];
+          summary?: string | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          course_id?: string;
+          created_at?: string;
+          id?: string;
+          import_error?: string | null;
+          import_status?: string;
+          label?: string | null;
+          position?: number;
+          published_at?: string | null;
+          slide_count?: number | null;
+          source_path?: string | null;
+          status?: Database['public']['Enums']['content_status'];
+          summary?: string | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'lectures_course_id_fkey';
+            columns: ['course_id'];
+            isOneToOne: false;
+            referencedRelation: 'courses';
             referencedColumns: ['id'];
           },
         ];
@@ -482,17 +682,12 @@ export type Database = {
           account_type: Database['public']['Enums']['account_type'] | null;
           avatar_url: string | null;
           created_at: string;
-          current_streak: number;
           display_name: string | null;
           id: string;
           institution: string | null;
           is_admin: boolean;
-          last_active_date: string | null;
-          longest_streak: number;
           onboarded_at: string | null;
-          public_profile: boolean;
           timezone: string;
-          total_xp: number;
           username: string | null;
           username_changed_at: string | null;
         };
@@ -500,17 +695,12 @@ export type Database = {
           account_type?: Database['public']['Enums']['account_type'] | null;
           avatar_url?: string | null;
           created_at?: string;
-          current_streak?: number;
           display_name?: string | null;
           id: string;
           institution?: string | null;
           is_admin?: boolean;
-          last_active_date?: string | null;
-          longest_streak?: number;
           onboarded_at?: string | null;
-          public_profile?: boolean;
           timezone?: string;
-          total_xp?: number;
           username?: string | null;
           username_changed_at?: string | null;
         };
@@ -518,436 +708,262 @@ export type Database = {
           account_type?: Database['public']['Enums']['account_type'] | null;
           avatar_url?: string | null;
           created_at?: string;
-          current_streak?: number;
           display_name?: string | null;
           id?: string;
           institution?: string | null;
           is_admin?: boolean;
-          last_active_date?: string | null;
-          longest_streak?: number;
           onboarded_at?: string | null;
-          public_profile?: boolean;
           timezone?: string;
-          total_xp?: number;
           username?: string | null;
           username_changed_at?: string | null;
         };
         Relationships: [];
       };
-      quest_secrets: {
+      pulse_reports: {
         Row: {
-          quest_id: string;
-          solution_code: string | null;
-          test_code: string;
+          content: NonNullable<Json>;
+          course_id: string;
+          created_at: string;
+          id: string;
+          period_end: string;
+          period_start: string;
         };
         Insert: {
-          quest_id: string;
-          solution_code?: string | null;
-          test_code: string;
+          content?: NonNullable<Json>;
+          course_id: string;
+          created_at?: string;
+          id?: string;
+          period_end: string;
+          period_start: string;
         };
         Update: {
-          quest_id?: string;
-          solution_code?: string | null;
-          test_code?: string;
+          content?: NonNullable<Json>;
+          course_id?: string;
+          created_at?: string;
+          id?: string;
+          period_end?: string;
+          period_start?: string;
         };
         Relationships: [
           {
-            foreignKeyName: 'quest_secrets_quest_id_fkey';
-            columns: ['quest_id'];
-            isOneToOne: true;
-            referencedRelation: 'quests';
+            foreignKeyName: 'pulse_reports_course_id_fkey';
+            columns: ['course_id'];
+            isOneToOne: false;
+            referencedRelation: 'courses';
             referencedColumns: ['id'];
           },
         ];
       };
-      quests: {
+      topic_progress: {
         Row: {
-          author_id: string;
-          created_at: string;
-          id: string;
-          instructions_md: string;
-          starter_code: string;
-          track: string;
-          validated_at: string | null;
-          visible_checks: NonNullable<Json>;
+          course_id: string;
+          level: Database['public']['Enums']['topic_level'];
+          opened_at: string;
+          topic_id: string;
+          updated_at: string;
+          user_id: string;
         };
         Insert: {
-          author_id: string;
-          created_at?: string;
-          id?: string;
-          instructions_md: string;
-          starter_code: string;
-          track: string;
-          validated_at?: string | null;
-          visible_checks?: NonNullable<Json>;
+          course_id: string;
+          level?: Database['public']['Enums']['topic_level'];
+          opened_at?: string;
+          topic_id: string;
+          updated_at?: string;
+          user_id: string;
         };
         Update: {
-          author_id?: string;
-          created_at?: string;
-          id?: string;
-          instructions_md?: string;
-          starter_code?: string;
-          track?: string;
-          validated_at?: string | null;
-          visible_checks?: NonNullable<Json>;
+          course_id?: string;
+          level?: Database['public']['Enums']['topic_level'];
+          opened_at?: string;
+          topic_id?: string;
+          updated_at?: string;
+          user_id?: string;
         };
         Relationships: [
           {
-            foreignKeyName: 'quests_author_id_fkey';
-            columns: ['author_id'];
+            foreignKeyName: 'topic_progress_course_id_fkey';
+            columns: ['course_id'];
+            isOneToOne: false;
+            referencedRelation: 'courses';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'topic_progress_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'topic_progress_user_id_fkey';
+            columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
-          {
-            foreignKeyName: 'quests_author_id_fkey';
-            columns: ['author_id'];
-            isOneToOne: false;
-            referencedRelation: 'public_profiles';
-            referencedColumns: ['id'];
-          },
         ];
       };
-      quiz_secrets: {
+      topics: {
         Row: {
-          answers: NonNullable<Json>;
-          item_id: string;
-        };
-        Insert: {
-          answers: NonNullable<Json>;
-          item_id: string;
-        };
-        Update: {
-          answers?: NonNullable<Json>;
-          item_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'quiz_secrets_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: true;
-            referencedRelation: 'course_items';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      snippets: {
-        Row: {
-          code: string;
-          forked_from: string | null;
+          bridges: NonNullable<Json>;
+          content: NonNullable<Json>;
+          course_id: string;
+          created_at: string;
+          gen_error: string | null;
+          gen_status: string;
           id: string;
-          is_public: boolean;
-          owner_id: string;
-          share_slug: string | null;
+          lecture_id: string;
+          position: number;
+          slide_from: number | null;
+          slide_to: number | null;
+          status: Database['public']['Enums']['content_status'];
+          summary: string | null;
           title: string;
           updated_at: string;
         };
         Insert: {
-          code: string;
-          forked_from?: string | null;
+          bridges?: NonNullable<Json>;
+          content?: NonNullable<Json>;
+          course_id: string;
+          created_at?: string;
+          gen_error?: string | null;
+          gen_status?: string;
           id?: string;
-          is_public?: boolean;
-          owner_id: string;
-          share_slug?: string | null;
-          title?: string;
+          lecture_id: string;
+          position?: number;
+          slide_from?: number | null;
+          slide_to?: number | null;
+          status?: Database['public']['Enums']['content_status'];
+          summary?: string | null;
+          title: string;
           updated_at?: string;
         };
         Update: {
-          code?: string;
-          forked_from?: string | null;
+          bridges?: NonNullable<Json>;
+          content?: NonNullable<Json>;
+          course_id?: string;
+          created_at?: string;
+          gen_error?: string | null;
+          gen_status?: string;
           id?: string;
-          is_public?: boolean;
-          owner_id?: string;
-          share_slug?: string | null;
+          lecture_id?: string;
+          position?: number;
+          slide_from?: number | null;
+          slide_to?: number | null;
+          status?: Database['public']['Enums']['content_status'];
+          summary?: string | null;
           title?: string;
           updated_at?: string;
         };
         Relationships: [
           {
-            foreignKeyName: 'snippets_forked_from_fkey';
-            columns: ['forked_from'];
+            foreignKeyName: 'topics_course_id_fkey';
+            columns: ['course_id'];
             isOneToOne: false;
-            referencedRelation: 'snippets';
+            referencedRelation: 'courses';
             referencedColumns: ['id'];
           },
           {
-            foreignKeyName: 'snippets_owner_id_fkey';
-            columns: ['owner_id'];
+            foreignKeyName: 'topics_lecture_id_fkey';
+            columns: ['lecture_id'];
             isOneToOne: false;
-            referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'snippets_owner_id_fkey';
-            columns: ['owner_id'];
-            isOneToOne: false;
-            referencedRelation: 'public_profiles';
+            referencedRelation: 'lectures';
             referencedColumns: ['id'];
           },
         ];
       };
-      submissions: {
+      tutor_messages: {
         Row: {
-          code: string;
+          content: string;
+          course_id: string;
           created_at: string;
-          duration_ms: number | null;
-          error_key: string | null;
-          id: string;
-          item_id: string;
-          passed: boolean;
-          results: Json | null;
+          exercise_id: string | null;
+          id: number;
+          role: string;
+          topic_id: string | null;
           user_id: string;
         };
         Insert: {
-          code: string;
+          content: string;
+          course_id: string;
           created_at?: string;
-          duration_ms?: number | null;
-          error_key?: string | null;
-          id?: string;
-          item_id: string;
-          passed: boolean;
-          results?: Json | null;
+          exercise_id?: string | null;
+          id?: never;
+          role: string;
+          topic_id?: string | null;
           user_id: string;
         };
         Update: {
-          code?: string;
+          content?: string;
+          course_id?: string;
           created_at?: string;
-          duration_ms?: number | null;
-          error_key?: string | null;
-          id?: string;
-          item_id?: string;
-          passed?: boolean;
-          results?: Json | null;
+          exercise_id?: string | null;
+          id?: never;
+          role?: string;
+          topic_id?: string | null;
           user_id?: string;
         };
         Relationships: [
           {
-            foreignKeyName: 'submissions_item_id_fkey';
-            columns: ['item_id'];
+            foreignKeyName: 'tutor_messages_course_id_fkey';
+            columns: ['course_id'];
             isOneToOne: false;
-            referencedRelation: 'course_items';
+            referencedRelation: 'courses';
             referencedColumns: ['id'];
           },
           {
-            foreignKeyName: 'submissions_user_id_fkey';
+            foreignKeyName: 'tutor_messages_exercise_id_fkey';
+            columns: ['exercise_id'];
+            isOneToOne: false;
+            referencedRelation: 'exercises';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tutor_messages_topic_id_fkey';
+            columns: ['topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'topics';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'tutor_messages_user_id_fkey';
             columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'submissions_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'public_profiles';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      user_achievements: {
-        Row: {
-          achievement_id: string;
-          earned_at: string;
-          user_id: string;
-        };
-        Insert: {
-          achievement_id: string;
-          earned_at?: string;
-          user_id: string;
-        };
-        Update: {
-          achievement_id?: string;
-          earned_at?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'user_achievements_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'user_achievements_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'public_profiles';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      xp_events: {
-        Row: {
-          amount: number;
-          created_at: string;
-          id: string;
-          item_id: string | null;
-          reason: string;
-          user_id: string;
-        };
-        Insert: {
-          amount: number;
-          created_at?: string;
-          id?: string;
-          item_id?: string | null;
-          reason: string;
-          user_id: string;
-        };
-        Update: {
-          amount?: number;
-          created_at?: string;
-          id?: string;
-          item_id?: string | null;
-          reason?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: 'xp_events_item_id_fkey';
-            columns: ['item_id'];
-            isOneToOne: false;
-            referencedRelation: 'course_items';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'xp_events_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-          {
-            foreignKeyName: 'xp_events_user_id_fkey';
-            columns: ['user_id'];
-            isOneToOne: false;
-            referencedRelation: 'public_profiles';
             referencedColumns: ['id'];
           },
         ];
       };
     };
     Views: {
-      public_profiles: {
-        Row: {
-          avatar_url: string | null;
-          current_streak: number | null;
-          display_name: string | null;
-          id: string | null;
-          public_profile: boolean | null;
-          total_xp: number | null;
-          username: string | null;
-        };
-        Insert: {
-          avatar_url?: string | null;
-          current_streak?: number | null;
-          display_name?: string | null;
-          id?: string | null;
-          public_profile?: boolean | null;
-          total_xp?: number | null;
-          username?: string | null;
-        };
-        Update: {
-          avatar_url?: string | null;
-          current_streak?: number | null;
-          display_name?: string | null;
-          id?: string | null;
-          public_profile?: boolean | null;
-          total_xp?: number | null;
-          username?: string | null;
-        };
-        Relationships: [];
-      };
+      [_ in never]: never;
     };
     Functions: {
-      award_xp: {
-        Args: {
-          p_amount: number;
-          p_item_id: string;
-          p_reason: string;
-          p_user_id: string;
-        };
-        Returns: boolean;
-      };
       check_rate_limit: {
         Args: { p_key: string; p_max: number; p_window_seconds: number };
         Returns: boolean;
       };
-      compile_cache_get: {
-        Args: { p_hash: string };
-        Returns: {
-          delta_dill: string;
-          result: string;
-        }[];
-      };
-      compile_cache_put: {
-        Args: { p_delta_dill: string; p_hash: string; p_result: string };
-        Returns: undefined;
-      };
-      complete_item: {
-        Args: {
-          p_item_id: string;
-          p_reason: string;
-          p_user_id: string;
-          p_xp: number;
-        };
-        Returns: boolean;
-      };
-      course_item_counts: {
-        Args: { p_course_ids: string[] };
-        Returns: {
-          course_id: string;
-          item_count: number;
-        }[];
-      };
-      course_outline: {
+      class_roster: {
         Args: { p_course_id: string };
         Returns: {
-          description: string;
-          id: string;
-          position: number;
-          release_at: string;
-          released: boolean;
-          title: string;
-        }[];
-      };
-      enroll_public: { Args: { p_course_id: string }; Returns: undefined };
-      get_shared_snippet: {
-        Args: { p_slug: string };
-        Returns: {
-          author: string;
-          code: string;
-          id: string;
-          title: string;
-          updated_at: string;
+          avatar_url: string;
+          display_name: string;
+          enrolled_at: string;
+          status: string;
+          user_id: string;
+          username: string;
         }[];
       };
       join_course_by_code: {
         Args: { p_code: string };
         Returns: {
           id: string;
-          slug: string;
           title: string;
         }[];
       };
-      leaderboard: {
-        Args: {
-          p_course_id?: string;
-          p_limit?: number;
-          p_period?: string;
-          p_scope?: string;
-        };
-        Returns: {
-          avatar_url: string;
-          current_streak: number;
-          display_name: string;
-          is_me: boolean;
-          is_public: boolean;
-          rank: number;
-          user_id: string;
-          username: string;
-          xp: number;
-        }[];
+      open_topic: {
+        Args: { p_topic_id: string };
+        Returns: Database['public']['Enums']['topic_level'];
       };
       preview_course_by_code: {
         Args: { p_code: string };
@@ -957,59 +973,41 @@ export type Database = {
           title: string;
         }[];
       };
-      profile_activity: {
-        Args: { p_username: string };
-        Returns: {
-          day: string;
-          xp: number;
-        }[];
+      record_attempt: {
+        Args: {
+          p_code: string;
+          p_exercise_id: string;
+          p_passed: boolean;
+          p_summary: string;
+        };
+        Returns: Database['public']['Enums']['topic_level'];
       };
-      profile_badges: {
-        Args: { p_username: string };
-        Returns: {
-          achievement_id: string;
-          earned_at: string;
-        }[];
-      };
-      public_snippets_of: {
-        Args: { p_username: string };
-        Returns: {
-          share_slug: string;
-          title: string;
-          updated_at: string;
-        }[];
+      record_exam_attempt: {
+        Args: { p_exam_id: string; p_results: Json };
+        Returns: string;
       };
       resolve_username_email: { Args: { p_username: string }; Returns: string };
       rotate_join_code: { Args: { p_course_id: string }; Returns: string };
-      share_snippet: {
-        Args: { p_id: string };
+      tutor_questions: {
+        Args: { p_course_id: string; p_since?: string };
         Returns: {
-          id: string;
-          is_public: boolean;
-          share_slug: string;
-          title: string;
-          updated_at: string;
-        }[];
-      };
-      unshare_snippet: {
-        Args: { p_id: string };
-        Returns: {
-          id: string;
-          is_public: boolean;
-          share_slug: string;
-          title: string;
-          updated_at: string;
+          content: string;
+          created_at: string;
+          exercise_id: string;
+          id: number;
+          student: string;
+          topic_id: string;
         }[];
       };
       usernames_taken: { Args: { p_names: string[] }; Returns: string[] };
     };
     Enums: {
-      account_type: 'student' | 'teacher' | 'self_learner';
+      account_type: 'student' | 'teacher';
+      code_runtime: 'dart' | 'flutter';
+      content_status: 'draft' | 'published';
       course_status: 'draft' | 'published' | 'archived';
-      course_visibility: 'public' | 'private';
-      item_kind:
-        'lesson' | 'material' | 'practice' | 'quest' | 'quiz' | 'replay';
-      progress_status: 'not_started' | 'in_progress' | 'completed';
+      exercise_kind: 'predict' | 'fix' | 'fill' | 'write' | 'build' | 'explain';
+      topic_level: 'new' | 'learning' | 'got_it';
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1140,11 +1138,12 @@ export const Constants = {
   },
   public: {
     Enums: {
-      account_type: ['student', 'teacher', 'self_learner'],
+      account_type: ['student', 'teacher'],
+      code_runtime: ['dart', 'flutter'],
+      content_status: ['draft', 'published'],
       course_status: ['draft', 'published', 'archived'],
-      course_visibility: ['public', 'private'],
-      item_kind: ['lesson', 'material', 'practice', 'quest', 'quiz', 'replay'],
-      progress_status: ['not_started', 'in_progress', 'completed'],
+      exercise_kind: ['predict', 'fix', 'fill', 'write', 'build', 'explain'],
+      topic_level: ['new', 'learning', 'got_it'],
     },
   },
 } as const;

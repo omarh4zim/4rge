@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     .eq('id', data.user.id)
     .single();
 
-  const home = profile?.account_type === 'teacher' ? '/teach' : '/dashboard';
+  const home = profile?.account_type === 'teacher' ? '/teach' : '/classes';
   const target = profile?.onboarded_at
     ? safeNext(nextParam, home)
     : '/onboarding';

@@ -21,7 +21,7 @@ export function SettingsClient({
   userId: string;
   profile: SettingsProfile;
   /** Public-profile opt-in (doc 04). */
-  visibility: React.ReactNode;
+  visibility?: React.ReactNode;
   /** Settings → Account (doc 11), rendered on the server. */
   account: React.ReactNode;
 }) {

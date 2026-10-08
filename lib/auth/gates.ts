@@ -5,7 +5,7 @@
  * security boundary; this only routes people to the right screen.
  */
 
-export type AccountType = 'student' | 'teacher' | 'self_learner';
+export type AccountType = 'student' | 'teacher';
 
 export type GateProfile = {
   onboarded_at: string | null;
@@ -27,16 +27,8 @@ export const AUTH_PATHS = [
   '/reset-password',
 ];
 
-// /courses is the public catalog only; /courses/[slug] stays gated (doc 11).
-const PUBLIC_EXACT = [
-  '/',
-  '/about',
-  '/changelog',
-  '/terms',
-  '/privacy',
-  '/courses',
-];
-const PUBLIC_PREFIXES = ['/s/', '/u/', '/dev/'];
+const PUBLIC_EXACT = ['/', '/terms', '/privacy'];
+const PUBLIC_PREFIXES: string[] = [];
 
 function matches(path: string, base: string): boolean {
   return path === base || path.startsWith(base + '/');
@@ -72,7 +64,7 @@ export function decideGate(
 
   const onboarded = Boolean(state.profile?.onboarded_at);
   const home =
-    state.profile?.account_type === 'teacher' ? '/teach' : '/dashboard';
+    state.profile?.account_type === 'teacher' ? '/teach' : '/classes';
 
   // 1. Auth screens: only for signed-out users.
   if (AUTH_PATHS.includes(path)) {
@@ -98,10 +90,10 @@ export function decideGate(
   if (path === '/onboarding') return home;
   // 5. Teach area.
   if (matches(path, '/teach') && state.profile?.account_type !== 'teacher') {
-    return '/dashboard';
+    return '/classes';
   }
   // 6. Admin.
-  if (matches(path, '/admin') && !state.profile?.is_admin) return '/dashboard';
+  if (matches(path, '/admin') && !state.profile?.is_admin) return '/classes';
 
   return null;
 }

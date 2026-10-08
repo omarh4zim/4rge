@@ -45,10 +45,10 @@ export function RouteError({
             <RotateCcw className="h-4 w-4" aria-hidden /> Try again
           </button>
           <Link
-            href="/dashboard"
+            href="/classes"
             className="inline-flex h-11 items-center border-2 border-border px-5 font-mono text-xs font-bold uppercase tracking-widest text-text hover:border-cyan hover:text-cyan focus-visible:outline-2 focus-visible:outline-cyan"
           >
-            Go to dashboard
+            Go to my classes
           </Link>
         </div>
       </div>

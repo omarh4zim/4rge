@@ -172,7 +172,6 @@ function UsernameCard({
 
 const TYPE_LABELS: Record<AccountType, string> = {
   student: 'Student',
-  self_learner: 'Self-learner',
   teacher: 'Teacher',
 };
 
@@ -409,8 +408,8 @@ function PasswordCard({
     <Card title={hasPassword ? 'Password' : 'Set a password'}>
       {!hasPassword && (
         <p className="text-sm text-muted">
-          You sign in with Google or GitHub. Add a password to sign in with your
-          email too.
+          You sign in with Google. Add a password to sign in with your email
+          too.
         </p>
       )}
       <form
@@ -517,7 +516,6 @@ function PasswordCard({
 const PROVIDER_LABELS: Record<string, string> = {
   email: 'Email + password',
   google: 'Google',
-  github: 'GitHub',
 };
 
 function ProvidersCard({
@@ -576,7 +574,7 @@ function ProvidersCard({
   return (
     <Card title="Sign-in methods">
       <ul className="divide-y-2 divide-border border-2 border-border">
-        {(['email', 'google', 'github'] as const).map((p) => {
+        {(['email', 'google'] as const).map((p) => {
           const linked = providers.includes(p);
           return (
             <li

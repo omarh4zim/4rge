@@ -17,9 +17,7 @@ export async function requireOnboardedUser() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select(
-      'username, avatar_url, total_xp, current_streak, account_type, onboarded_at'
-    )
+    .select('username, display_name, avatar_url, account_type, onboarded_at')
     .eq('id', user.id)
     .maybeSingle();
 

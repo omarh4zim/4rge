@@ -2,7 +2,7 @@
 
 /**
  * The one editor + phone + console component (doc 13 §3). Powers the sandbox,
- * shared snippets, lesson Run buttons and (via its parts) the item workspace.
+ * lesson Run buttons and (via its parts) the practice workspace.
  * Student code runs only in the run frame on its own origin; nothing executes
  * in Next.js or on the app origin (non-negotiables 1 and 8).
  */
@@ -55,8 +55,6 @@ export function CodeRunner({
   initialCode,
   readOnly = false,
   intel = true,
-  snippetSlug,
-  snippetVersion,
   storageKey,
   compact = false,
   globalShortcuts = false,
@@ -72,10 +70,6 @@ export function CodeRunner({
   readOnly?: boolean;
   /** Analysis-server squiggles/completion/hover/format; needs a signed-in user. */
   intel?: boolean;
-  /** Run someone's public snippet by slug (works signed out; the server loads the code). */
-  snippetSlug?: string;
-  /** The snippet's updated_at as shown; the server refuses to run newer code (409). */
-  snippetVersion?: string;
   /** Keep unsaved edits in local storage under this key. */
   storageKey?: string;
   /** Stacked layout for inline use (lesson code blocks). */
@@ -92,7 +86,7 @@ export function CodeRunner({
   prewarm?: boolean;
   className?: string;
 }) {
-  const runner = useRunner({ snippetSlug, snippetVersion });
+  const runner = useRunner();
   const desktop = useIsDesktop();
   const [tab, setTab] = useState<Tab>('code');
   const mode = useRunnerState(runner, (s) => s.mode);
@@ -131,10 +125,10 @@ export function CodeRunner({
   // A ref, not state: Strict Mode mounts effects twice in dev and this must run once.
   const autoRan = useRef(false);
   useEffect(() => {
-    if (!autoRun || autoRan.current || snippetSlug) return;
+    if (!autoRun || autoRan.current) return;
     autoRan.current = true;
     void runner.run(code.current);
-  }, [autoRun, runner, snippetSlug]);
+  }, [autoRun, runner]);
 
   useImperativeHandle(handleRef, () => ({ getCode, runner }), [
     getCode,

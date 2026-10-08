@@ -90,7 +90,7 @@ export function UserDropdown({ avatarUrl, handle }: UserDropdownProps) {
             {/* Links */}
             <div className="py-1">
               <Link
-                href="/dashboard"
+                href="/classes"
                 role="menuitem"
                 onClick={() => setIsOpen(false)}
                 className="w-full px-4 py-2.5 text-left text-xs font-mono text-[#8A92A6] hover:text-[#00F0FF] hover:bg-[#1A1E28] transition-colors flex items-center gap-3 tracking-wider uppercase"

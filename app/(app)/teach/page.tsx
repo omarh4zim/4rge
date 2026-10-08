@@ -22,7 +22,7 @@ export default async function TeachPage() {
     .select('account_type')
     .eq('id', user.id)
     .maybeSingle();
-  if (profile?.account_type !== 'teacher') redirect('/dashboard');
+  if (profile?.account_type !== 'teacher') redirect('/classes');
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
@@ -40,7 +40,7 @@ export default async function TeachPage() {
           then, explore the student side to see what your students will get.
         </p>
         <Link
-          href="/dashboard"
+          href="/classes"
           className="border-2 border-border px-4 py-3 font-mono text-xs font-bold uppercase tracking-widest text-text hover:border-cyan hover:text-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
         >
           Explore the student side

@@ -4,7 +4,6 @@
  */
 
 import { AppShell } from '@/components/layout/AppShell';
-import { loadShell } from '@/lib/shell';
 import { requireOnboardedUser } from '@/lib/auth/require-user';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +13,16 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { supabase, user, profile } = await requireOnboardedUser();
-  const shell = await loadShell(supabase, user.id, profile);
-  return <AppShell shell={shell}>{children}</AppShell>;
+  const { profile } = await requireOnboardedUser();
+  return (
+    <AppShell
+      user={{
+        username: profile.username,
+        avatarUrl: profile.avatar_url ?? '',
+        role: profile.account_type === 'teacher' ? 'teacher' : 'student',
+      }}
+    >
+      {children}
+    </AppShell>
+  );
 }

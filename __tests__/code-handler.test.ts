@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   handleCode,
-  compileHash,
   MAX_SOURCE_BYTES,
   type CodeDeps,
 } from '../lib/code/handler';
@@ -9,14 +8,7 @@ import {
 function deps(over: Partial<CodeDeps> = {}): CodeDeps {
   return {
     userId: vi.fn(async () => 'u1'),
-    publicSnippet: vi.fn(async (slug: string) =>
-      slug === 'Pub1234567'
-        ? { code: 'void main() {}', updatedAt: '2026-10-04T10:00:00Z' }
-        : null
-    ),
     rateLimit: vi.fn(async () => true),
-    cacheGet: vi.fn(async () => null),
-    cachePut: vi.fn(async () => {}),
     callService: vi.fn(async () => ({
       ok: true as const,
       data: { result: 'js', deltaDill: 'dd' },
@@ -109,46 +101,17 @@ describe('/api/code/* handler', () => {
     });
   });
 
-  it('compile: miss calls the service and stores; hit skips the service', async () => {
+  it('compile calls the service and returns result + deltaDill', async () => {
     const d = deps();
-    const miss = await handleCode(
+    const res = await handleCode(
       'compile',
       req({ source: 'void main() {}' }),
       d
     );
-    expect(await miss.json()).toEqual({
-      result: 'js',
-      deltaDill: 'dd',
-      cached: false,
-    });
+    expect(await res.json()).toEqual({ result: 'js', deltaDill: 'dd' });
     expect(d.callService).toHaveBeenCalledWith('compileNewDDC', {
       source: 'void main() {}',
     });
-    expect(d.cachePut).toHaveBeenCalledWith(
-      compileHash('void main() {}'),
-      'js',
-      'dd'
-    );
-
-    const d2 = deps({
-      cacheGet: vi.fn(async () => ({ result: 'cached-js', deltaDill: 'cd' })),
-    });
-    const hit = await handleCode(
-      'compile',
-      req({ source: 'void main() {}' }),
-      d2
-    );
-    expect(await hit.json()).toEqual({
-      result: 'cached-js',
-      deltaDill: 'cd',
-      cached: true,
-    });
-    expect(d2.callService).not.toHaveBeenCalled();
-  });
-
-  it('cache key changes with the code and is hex SHA-256', () => {
-    expect(compileHash('a')).toMatch(/^[0-9a-f]{64}$/);
-    expect(compileHash('a')).not.toBe(compileHash('b'));
   });
 
   it('compile errors come back as 400 with the compiler message; outages as 503', async () => {
@@ -165,7 +128,6 @@ describe('/api/code/* handler', () => {
       error: 'compile',
       message: expect.stringContaining('Expected'),
     });
-    expect(bad.cachePut).not.toHaveBeenCalled();
 
     const down = deps({
       callService: async () => ({
@@ -177,89 +139,5 @@ describe('/api/code/* handler', () => {
     expect(
       (await handleCode('analyze', req({ source: 'x' }), down)).status
     ).toBe(503);
-  });
-
-  describe('anonymous Run of a shared snippet', () => {
-    it('compiles a public snippet by slug, limited per IP', async () => {
-      const d = deps({ userId: async () => null });
-      const res = await handleCode(
-        'compile',
-        req({ snippetSlug: 'Pub1234567' }, '9.9.9.9'),
-        d
-      );
-      expect(res.status).toBe(200);
-      expect(d.rateLimit).toHaveBeenCalledWith('compileAnon', 'ip:9.9.9.9');
-      expect(d.callService).toHaveBeenCalledWith('compileNewDDC', {
-        source: 'void main() {}',
-      });
-    });
-
-    it('404 for a slug that is not public', async () => {
-      const d = deps({ userId: async () => null });
-      expect(
-        (await handleCode('compile', req({ snippetSlug: 'Private123' }), d))
-          .status
-      ).toBe(404);
-      expect(d.callService).not.toHaveBeenCalled();
-    });
-
-    it('anonymous callers cannot send their own source, or use other endpoints', async () => {
-      const d = deps({ userId: async () => null });
-      expect(
-        (await handleCode('compile', req({ source: 'void main() {}' }), d))
-          .status
-      ).toBe(401);
-      expect(
-        (await handleCode('reload', req({ source: 'x', deltaDill: 'd' }), d))
-          .status
-      ).toBe(401);
-      expect(
-        (await handleCode('analyze', req({ snippetSlug: 'Pub1234567' }), d))
-          .status
-      ).toBe(400);
-      expect(d.callService).not.toHaveBeenCalled();
-    });
-
-    it('429 when the IP budget is spent', async () => {
-      const d = deps({
-        userId: async () => null,
-        rateLimit: async () => false,
-      });
-      expect(
-        (await handleCode('compile', req({ snippetSlug: 'Pub1234567' }), d))
-          .status
-      ).toBe(429);
-    });
-
-    it('409 when the snippet changed since the viewer loaded it', async () => {
-      const d = deps({ userId: async () => null });
-      const res = await handleCode(
-        'compile',
-        req({ snippetSlug: 'Pub1234567', version: '2026-10-01T00:00:00Z' }),
-        d
-      );
-      expect(res.status).toBe(409);
-      expect(d.callService).not.toHaveBeenCalled();
-      const ok = await handleCode(
-        'compile',
-        req({ snippetSlug: 'Pub1234567', version: '2026-10-04T10:00:00Z' }),
-        d
-      );
-      expect(ok.status).toBe(200);
-    });
-
-    it('applies the 100 KB byte cap to shared code too', async () => {
-      const d = deps({
-        userId: async () => null,
-        publicSnippet: async () => ({
-          code: 'é'.repeat(60_000),
-          updatedAt: 'x',
-        }),
-      });
-      expect(
-        (await handleCode('compile', req({ snippetSlug: 'Pub1234567' }), d))
-          .status
-      ).toBe(413);
-    });
   });
 });

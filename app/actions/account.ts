@@ -226,10 +226,10 @@ export async function confirmEmailChange(input: {
 // ── Profile: type and username ─────────────────────────────────────────────
 
 export async function setAccountType(
-  type: 'student' | 'teacher' | 'self_learner'
+  type: 'student' | 'teacher'
 ): Promise<FormState> {
   const { supabase, user } = await requireUser();
-  const parsed = z.enum(['student', 'teacher', 'self_learner']).safeParse(type);
+  const parsed = z.enum(['student', 'teacher']).safeParse(type);
   if (!parsed.success) return { error: 'Pick an account type.' };
   const { error } = await supabase
     .from('profiles')
@@ -307,7 +307,7 @@ export async function deleteAccount(input: {
     if (Date.now() - last > RECENT_SIGN_IN_MS) {
       return {
         error:
-          'For your safety, sign out, sign in again with Google or GitHub, then delete within 10 minutes.',
+          'For your safety, sign out, sign in again with Google, then delete within 10 minutes.',
       };
     }
   }

@@ -9,7 +9,6 @@
     "lint": "eslint",
     "test": "vitest run",
     "prepare": "husky",
-    "content:sync": "npx tsx scripts/content-sync.ts",
     "frame:build": "node --env-file-if-exists=.env.local run-frame/build.mjs",
     "frame:dev": "node run-frame/serve.mjs 5200"
   },

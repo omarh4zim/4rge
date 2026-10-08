@@ -91,12 +91,7 @@ export class Runner {
   private runToken = 0;
   private spareTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(
-    private readonly opts: {
-      snippetSlug?: string;
-      snippetVersion?: string;
-    } = {}
-  ) {
+  constructor() {
     this.store = createStore<RunnerState>(() => ({
       status: 'idle',
       mode: 'flutter',
@@ -250,12 +245,7 @@ export class Runner {
     this.cancelSpare();
     this.set({ status: 'compiling', logs: [] });
 
-    const res = this.opts.snippetSlug
-      ? await codeApi.compileSnippet(
-          this.opts.snippetSlug,
-          this.opts.snippetVersion
-        )
-      : await codeApi.compile(code);
+    const res = await codeApi.compile(code);
     if (token !== this.runToken) return;
     if (!res.ok) return this.reportApiError(res);
 
@@ -318,13 +308,7 @@ export class Runner {
   async reload(code: string) {
     const s = this.store.getState();
     const isFlutter = isFlutterSource(code);
-    if (
-      !s.appAlive ||
-      !this.deltaDill ||
-      s.mode !== 'flutter' ||
-      !isFlutter ||
-      this.opts.snippetSlug
-    ) {
+    if (!s.appAlive || !this.deltaDill || s.mode !== 'flutter' || !isFlutter) {
       return this.run(code);
     }
     const token = ++this.runToken;

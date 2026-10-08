@@ -37,7 +37,7 @@ type Props = {
   initialUsername: string;
   initialDisplayName: string;
   oauthAvatarUrl: string | null;
-  publicCourses: PublicCourse[];
+  publicCourses?: PublicCourse[];
 };
 
 type Step = 'type' | 'profile' | 'first';
@@ -62,12 +62,6 @@ const TYPES: {
     blurb: 'I teach a class',
     icon: GraduationCap,
   },
-  {
-    value: 'self_learner',
-    title: 'Self-learner',
-    blurb: "I'm learning on my own",
-    icon: Sparkles,
-  },
 ];
 
 export function OnboardingWizard({
@@ -75,7 +69,7 @@ export function OnboardingWizard({
   initialUsername,
   initialDisplayName,
   oauthAvatarUrl,
-  publicCourses,
+  publicCourses = [],
 }: Props) {
   const [step, setStep] = useState<Step>('type');
   const [accountType, setAccountType] = useState<AccountType | null>(null);
@@ -193,7 +187,6 @@ export function OnboardingWizard({
         avatarUrl,
         institution,
         firstMove,
-        exploreFirst,
       });
       // Success redirects; we only get here with a problem to show.
       if (result.error) setError(result.error);
@@ -585,7 +578,7 @@ function StepFirstMove({
 }: {
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   accountType: AccountType;
-  publicCourses: PublicCourse[];
+  publicCourses?: PublicCourse[];
   pending: boolean;
   joinError?: string;
   onBack: () => void;
@@ -741,101 +734,6 @@ function StepFirstMove({
               disabled={pending || preview.state !== 'found'}
             >
               {pending ? 'Joining…' : 'Join and finish'}
-            </Button>
-          </div>
-        </div>
-      </form>
-    );
-  }
-
-  if (accountType === 'self_learner') {
-    return (
-      <form
-        className="space-y-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (courseId) onFinish({ kind: 'enroll', courseId });
-        }}
-      >
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-2xl font-black uppercase tracking-tight focus:outline-none"
-        >
-          Pick a course
-        </h1>
-        <p className="text-sm text-muted">
-          Start with one. You can join more any time.
-        </p>
-        {publicCourses.length === 0 ? (
-          <p className="border-2 border-dashed border-border p-4 text-sm text-muted">
-            No public courses are open yet. Explore the sandbox while we get
-            them ready.
-          </p>
-        ) : (
-          <fieldset>
-            <legend className="sr-only">Public courses</legend>
-            <div className="grid gap-3">
-              {publicCourses.map((c) => {
-                const selected = courseId === c.id;
-                return (
-                  <label
-                    key={c.id}
-                    className={[
-                      'flex cursor-pointer items-start gap-3 border-2 p-4 transition-colors duration-150',
-                      'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-cyan',
-                      selected
-                        ? 'border-cyan bg-cyan/10'
-                        : 'border-border bg-bg hover:border-muted',
-                    ].join(' ')}
-                  >
-                    <input
-                      type="radio"
-                      name="course"
-                      value={c.id}
-                      checked={selected}
-                      onChange={() => setCourseId(c.id)}
-                      className="sr-only"
-                    />
-                    <BookOpen
-                      className={`mt-0.5 size-5 shrink-0 ${selected ? 'text-cyan' : 'text-muted'}`}
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0">
-                      <span className="block font-bold text-text">
-                        {c.title}
-                      </span>
-                      {c.description && (
-                        <span className="mt-1 block text-sm text-muted">
-                          {c.description}
-                        </span>
-                      )}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-        )}
-        <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
-          {back}
-          <div className="flex flex-col-reverse gap-3 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              disabled={pending}
-              onClick={() => onFinish({ kind: 'none' })}
-            >
-              Just explore
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              size="lg"
-              disabled={pending || !courseId}
-            >
-              {pending ? 'Starting…' : 'Start this course'}
             </Button>
           </div>
         </div>

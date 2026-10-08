@@ -13,11 +13,10 @@ import { JOIN_NONE, joinError } from '@/lib/courses/join';
 const firstMoveSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('none') }),
   z.object({ kind: z.literal('join'), code: joinCodeSchema }),
-  z.object({ kind: z.literal('enroll'), courseId: z.uuid() }),
 ]);
 
 const onboardingSchema = z.object({
-  accountType: z.enum(['student', 'teacher', 'self_learner']),
+  accountType: z.enum(['student', 'teacher']),
   username: usernameSchema,
   displayName: z
     .string()
@@ -33,16 +32,13 @@ const onboardingSchema = z.object({
     .optional()
     .default(''),
   firstMove: firstMoveSchema,
-  /** Teachers: "Explore first" lands on the dashboard instead of /teach. */
-  exploreFirst: z.boolean().optional().default(false),
 });
 
 export type OnboardingInput = z.input<typeof onboardingSchema>;
 
-/** Plain-language message for a join_course_by_code / enroll_public failure. */
 /**
  * Finishes onboarding (doc 11): writes the profile, runs the optional first
- * move (join by code / enroll in a public course) with the user's own
+ * move (join a class by code) with the user's own
  * session, then sets onboarded_at last, so a failed join doesn't strand
  * anyone half-onboarded.
  */
@@ -111,6 +107,7 @@ export async function completeOnboarding(
     return { error: "We couldn't save your profile. Try again in a moment." };
   }
 
+  let joinedClassId: string | null = null;
   if (v.firstMove.kind === 'join') {
     const { data, error } = await supabase.rpc('join_course_by_code', {
       p_code: v.firstMove.code,
@@ -120,11 +117,7 @@ export async function completeOnboarding(
       return {
         fieldErrors: { joinCode: JOIN_NONE },
       };
-  } else if (v.firstMove.kind === 'enroll') {
-    const { error } = await supabase.rpc('enroll_public', {
-      p_course_id: v.firstMove.courseId,
-    });
-    if (error) return { error: joinError(error) };
+    joinedClassId = data[0].id;
   }
 
   const { error: doneError } = await supabase
@@ -144,9 +137,6 @@ export async function completeOnboarding(
     };
   }
 
-  // A picked course would open its first lesson, but that route arrives in
-  // R3; until then the dashboard lists the new course.
-  redirect(
-    v.accountType === 'teacher' && !v.exploreFirst ? '/teach' : '/dashboard'
-  );
+  if (v.accountType === 'teacher') redirect('/teach');
+  redirect(joinedClassId ? `/c/${joinedClassId}` : '/classes');
 }

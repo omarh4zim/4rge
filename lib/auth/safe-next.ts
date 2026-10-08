@@ -4,7 +4,7 @@
  */
 export function safeNext(
   next: string | null | undefined,
-  fallback = '/dashboard'
+  fallback = '/classes'
 ): string {
   if (!next) return fallback;
   if (!next.startsWith('/') || next.startsWith('//') || next.includes('\\'))

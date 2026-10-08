@@ -71,7 +71,7 @@ async function destinationAfterSignIn(
   if (!profile?.onboarded_at) return '/onboarding';
   return safeNext(
     next,
-    profile.account_type === 'teacher' ? '/teach' : '/dashboard'
+    profile.account_type === 'teacher' ? '/teach' : '/classes'
   );
 }
 

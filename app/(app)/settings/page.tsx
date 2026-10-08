@@ -3,7 +3,6 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { SettingsClient } from './SettingsClient';
 import { AccountSettings } from '@/components/settings/AccountSettings';
-import { PublicProfileToggle } from '@/components/settings/PublicProfileToggle';
 import { getEnabledProviders } from '@/lib/auth/providers';
 import type { AccountType } from '@/lib/auth/gates';
 
@@ -23,7 +22,7 @@ export default async function SettingsPage() {
       supabase
         .from('profiles')
         .select(
-          'display_name, avatar_url, username, username_changed_at, account_type, public_profile'
+          'display_name, avatar_url, username, username_changed_at, account_type'
         )
         .eq('id', user.id)
         .single(),
@@ -38,13 +37,6 @@ export default async function SettingsPage() {
     <SettingsClient
       userId={user.id}
       profile={profile ?? {}}
-      visibility={
-        <PublicProfileToggle
-          userId={user.id}
-          username={String(profile?.username ?? '')}
-          initial={profile?.public_profile ?? false}
-        />
-      }
       account={
         <AccountSettings
           email={user.email ?? ''}

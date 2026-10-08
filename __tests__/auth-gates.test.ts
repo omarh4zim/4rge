@@ -38,33 +38,24 @@ const admin: GateState = {
   ...student,
   profile: {
     onboarded_at: '2026-09-30T00:00:00Z',
-    account_type: 'self_learner',
+    account_type: 'student',
     is_admin: true,
   },
 };
 
 describe('decideGate (doc 11 order)', () => {
   it('lets anyone through public routes', () => {
-    for (const p of [
-      '/',
-      '/about',
-      '/changelog',
-      '/terms',
-      '/privacy',
-      '/s/abc',
-      '/u/jane',
-      '/courses',
-    ]) {
+    for (const p of ['/', '/terms', '/privacy']) {
       expect(decideGate(p, signedOut)).toBeNull();
       expect(decideGate(p, fresh)).toBeNull();
     }
   });
 
-  it('only the catalog is public, not the course pages', () => {
-    expect(decideGate('/courses/mobile-apps', signedOut)).toBe(
-      '/login?next=%2Fcourses%2Fmobile-apps'
-    );
-    expect(decideGate('/courses/x/items/y', signedOut)).toMatch(/^\/login/);
+  it('class pages and removed v2 routes are never public', () => {
+    expect(decideGate('/c/abc', signedOut)).toBe('/login?next=%2Fc%2Fabc');
+    for (const p of ['/courses', '/about', '/s/abc', '/u/jane']) {
+      expect(decideGate(p, signedOut)).toMatch(/^\/login/);
+    }
   });
 
   it('never gates API routes or the OAuth callback', () => {
@@ -73,9 +64,7 @@ describe('decideGate (doc 11 order)', () => {
   });
 
   it('1 → 2: no session goes to /login with next (incl. query)', () => {
-    expect(decideGate('/dashboard', signedOut)).toBe(
-      '/login?next=%2Fdashboard'
-    );
+    expect(decideGate('/classes', signedOut)).toBe('/login?next=%2Fclasses');
     expect(decideGate('/quest/a', signedOut, '/quest/a?tab=2')).toBe(
       '/login?next=%2Fquest%2Fa%3Ftab%3D2'
     );
@@ -85,13 +74,13 @@ describe('decideGate (doc 11 order)', () => {
   });
 
   it('3: unconfirmed email goes to /verify', () => {
-    expect(decideGate('/dashboard', unconfirmed)).toBe('/verify');
+    expect(decideGate('/classes', unconfirmed)).toBe('/verify');
     expect(decideGate('/verify', unconfirmed)).toBeNull();
   });
 
   it('4: not onboarded goes to /onboarding, from everywhere', () => {
     for (const p of [
-      '/dashboard',
+      '/classes',
       '/settings',
       '/teach',
       '/admin',
@@ -104,7 +93,7 @@ describe('decideGate (doc 11 order)', () => {
 
   it('a profile-less session counts as not onboarded', () => {
     expect(
-      decideGate('/dashboard', {
+      decideGate('/classes', {
         signedIn: true,
         emailConfirmed: true,
         profile: null,
@@ -113,11 +102,11 @@ describe('decideGate (doc 11 order)', () => {
   });
 
   it('onboarded users leave /onboarding and the auth screens', () => {
-    expect(decideGate('/onboarding', student)).toBe('/dashboard');
+    expect(decideGate('/onboarding', student)).toBe('/classes');
     expect(decideGate('/onboarding', teacher)).toBe('/teach');
-    expect(decideGate('/login', student)).toBe('/dashboard');
+    expect(decideGate('/login', student)).toBe('/classes');
     expect(decideGate('/signup', teacher)).toBe('/teach');
-    expect(decideGate('/verify', student)).toBe('/dashboard');
+    expect(decideGate('/verify', student)).toBe('/classes');
     expect(decideGate('/login', fresh)).toBe('/onboarding');
   });
 
@@ -134,14 +123,14 @@ describe('decideGate (doc 11 order)', () => {
   });
 
   it('5: /teach needs the teacher type', () => {
-    expect(decideGate('/teach', student)).toBe('/dashboard');
-    expect(decideGate('/teach/new', student)).toBe('/dashboard');
+    expect(decideGate('/teach', student)).toBe('/classes');
+    expect(decideGate('/teach/new', student)).toBe('/classes');
     expect(decideGate('/teach', teacher)).toBeNull();
     expect(decideGate('/teacher-tips', student)).toBeNull(); // prefix match is per segment
   });
 
   it('6: /admin needs is_admin', () => {
-    expect(decideGate('/admin', teacher)).toBe('/dashboard');
+    expect(decideGate('/admin', teacher)).toBe('/classes');
     expect(decideGate('/admin/users', admin)).toBeNull();
   });
 });
@@ -159,7 +148,7 @@ describe('safeNext', () => {
       'evil.com',
       '',
     ]) {
-      expect(safeNext(bad)).toBe('/dashboard');
+      expect(safeNext(bad)).toBe('/classes');
     }
     expect(safeNext(null, '/x')).toBe('/x');
   });

@@ -1,6 +1,7 @@
 /**
- * Server-only client for the compile service (doc 13 §1, ADR-003). Only the
- * /api/code/* routes call it; the token never reaches the browser.
+ * Server-only client for the DartPad backend (docs/01-architecture.md §Runner).
+ * Defaults to Google's public instance; COMPILE_SERVICE_URL can point at a
+ * self-hosted dart_services later. COMPILE_SERVICE_TOKEN is only sent when set.
  */
 
 export type ServiceEndpoint =
@@ -18,30 +19,24 @@ export type ServiceResult =
   /** Service down, timed out, or misconfigured. */
   | { ok: false; kind: 'unavailable'; message: string };
 
-const TIMEOUT_MS = 15_000;
+export const DEFAULT_COMPILE_URL = 'https://stable.api.dartpad.dev';
+const TIMEOUT_MS = 20_000;
 
 export async function callCompileService(
   endpoint: ServiceEndpoint,
   body: Record<string, unknown>
 ): Promise<ServiceResult> {
-  const base = process.env.COMPILE_SERVICE_URL;
+  const base = process.env.COMPILE_SERVICE_URL || DEFAULT_COMPILE_URL;
   const token = process.env.COMPILE_SERVICE_TOKEN;
-  if (!base || !token) {
-    console.error(
-      'compile service: COMPILE_SERVICE_URL or COMPILE_SERVICE_TOKEN missing'
-    );
-    return {
-      ok: false,
-      kind: 'unavailable',
-      message: 'Compile service not configured',
-    };
-  }
 
   let res: Response;
   try {
     res = await fetch(`${base.replace(/\/$/, '')}/api/v3/${endpoint}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-compile-token': token },
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { 'x-compile-token': token } : {}),
+      },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: 'no-store',

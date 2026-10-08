@@ -55,3 +55,6 @@ backup-*.json
 
 # run frame build cache (CanvasKit for the pinned engine)
 run-frame/.cache
+
+# Course material from the instructor (never commit)
+/assets/

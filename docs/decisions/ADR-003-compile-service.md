@@ -94,6 +94,12 @@ A port of DartPad's `pkgs/dartpad_ui/web/frame.js` and the JS decoration from `f
 
 ### Security (R4 must do these)
 
+R4 additions (security review):
+
+- The compiler process runs as user `dartpad` with a scrubbed environment, so the token can't be read through `file:` imports.
+- Caddy serves the three frame artifacts from disk, pre-gzipped, so downloads don't occupy compile slots. Cloud Run concurrency is 40.
+- The token must match `^[A-Za-z0-9_-]{16,}$`, because Caddy substitutes it into the config.
+
 - dart_services has **no auth** and sends `Access-Control-Allow-Origin: *`.
 - Put a small reverse proxy in the same container/Machine (Caddy or similar):
   - `/artifacts/*` is public, with `Cache-Control: public, max-age=31536000, immutable` per pin;

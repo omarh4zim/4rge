@@ -73,8 +73,8 @@ select tests.as_user('00000000-0000-0000-0000-000000000057');
 select is((select count(*) from public.notifications)::int, 0, 'user cannot read others'' notifications');
 
 -- SNIPPETS ------------------------------------------------------------------
-select results_eq($$select title from public.snippets$$, $$values ('Shared')$$,
-  'another user sees only the public snippet');
+select is((select count(*) from public.snippets)::int, 0,
+  'another user cannot read anyone''s snippets from the table (shared ones go through get_shared_snippet)');
 update public.snippets set code = 'hacked' where id = '00000000-0000-0000-0000-0000000000b1';
 select throws_ok(
   $$insert into public.snippets (owner_id, code) values ('00000000-0000-0000-0000-000000000051', 'x')$$,
@@ -83,8 +83,8 @@ reset role;
 select is((select code from public.snippets where id = '00000000-0000-0000-0000-0000000000b1'), 'void main() {}',
   'cannot edit someone else''s public snippet');
 select tests.as_anon();
-select results_eq($$select title from public.snippets$$, $$values ('Shared')$$,
-  'signed-out visitors see only public snippets (/s/[slug])');
+select throws_ok($$select title from public.snippets$$, '42501', null,
+  'signed-out visitors cannot list snippets (R4: no enumeration of shared links)');
 
 -- ITEM PROGRESS -------------------------------------------------------------
 reset role;

@@ -56,6 +56,7 @@ export function CodeRunner({
   readOnly = false,
   intel = true,
   snippetSlug,
+  snippetVersion,
   storageKey,
   compact = false,
   globalShortcuts = false,
@@ -73,6 +74,8 @@ export function CodeRunner({
   intel?: boolean;
   /** Run someone's public snippet by slug (works signed out; the server loads the code). */
   snippetSlug?: string;
+  /** The snippet's updated_at as shown; the server refuses to run newer code (409). */
+  snippetVersion?: string;
   /** Keep unsaved edits in local storage under this key. */
   storageKey?: string;
   /** Stacked layout for inline use (lesson code blocks). */
@@ -89,7 +92,7 @@ export function CodeRunner({
   prewarm?: boolean;
   className?: string;
 }) {
-  const runner = useRunner({ snippetSlug });
+  const runner = useRunner({ snippetSlug, snippetVersion });
   const desktop = useIsDesktop();
   const [tab, setTab] = useState<Tab>('code');
   const mode = useRunnerState(runner, (s) => s.mode);

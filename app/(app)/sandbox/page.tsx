@@ -45,14 +45,10 @@ export default async function SandboxPage({
       notice =
         "That snippet doesn't exist or isn't yours. Here's a fresh start.";
   } else if (fork) {
-    const { data } = /^[A-Za-z0-9]{6,32}$/.test(fork)
-      ? await supabase
-          .from('snippets')
-          .select('title, code')
-          .eq('share_slug', fork)
-          .eq('is_public', true)
-          .maybeSingle()
+    const { data: rows } = /^[A-Za-z0-9]{6,32}$/.test(fork)
+      ? await supabase.rpc('get_shared_snippet', { p_slug: fork })
       : { data: null };
+    const data = rows?.[0];
     if (data)
       start = { kind: 'fork', slug: fork, title: data.title, code: data.code };
     else notice = 'That shared snippet is no longer available.';

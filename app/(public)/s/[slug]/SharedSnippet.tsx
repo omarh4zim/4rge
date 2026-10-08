@@ -59,6 +59,7 @@ export function SharedSnippet({
         readOnly
         intel={false}
         snippetSlug={slug}
+        snippetVersion={updatedAt}
         className="min-h-0 flex-1"
       />
     </div>

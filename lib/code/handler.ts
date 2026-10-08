@@ -41,15 +41,21 @@ const SCHEMAS = {
   document: z.object({ source, offset }),
   compile: z.union([
     z.object({ source }),
-    z.object({ snippetSlug: z.string().regex(/^[A-Za-z0-9]{6,32}$/) }),
+    z.object({
+      snippetSlug: z.string().regex(/^[A-Za-z0-9]{6,32}$/),
+      // The updated_at the viewer saw: refuse to run code they haven't read.
+      version: z.string().max(64).optional(),
+    }),
   ]),
   reload: z.object({ source, deltaDill: z.string().max(MAX_DELTA_DILL_BYTES) }),
 } satisfies Record<CodeKind, z.ZodType>;
 
 export type CodeDeps = {
   userId(): Promise<string | null>;
-  /** Code of a public snippet, read under RLS (so only `is_public` rows). */
-  publicSnippetCode(slug: string): Promise<string | null>;
+  /** A currently shared snippet (get_shared_snippet), or null. */
+  publicSnippet(
+    slug: string
+  ): Promise<{ code: string; updatedAt: string } | null>;
   rateLimit(kind: LimitKind, subject: string): Promise<boolean>;
   cacheGet(
     hash: string
@@ -79,15 +85,11 @@ export const defaultDeps: CodeDeps = {
       .maybeSingle();
     return profile?.onboarded_at ? data.user.id : null;
   },
-  async publicSnippetCode(slug) {
+  async publicSnippet(slug) {
     const supabase = await createClient();
-    const { data } = await supabase
-      .from('snippets')
-      .select('code')
-      .eq('share_slug', slug)
-      .eq('is_public', true)
-      .maybeSingle();
-    return data?.code ?? null;
+    const { data } = await supabase.rpc('get_shared_snippet', { p_slug: slug });
+    const row = data?.[0];
+    return row ? { code: row.code, updatedAt: row.updated_at } : null;
   },
   rateLimit: consumeRateLimit,
   async cacheGet(hash) {
@@ -161,10 +163,24 @@ export async function handleCode(
         },
         429
       );
-    const snippet = await deps.publicSnippetCode(body.snippetSlug);
+    const snippet = await deps.publicSnippet(body.snippetSlug);
     if (snippet === null)
       return json({ error: 'not_found', message: 'Snippet not found' }, 404);
-    code = snippet;
+    if (typeof body.version === 'string' && body.version !== snippet.updatedAt)
+      return json(
+        {
+          error: 'changed',
+          message:
+            'This snippet changed since you opened it. Reload the page to read the new code before running it.',
+        },
+        409
+      );
+    code = snippet.code;
+    if (Buffer.byteLength(code, 'utf8') > MAX_SOURCE_BYTES)
+      return json(
+        { error: 'too_large', message: 'Code is over the 100 KB limit' },
+        413
+      );
   } else {
     if (!userId)
       return json(
@@ -177,7 +193,13 @@ export async function handleCode(
         { error: 'too_large', message: 'Code is over the 100 KB limit' },
         413
       );
-    if (!(await deps.rateLimit(kind, `user:${userId}`)))
+    // Compile and reload also share one "build" budget: a reload recompiles the
+    // whole library, so it costs about as much as a full compile.
+    const isBuild = kind === 'compile' || kind === 'reload';
+    if (
+      !(await deps.rateLimit(kind, `user:${userId}`)) ||
+      (isBuild && !(await deps.rateLimit('build', `user:${userId}`)))
+    )
       return json(
         {
           error: 'rate_limited',

@@ -5,28 +5,20 @@ import { SharedSnippet } from './SharedSnippet';
 
 type Props = { params: Promise<{ slug: string }> };
 
-/** RLS returns the row only while it is public (doc 06 snippets policy). */
+/** A shared snippet by its link, or null (not shared / unknown). */
 const loadSnippet = cache(async (slug: string) => {
   if (!/^[A-Za-z0-9]{6,32}$/.test(slug)) return null;
   const supabase = await createClient();
-  const { data } = await supabase
-    .from('snippets')
-    .select('title, code, owner_id, updated_at')
-    .eq('share_slug', slug)
-    .eq('is_public', true)
-    .maybeSingle();
-  if (!data) return null;
-  // Credit the author only if their profile is public (doc 04 opt-in).
-  const { data: author } = await supabase
-    .from('public_profiles')
-    .select('username, public_profile')
-    .eq('id', data.owner_id)
-    .maybeSingle();
+  // get_shared_snippet resolves only while the snippet is shared, and names the
+  // author only if their profile is public (doc 04 opt-in, doc 06).
+  const { data } = await supabase.rpc('get_shared_snippet', { p_slug: slug });
+  const row = data?.[0];
+  if (!row) return null;
   return {
-    title: data.title,
-    code: data.code,
-    updatedAt: data.updated_at,
-    author: author?.public_profile && author.username ? author.username : null,
+    title: row.title,
+    code: row.code,
+    updatedAt: row.updated_at,
+    author: row.author,
   };
 });
 

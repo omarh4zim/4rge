@@ -9,8 +9,10 @@ import {
 function deps(over: Partial<CodeDeps> = {}): CodeDeps {
   return {
     userId: vi.fn(async () => 'u1'),
-    publicSnippetCode: vi.fn(async (slug: string) =>
-      slug === 'Pub1234567' ? 'void main() {}' : null
+    publicSnippet: vi.fn(async (slug: string) =>
+      slug === 'Pub1234567'
+        ? { code: 'void main() {}', updatedAt: '2026-10-04T10:00:00Z' }
+        : null
     ),
     rateLimit: vi.fn(async () => true),
     cacheGet: vi.fn(async () => null),
@@ -71,6 +73,20 @@ describe('/api/code/* handler', () => {
     expect(res.status).toBe(429);
     expect(d.rateLimit).toHaveBeenCalledWith('reload', 'user:u1');
     expect(d.callService).not.toHaveBeenCalled();
+  });
+
+  it('compile and reload also share one build budget', async () => {
+    const d = deps({
+      rateLimit: vi.fn(async (kind: string) => kind !== 'build'),
+    });
+    expect(
+      (await handleCode('reload', req({ source: 'x', deltaDill: 'd' }), d))
+        .status
+    ).toBe(429);
+    expect(d.rateLimit).toHaveBeenCalledWith('build', 'user:u1');
+    expect((await handleCode('analyze', req({ source: 'x' }), d)).status).toBe(
+      200
+    );
   });
 
   it('maps each kind to its allowlisted endpoint', async () => {
@@ -213,6 +229,37 @@ describe('/api/code/* handler', () => {
         (await handleCode('compile', req({ snippetSlug: 'Pub1234567' }), d))
           .status
       ).toBe(429);
+    });
+
+    it('409 when the snippet changed since the viewer loaded it', async () => {
+      const d = deps({ userId: async () => null });
+      const res = await handleCode(
+        'compile',
+        req({ snippetSlug: 'Pub1234567', version: '2026-10-01T00:00:00Z' }),
+        d
+      );
+      expect(res.status).toBe(409);
+      expect(d.callService).not.toHaveBeenCalled();
+      const ok = await handleCode(
+        'compile',
+        req({ snippetSlug: 'Pub1234567', version: '2026-10-04T10:00:00Z' }),
+        d
+      );
+      expect(ok.status).toBe(200);
+    });
+
+    it('applies the 100 KB byte cap to shared code too', async () => {
+      const d = deps({
+        userId: async () => null,
+        publicSnippet: async () => ({
+          code: 'é'.repeat(60_000),
+          updatedAt: 'x',
+        }),
+      });
+      expect(
+        (await handleCode('compile', req({ snippetSlug: 'Pub1234567' }), d))
+          .status
+      ).toBe(413);
     });
   });
 });

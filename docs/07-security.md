@@ -52,6 +52,9 @@ Attackers are mostly students: they want free XP, other students' answers, the h
     - The app sends `frame-src 'self' <run frame> <Supabase>`, `frame-ancestors 'none'`, `object-src 'none'`, `X-Frame-Options: DENY` and `nosniff` (`next.config.ts`).
     - The run frame sends its own strict CSP: scripts only from itself plus the compile artifacts, `frame-ancestors` limited to the app origins, no third-party script hosts (`run-frame/build.mjs`).
     - The app's full script/connect CSP is R9.
+- Compile service (R4 security review):
+  - **Compiler isolation.** Student code can make the compiler read local files: imports/parts with `file:` URIs, echoed back in error messages. So `dart_services` runs as an unprivileged user with a scrubbed environment, and only Caddy (root) holds `COMPILE_SERVICE_TOKEN`. Linux lets a process read `/proc/<pid>/environ` only for its own uid. `scripts/check-compile-health.mjs` probes this on every deploy.
+  - **Run frame domain.** It must be cross-site from the app (its own registrable domain, doc 09).
 - Markdown sanitized (no raw HTML); no `dangerouslySetInnerHTML` on user content; PDF-extracted text treated as data.
 - Dependency and secret scanning in CI; no secrets in the client bundle (checked in R9).
 

@@ -73,8 +73,9 @@ select ok(
               where n.nspname = 'public' and p.prosecdef
                 and has_function_privilege('anon', p.oid, 'execute')
                 and p.proname not in ('course_item_counts', 'leaderboard',
-                                      'profile_badges', 'profile_activity')),
-  'anon can execute only the R3 read-only catalog/profile functions');
+                                      'profile_badges', 'profile_activity',
+                                      'get_shared_snippet', 'public_snippets_of')),
+  'anon can execute only the read-only catalog/profile/shared-snippet functions (R3, R4)');
 select ok(not exists (select 1 from pg_namespace where nspname = 'legacy')
           and not exists (select 1 from information_schema.columns
                           where table_schema = 'public' and table_name = 'profiles'

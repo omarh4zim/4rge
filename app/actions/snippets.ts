@@ -6,7 +6,6 @@
  * client are never trusted beyond that.
  */
 
-import { randomInt } from 'node:crypto';
 import { z } from 'zod';
 import { consumeRateLimit } from '@/lib/auth/rate-limit';
 import { createClient } from '@/lib/supabase/server';
@@ -53,15 +52,6 @@ async function sessionClient() {
   return { supabase, user: profile?.onboarded_at ? user : null };
 }
 
-const SLUG_ALPHABET =
-  'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-function newSlug(length = 10) {
-  let s = '';
-  for (let i = 0; i < length; i++)
-    s += SLUG_ALPHABET[randomInt(SLUG_ALPHABET.length)];
-  return s;
-}
-
 /** Create (id = null) or update one of your snippets. A fork records its source. */
 export async function saveSnippet(input: {
   id: string | null;
@@ -98,13 +88,11 @@ export async function saveSnippet(input: {
 
   let forkedFrom: string | null = null;
   if (forkedFromSlug) {
-    // RLS: only a public snippet (or one of your own) is visible here.
-    const { data: source } = await supabase
-      .from('snippets')
-      .select('id')
-      .eq('share_slug', forkedFromSlug)
-      .maybeSingle();
-    forkedFrom = source?.id ?? null;
+    // Only a currently shared snippet resolves (doc 06 get_shared_snippet).
+    const { data: source } = await supabase.rpc('get_shared_snippet', {
+      p_slug: forkedFromSlug,
+    });
+    forkedFrom = source?.[0]?.id ?? null;
   }
   const { data, error } = await supabase
     .from('snippets')
@@ -116,7 +104,10 @@ export async function saveSnippet(input: {
   return { ok: true, data };
 }
 
-/** Make a snippet public and give it a share link (the same link if it had one). */
+/**
+ * Make a snippet public and give it a share link (the same link if it had one).
+ * The database makes the slug and applies the snippetWrite limit (share_snippet).
+ */
 export async function shareSnippet(
   id: string
 ): Promise<Result<SnippetSummary>> {
@@ -124,30 +115,12 @@ export async function shareSnippet(
     return { ok: false, error: 'Invalid snippet' };
   const { supabase, user } = await sessionClient();
   if (!user) return { ok: false, error: NOT_SIGNED_IN };
-  if (!(await consumeRateLimit('snippetWrite', `user:${user.id}`)))
-    return { ok: false, error: TOO_MANY };
-
-  const { data: current } = await supabase
-    .from('snippets')
-    .select('share_slug')
-    .eq('id', id)
-    .eq('owner_id', user.id)
-    .maybeSingle();
-  if (!current) return { ok: false, error: 'Snippet not found' };
-
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const slug = current.share_slug ?? newSlug();
-    const { data, error } = await supabase
-      .from('snippets')
-      .update({ is_public: true, share_slug: slug })
-      .eq('id', id)
-      .eq('owner_id', user.id)
-      .select('id, title, is_public, share_slug, updated_at')
-      .single();
-    if (!error && data) return { ok: true, data };
-    if (error?.code !== '23505') break; // anything but a slug collision
-  }
-  return { ok: false, error: "Couldn't create a share link. Try again." };
+  const { data, error } = await supabase.rpc('share_snippet', { p_id: id });
+  if (error?.code === 'RL429') return { ok: false, error: TOO_MANY };
+  if (error?.code === 'P0002') return { ok: false, error: 'Snippet not found' };
+  if (error || !data?.[0])
+    return { ok: false, error: "Couldn't create a share link. Try again." };
+  return { ok: true, data: data[0] };
 }
 
 /** Stop sharing: the link stops working (it comes back if you share again). */
@@ -158,16 +131,10 @@ export async function unshareSnippet(
     return { ok: false, error: 'Invalid snippet' };
   const { supabase, user } = await sessionClient();
   if (!user) return { ok: false, error: NOT_SIGNED_IN };
-  const { data, error } = await supabase
-    .from('snippets')
-    .update({ is_public: false })
-    .eq('id', id)
-    .eq('owner_id', user.id)
-    .select('id, title, is_public, share_slug, updated_at')
-    .maybeSingle();
-  if (error || !data)
+  const { data, error } = await supabase.rpc('unshare_snippet', { p_id: id });
+  if (error || !data?.[0])
     return { ok: false, error: "Couldn't stop sharing. Try again." };
-  return { ok: true, data };
+  return { ok: true, data: data[0] };
 }
 
 export async function deleteSnippet(

@@ -28,15 +28,8 @@ export default async function PublicProfilePage({ params }: Props) {
     await Promise.all([
       supabase.rpc('profile_badges', { p_username: username }),
       supabase.rpc('profile_activity', { p_username: username }),
-      // RLS returns only public snippets (or all of your own; filtered to public here).
-      supabase
-        .from('snippets')
-        .select('title, share_slug, updated_at')
-        .eq('owner_id', profile.id ?? '')
-        .eq('is_public', true)
-        .not('share_slug', 'is', null)
-        .order('updated_at', { ascending: false })
-        .limit(12),
+      // Only for public profiles (or yourself), never with owner ids (doc 06).
+      supabase.rpc('public_snippets_of', { p_username: username }),
     ]);
 
   const xp = profile.total_xp ?? 0;

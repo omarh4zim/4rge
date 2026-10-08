@@ -20,7 +20,9 @@ spec:
         run.googleapis.com/startup-cpu-boost: 'true'
         run.googleapis.com/execution-environment: gen2
     spec:
-      containerConcurrency: 4
+      # Compiles serialize inside dart_services; static artifacts are served by Caddy from
+      # disk, so concurrency is about not refusing many cheap requests at class start.
+      containerConcurrency: 40
       timeoutSeconds: 60
       containers:
         - image: ${IMAGE}

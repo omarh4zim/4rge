@@ -17,7 +17,9 @@ function origin(url: string | undefined): string | null {
 const frameSrc = [
   "'self'",
   origin(process.env.NEXT_PUBLIC_RUN_FRAME_ORIGIN),
-  origin(process.env.NEXT_PUBLIC_SUPABASE_URL),
+  // Only Storage's signed URLs (PDF materials), not the whole Supabase origin.
+  origin(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+    `${origin(process.env.NEXT_PUBLIC_SUPABASE_URL)}/storage/v1/object/sign/`,
 ].filter(Boolean);
 
 const securityHeaders = [

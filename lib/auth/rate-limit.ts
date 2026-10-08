@@ -20,6 +20,8 @@ export const LIMITS = {
   format: { max: 120, windowSeconds: 60 },
   complete: { max: 120, windowSeconds: 60 },
   document: { max: 120, windowSeconds: 60 },
+  // Shared by compile + reload (each also counts against its own limit above).
+  build: { max: 60, windowSeconds: 60 },
   // Logged-out Run of a shared /s/[slug] snippet, per IP.
   compileAnon: { max: 10, windowSeconds: 60 },
   // Snippet save/share, per user (stops scripted spam of public share pages).

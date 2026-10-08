@@ -50,6 +50,7 @@ const READY_TIMEOUT_MS = 120_000;
 const SLOW_START_MS = 15_000;
 const RELOAD_TIMEOUT_MS = 15_000;
 const MAX_LOG_LINES = 500;
+const MAX_LOG_CHARS = 50_000;
 // Load the spare only after this long without a run or hot reload: parsing it
 // competes with the running app (same-site frames can share a renderer), and hot
 // reload is the main editing loop, so it must never overlap with that.
@@ -90,7 +91,12 @@ export class Runner {
   private runToken = 0;
   private spareTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(private readonly opts: { snippetSlug?: string } = {}) {
+  constructor(
+    private readonly opts: {
+      snippetSlug?: string;
+      snippetVersion?: string;
+    } = {}
+  ) {
     this.store = createStore<RunnerState>(() => ({
       status: 'idle',
       mode: 'flutter',
@@ -121,9 +127,15 @@ export class Runner {
     this.set({ frameGen: this.newFrameGen() });
   }
 
-  log(kind: LogKind, text: string) {
+  log(kind: LogKind, raw: string) {
+    // The frame already caps output; this also bounds anything else we display,
+    // and translation only scans the start of a message.
+    const text =
+      raw.length > MAX_LOG_CHARS ? `${raw.slice(0, MAX_LOG_CHARS)}…` : raw;
     const translation =
-      kind === 'stdout' || kind === 'system' ? null : translateError(text);
+      kind === 'stdout' || kind === 'system'
+        ? null
+        : translateError(text.slice(0, 2000));
     const logs = [
       ...this.store.getState().logs,
       { id: nextLogId++, kind, text, translation },
@@ -239,7 +251,10 @@ export class Runner {
     this.set({ status: 'compiling', logs: [] });
 
     const res = this.opts.snippetSlug
-      ? await codeApi.compileSnippet(this.opts.snippetSlug)
+      ? await codeApi.compileSnippet(
+          this.opts.snippetSlug,
+          this.opts.snippetVersion
+        )
       : await codeApi.compile(code);
     if (token !== this.runToken) return;
     if (!res.ok) return this.reportApiError(res);

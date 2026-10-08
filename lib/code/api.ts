@@ -10,6 +10,7 @@ export type CodeApiError = {
     | 'too_large'
     | 'unavailable'
     | 'not_found'
+    | 'changed'
     | 'bad_request'
     | 'network';
   message: string;
@@ -95,8 +96,8 @@ async function call<T>(
 
 export const codeApi = {
   compile: (source: string) => call<CompileResult>('compile', { source }),
-  compileSnippet: (snippetSlug: string) =>
-    call<CompileResult>('compile', { snippetSlug }),
+  compileSnippet: (snippetSlug: string, version?: string) =>
+    call<CompileResult>('compile', { snippetSlug, version }),
   reload: (source: string, deltaDill: string) =>
     call<CompileResult>('reload', { source, deltaDill }),
   analyze: (source: string, signal?: AbortSignal) =>

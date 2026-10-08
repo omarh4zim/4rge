@@ -912,6 +912,16 @@ export type Database = {
         }[];
       };
       enroll_public: { Args: { p_course_id: string }; Returns: undefined };
+      get_shared_snippet: {
+        Args: { p_slug: string };
+        Returns: {
+          author: string;
+          code: string;
+          id: string;
+          title: string;
+          updated_at: string;
+        }[];
+      };
       join_course_by_code: {
         Args: { p_code: string };
         Returns: {
@@ -961,8 +971,36 @@ export type Database = {
           earned_at: string;
         }[];
       };
+      public_snippets_of: {
+        Args: { p_username: string };
+        Returns: {
+          share_slug: string;
+          title: string;
+          updated_at: string;
+        }[];
+      };
       resolve_username_email: { Args: { p_username: string }; Returns: string };
       rotate_join_code: { Args: { p_course_id: string }; Returns: string };
+      share_snippet: {
+        Args: { p_id: string };
+        Returns: {
+          id: string;
+          is_public: boolean;
+          share_slug: string;
+          title: string;
+          updated_at: string;
+        }[];
+      };
+      unshare_snippet: {
+        Args: { p_id: string };
+        Returns: {
+          id: string;
+          is_public: boolean;
+          share_slug: string;
+          title: string;
+          updated_at: string;
+        }[];
+      };
       usernames_taken: { Args: { p_names: string[] }; Returns: string[] };
     };
     Enums: {

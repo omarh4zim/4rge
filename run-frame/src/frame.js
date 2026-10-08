@@ -24,6 +24,46 @@ function post(msg) {
   if (parentOrigin) parent.postMessage(msg, parentOrigin);
 }
 
+// 4RGE: program output is batched (one message per ~100 ms) and capped, so a
+// `for (;;) print(i)` can't flood the app with messages. Errors go out at once.
+var MAX_OUTPUT_LINES = 5000;
+var MAX_LINE_CHARS = 2000;
+var output = { lines: [], count: 0, stopped: false, timer: null };
+
+function flushOutput() {
+  if (output.timer) clearTimeout(output.timer);
+  output.timer = null;
+  if (output.lines.length === 0) return;
+  post({ sender: 'frame', type: 'stdout', message: output.lines.join('\n') });
+  output.lines = [];
+}
+
+function emit(type, message) {
+  if (output.stopped) return;
+  var text = String(message);
+  if (text.length > MAX_LINE_CHARS) text = text.slice(0, MAX_LINE_CHARS) + '…';
+  if (type !== 'stdout') {
+    flushOutput();
+    post({ sender: 'frame', type: type, message: text });
+    return;
+  }
+  if (++output.count > MAX_OUTPUT_LINES) {
+    output.stopped = true;
+    flushOutput();
+    post({
+      sender: 'frame',
+      type: 'stderr',
+      message:
+        'Output stopped after ' +
+        MAX_OUTPUT_LINES +
+        ' lines. Is there a loop that never ends?',
+    });
+    return;
+  }
+  output.lines.push(text);
+  if (!output.timer) output.timer = setTimeout(flushOutput, 100);
+}
+
 function messageHandler(e) {
   // 4RGE: opaque origin + direct parent + allowlisted app origin (guard.js).
   if (!parentOrigin || !frameGuard.isAllowedMessage(e, window, [parentOrigin]))
@@ -39,20 +79,20 @@ function messageHandler(e) {
 // Used by the bootstrapped flutter script to report Flutter errors separately from console output.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- called by name from compiled code
 function reportFlutterError(e) {
-  post({ sender: 'frame', type: 'stderr', message: String(e) });
+  emit('stderr', e);
 }
 
 // Port of frame.dart _decorateJavaScript (new DDC, full run). dartPrint and window.onerror
-// use this file's post(), so output only goes to the app origin.
+// use this file's emit(), so output is capped and only goes to the app origin.
 function decorate(js, isFlutter) {
   var libs = isFlutter
     ? '["dart_sdk_new", "flutter_web_new"]'
     : '["dart_sdk_new"]';
   return (
-    'function dartPrint(message) { post({ sender: "frame", type: "stdout", message: message.toString() }); }\n' +
+    'function dartPrint(message) { emit("stdout", message); }\n' +
     'window.onerror = function(message, url, line, column, error) {\n' +
     '  var errorMessage = error == null ? "" : ", error: " + error;\n' +
-    '  post({ sender: "frame", type: "jserr", message: message + errorMessage });\n' +
+    '  emit("jserr", message + errorMessage);\n' +
     '};\n' +
     'require.config({ "baseUrl": ' +
     JSON.stringify(CONFIG.artifactsUrl) +

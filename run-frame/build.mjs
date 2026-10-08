@@ -88,7 +88,8 @@ async function fetchCanvasKit() {
         console.log(`  fetched canvaskit/${file} (${body.length} bytes)`);
         break;
       } catch (e) {
-        if (attempt >= 3) fail(`could not fetch ${upstream + file}: ${e.message}`);
+        if (attempt >= 3)
+          fail(`could not fetch ${upstream + file}: ${e.message}`);
       }
     }
   }
@@ -145,14 +146,19 @@ writeFileSync(
       version: 3,
       routes: [
         { src: '/', status: 308, headers: { Location: '/frame.html' } },
+        // Later matching routes override earlier headers (continue: true), so the
+        // general rule comes first and the specific one after it.
         {
-          src: '/(frame\\.html|config\\.js)',
-          headers: { ...common, 'Cache-Control': 'no-cache' },
+          // Pinned big files (CanvasKit, fonts): cache for a day.
+          src: '/(.*)',
+          headers: { ...common, 'Cache-Control': 'public, max-age=86400' },
           continue: true,
         },
         {
-          src: '/(.*)',
-          headers: { ...common, 'Cache-Control': 'public, max-age=3600' },
+          // Our own code: always revalidate, so a fix to guard.js/frame.js never runs
+          // next to a stale copy of the other.
+          src: '/(frame\\.html|[a-z]+\\.js)',
+          headers: { ...common, 'Cache-Control': 'no-cache' },
           continue: true,
         },
       ],

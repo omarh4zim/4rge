@@ -4,7 +4,7 @@
  * Pulse animation via CSS. respects prefers-reduced-motion.
  */
 
-import * as React from "react";
+import * as React from 'react';
 
 interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Width of the block. Defaults to "100%" */
@@ -13,35 +13,44 @@ interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   height?: string;
 }
 
-function Skeleton({ className, width, height, style, ...props }: SkeletonProps) {
+function Skeleton({
+  className,
+  width,
+  height,
+  style,
+  ...props
+}: SkeletonProps) {
   return (
     <div
       data-slot="skeleton"
       aria-hidden="true"
       className={[
-        "border-2 border-[#262B38] bg-[#1A1E28]",
-        "animate-pulse",
+        'border-2 border-[#262B38] bg-[#1A1E28]',
+        'animate-pulse',
         className,
       ]
         .filter(Boolean)
-        .join(" ")}
-      style={{ width: width ?? "100%", height: height ?? "1rem", ...style }}
+        .join(' ')}
+      style={{ width: width ?? '100%', height: height ?? '1rem', ...style }}
       {...props}
     />
   );
 }
 
 /** Preset: a full card skeleton */
-function SkeletonCard({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+function SkeletonCard({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={[
-        "border-2 border-[#262B38] bg-[#12151C] p-5 flex flex-col gap-3",
-        "[box-shadow:var(--shadow-brutal)]",
+        'border-2 border-[#262B38] bg-[#12151C] p-5 flex flex-col gap-3',
+        '[box-shadow:var(--shadow-brutal)]',
         className,
       ]
         .filter(Boolean)
-        .join(" ")}
+        .join(' ')}
       {...props}
     >
       <Skeleton height="1.25rem" width="60%" />
@@ -56,15 +65,18 @@ function SkeletonCard({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 }
 
 /** Preset: a stat tile skeleton */
-function SkeletonStat({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+function SkeletonStat({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={[
-        "border-2 border-[#262B38] bg-[#12151C] p-4 flex flex-col gap-2 items-center",
+        'border-2 border-[#262B38] bg-[#12151C] p-4 flex flex-col gap-2 items-center',
         className,
       ]
         .filter(Boolean)
-        .join(" ")}
+        .join(' ')}
       {...props}
     >
       <Skeleton height="2rem" width="3rem" />

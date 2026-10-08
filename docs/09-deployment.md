@@ -6,7 +6,7 @@
 | ------- | -------------- | -------------------- | --------------------------------- | -------------------------- | ----------------------------------- |
 | local   | `pnpm dev`     | `supabase start`     | Docker (`services/compile`)       | Docker (`services/runner`) | local static server on another port |
 | staging | Vercel preview | Supabase dev project | Cloud Run staging (min 0, warmed) | Cloud Run/Fly staging      | separate Vercel project/subdomain   |
-| prod    | Vercel prod    | Supabase prod        | Cloud Run prod, warmed for class  | Cloud Run/Fly prod         | `run.<domain>`                      |
+| prod    | Vercel prod    | Supabase prod        | Cloud Run prod, warmed for class  | Cloud Run/Fly prod         | own registrable domain (see below)  |
 
 ## Env vars (never commit; `.env.example` lists them all)
 
@@ -41,6 +41,17 @@ Supabase Auth (dashboard, not env): Google + GitHub provider keys, redirect URLs
 ## Pipeline
 
 Push/PR → CI (lint, typecheck, unit, pgTAP, Playwright smoke, malicious-sample suite, secret scan) → Vercel preview → review → merge to `main` → prod. DB migrations are applied by CI to prod after merge, never from an agent session. Container images built in CI, tagged with the git SHA; the web app pins the service versions it talks to.
+
+## Run frame domain (R4 security review)
+
+The run frame must be **cross-site** from the app, so it should live on its own registrable domain, e.g. `4rge-run.app` or `4rgeusercontent.com`, not `run.<domain>`.
+
+- Browsers draw process boundaries by _site_, not origin. On a same-site subdomain, student code could:
+  - share the app's renderer process: a `while (true) {}` freezes the editor, and the app's in-memory session is only a Spectre-class read away;
+  - receive `Domain=` cookies;
+  - plant cookies onto the app.
+- Staging on two `*.vercel.app` hosts is already cross-site, because `vercel.app` is on the Public Suffix List. A same-site prod setup would behave differently from what we tested.
+- 👤 Buy that second domain for prod (a few dollars a year). Nothing in the code changes: set the frame project's domain and `NEXT_PUBLIC_RUN_FRAME_ORIGIN`.
 
 ## Compile service on Cloud Run (R4)
 

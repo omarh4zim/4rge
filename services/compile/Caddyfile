@@ -1,7 +1,8 @@
 # 4RGE compile service front door (ADR-003 "Security").
 # dart_services has no auth and answers CORS `*`, so it listens on 127.0.0.1:8082 only and
 # everything from outside goes through here:
-#   /artifacts/*   public, immutable per pin, CORS * (the run frame's origin is opaque)
+#   /artifacts/{ddc_module_loader,dart_sdk_new,flutter_web_new}.js  public, immutable per pin,
+#                  CORS * (the run frame's origin is opaque), served from disk by Caddy
 #   /healthz       public, the version JSON (startup probe + scripts/check-compile-health.mjs)
 #   /api/v3/<allowlisted>  only with X-Compile-Token (sent by the Next.js /api/code/* routes)
 #   anything else  404 (/ws, compileDDC, fixes, the Gemini endpoints, ...)
@@ -12,14 +13,23 @@
 }
 
 :{$PORT:8080} {
-	@artifacts path /artifacts/*
+	# Only the three files the run frame loads, straight from disk, pre-gzipped at
+	# image build (Dockerfile): static downloads never queue behind compiles.
+	@artifacts path /artifacts/ddc_module_loader.js /artifacts/dart_sdk_new.js /artifacts/flutter_web_new.js
 	handle @artifacts {
-		reverse_proxy 127.0.0.1:8082 {
-			header_down -Access-Control-Allow-Origin
-			header_down -Cache-Control
-		}
+		root * /pkgs/dart_services
 		header Access-Control-Allow-Origin "*"
 		header Cache-Control "public, max-age=31536000, immutable"
+		header Vary "Accept-Encoding"
+		# Serve the .gz explicitly (file_server's `precompressed` answered 206 to plain GETs).
+		@gzip header Accept-Encoding *gzip*
+		handle @gzip {
+			rewrite * {path}.gz
+			header Content-Encoding gzip
+			header Content-Type "text/javascript; charset=utf-8"
+			file_server
+		}
+		file_server
 	}
 
 	handle /healthz {

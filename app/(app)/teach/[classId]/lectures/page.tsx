@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, TriangleAlert } from 'lucide-react';
 import { LectureUploader } from '@/components/teach/LectureUploader';
+import { PackImport } from '@/components/teach/PackImport';
 import {
   PublishLectureButton,
   ResumeImportButton,
@@ -152,6 +153,7 @@ export default async function LecturesPage({
       </section>
       <aside className="min-w-0">
         <LectureUploader classId={classId} aiReady={aiEnabled()} />
+        <PackImport classId={classId} />
       </aside>
     </div>
   );

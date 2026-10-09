@@ -44,3 +44,11 @@ A student can fake a pass from their own browser; it only changes their own prac
 - **Lecture import** (`lib/teach/import.ts`, routes under `/api/teach/*`), one step per request: `extract` (unpdf: text per slide, plus attached PDFs) → `outline` (topics from the lecture's own Plan slide) → `generate` per topic (Understand sections, bridges, examples, exercises + secrets). Slide check: every example is analyzed by the DartPad backend; a failing one keeps `original_code`, gets an AI minimal fix if that compiles, and the teacher sees both. Exercises whose solution + checks don't compile are flagged in `topics.gen_error`; `verified` is set only after the solution passes its checks in a browser (teacher review).
 - **Tutor** (`/api/tutor`): onboarded student, burst limit + per-class daily quota (`courses.tutor_daily_limit`), context read with the student's own client (published material only), reference solution only inside a secret tag, thread history per topic/exercise, both sides logged to `tutor_messages`.
 - `/api/ai/explain` (errors/failed checks in plain English) and `/api/ai/feedback` (Explain-it, records an attempt).
+
+## Lecture packs (prepared lectures, no AI)
+
+A lecture pack is one lecture as JSON (`lib/teach/pack.ts`, format `4rge-lecture-pack@1`): slide text, class files and finished topic drafts in exactly the shape the AI generator returns (`TopicDraftSchema`). The teacher imports it on the Lectures page ("Import a lecture pack", `POST /api/teach/classes/[classId]/packs`, owner-only). It goes through the same `saveTopicDraft` as AI drafts: examples are compile-checked on the DartPad backend (no AI fix), exercises and their secrets are stored the same way, and the lecture lands as a draft to review, verify and publish.
+
+Authoring: `node scripts/build-packs.mjs <srcDir> <outDir>` turns folders of `lecture.json` + real `.dart` files (strings starting with `@` are file references; `pdf` fills the slide text) into packs. Packs made from a teacher's material live with that material (the git-ignored `/assets`), never in the repo; the committed demo pack in `e2e/fixtures/packs` is made-up content for tests.
+
+Hidden runners (teacher verify, console programs) keep their frame inside the viewport, transparent and `inert`: Chrome stops rendering cross-origin iframes that are off screen, so a Flutter check there never ran.

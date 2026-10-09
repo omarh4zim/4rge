@@ -10,6 +10,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useImperativeHandle,
   useRef,
   useState,
@@ -19,6 +20,7 @@ import dynamic from 'next/dynamic';
 import { clearDraft, readDraft, writeDraft } from '@/lib/code/drafts';
 import { Console } from './Console';
 import { PhoneFrame } from './PhoneFrame';
+import { RunFrame } from './RunFrame';
 import { RunnerToolbar } from './RunnerToolbar';
 import { useHydrated, useRunner, useRunnerState } from './hooks';
 import type { Runner } from './runner';
@@ -64,8 +66,17 @@ export function CodeRunner({
   handleRef,
   autoRun = false,
   prewarm = false,
+  stdin = null,
+  runtime,
   className = '',
 }: {
+  /** Known runtime of the code; 'dart' drops the phone pane on desktop. */
+  runtime?: 'dart' | 'flutter';
+  /**
+   * Console input for stdin.readLineSync(). When not null, an Input box is
+   * shown (one answer per line) and fed to the program on every run.
+   */
+  stdin?: string | null;
   initialCode: string;
   readOnly?: boolean;
   /** Analysis-server squiggles/completion/hover/format; needs a signed-in user. */
@@ -122,6 +133,11 @@ export function CodeRunner({
     return () => clearTimeout(t);
   }, [prewarm, runner]);
 
+  const inputId = useId();
+  const [input, setInput] = useState(stdin ?? '');
+  // Set synchronously so an autoRun on mount already has the input.
+  runner.setStdin(stdin === null ? null : input);
+
   // A ref, not state: Strict Mode mounts effects twice in dev and this must run once.
   const autoRan = useRef(false);
   useEffect(() => {
@@ -129,6 +145,26 @@ export function CodeRunner({
     autoRan.current = true;
     void runner.run(code.current);
   }, [autoRun, runner]);
+
+  const inputBox =
+    stdin === null ? null : (
+      <div className="flex shrink-0 items-start gap-3 border-b border-line bg-surface px-3 py-2">
+        <label
+          htmlFor={`${inputId}-stdin`}
+          className="pt-1.5 text-[13px] font-bold text-muted"
+        >
+          Input
+        </label>
+        <textarea
+          id={`${inputId}-stdin`}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          rows={Math.min(4, Math.max(1, input.split('\n').length))}
+          placeholder="What you'd type in the terminal, one answer per line"
+          className="min-h-8 flex-1 resize-y rounded-[var(--radius-sm)] border border-line bg-[#0a101d] px-2.5 py-1.5 font-mono text-[13.5px] focus:border-straw/60 focus:outline-none"
+        />
+      </div>
+    );
 
   useImperativeHandle(handleRef, () => ({ getCode, runner }), [
     getCode,
@@ -239,15 +275,38 @@ export function CodeRunner({
 
   if (compact) {
     return (
-      <div className={`flex flex-col border border-border bg-bg ${className}`}>
+      <div
+        className={`flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-line bg-bg ${className}`}
+      >
         {toolbar}
+        {inputBox}
         <div className="h-64">{editor}</div>
-        <PhoneFrame
+        {runtime !== 'dart' ? (
+          <PhoneFrame
+            runner={runner}
+            showControls={false}
+            className={`border-t border-line ${mode === 'dart' ? 'h-32' : 'h-[28rem]'}`}
+          />
+        ) : (
+          <HiddenFrame runner={runner} />
+        )}
+        <Console runner={runner} className="h-44 border-t border-line" />
+      </div>
+    );
+  }
+
+  if (desktop && runtime === 'dart') {
+    // Console programs have no screen: the editor gets the full width.
+    return (
+      <div className={`flex min-h-0 flex-col ${className}`}>
+        {toolbar}
+        {inputBox}
+        <div className="min-h-0 flex-1">{editor}</div>
+        <HiddenFrame runner={runner} />
+        <Console
           runner={runner}
-          showControls={false}
-          className={`border-t border-border ${mode === 'dart' ? 'h-32' : 'h-[28rem]'}`}
+          className="h-56 shrink-0 border-t border-line"
         />
-        <Console runner={runner} className="h-44 border-t border-border" />
       </div>
     );
   }
@@ -256,6 +315,7 @@ export function CodeRunner({
     return (
       <div className={`flex min-h-0 flex-col ${className}`}>
         {toolbar}
+        {inputBox}
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,3fr)_minmax(320px,2fr)]">
           <div className="min-h-0 border-r border-border">{editor}</div>
           <PhoneFrame runner={runner} />
@@ -277,6 +337,7 @@ export function CodeRunner({
   return (
     <div className={`flex min-h-0 flex-col ${className}`}>
       {toolbar}
+      {inputBox}
       <div
         role="tablist"
         aria-label="Sandbox panes"
@@ -326,6 +387,18 @@ export function CodeRunner({
       >
         <Console runner={runner} collapsible={false} className="flex-1" />
       </div>
+    </div>
+  );
+}
+
+/** Console programs still run inside the sandboxed frame; it just isn't shown. */
+function HiddenFrame({ runner }: { runner: Runner }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed -left-[9999px] top-0 h-40 w-40 overflow-hidden"
+    >
+      <RunFrame runner={runner} />
     </div>
   );
 }

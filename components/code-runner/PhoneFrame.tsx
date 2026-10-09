@@ -15,9 +15,9 @@ import type { Runner } from './runner';
 
 /** Doc 05 phone simulator: logical sizes, rotate, zoom, Android-style chrome. */
 const DEVICES = {
-  small: { label: 'Small · 360', w: 360, h: 780 },
-  regular: { label: 'Regular · 390', w: 390, h: 844 },
-  large: { label: 'Large · 430', w: 430, h: 932 },
+  small: { label: 'Small phone (360)', w: 360, h: 780 },
+  regular: { label: 'Phone (390)', w: 390, h: 844 },
+  large: { label: 'Large phone (430)', w: 430, h: 932 },
 } as const;
 type DeviceId = keyof typeof DEVICES;
 type Zoom = 'fit' | '0.5' | '0.75' | '1';

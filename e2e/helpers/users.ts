@@ -137,6 +137,18 @@ export async function addClassContent(classId: string) {
     .select('id')
     .single();
   if (le) throw le;
+  const { error: sle } = await admin
+    .from('lecture_slides')
+    .insert(
+      [
+        'Intermediate Dart programming',
+        'OOP in Dart',
+        'Create a simple class: class Circle { double radius; Circle(this.radius); }',
+        'Private class fields: prefix the name with _',
+        'Console input: String? name = stdin.readLineSync();',
+      ].map((text, i) => ({ lecture_id: lecture.id, number: i + 1, text }))
+    );
+  if (sle) throw sle;
   const { data: topic, error: te } = await admin
     .from('topics')
     .insert({
@@ -151,11 +163,23 @@ export async function addClassContent(classId: string) {
         sections: [
           {
             heading: 'What a class is',
-            body: 'A class is a blueprint. Each object built from it has its own values.',
+            body: 'A class is a **blueprint**. Each object built from it has its own values.\n\n- The constructor `Circle(this.radius)` sets the field.\n- You create objects without `new`.',
             slides: [3],
           },
+          {
+            heading: 'Private fields',
+            body: 'Start a field name with `_` to make it private to the file. Read it through a **getter**.',
+            slides: [4],
+          },
         ],
-        checks: [],
+        checks: [
+          {
+            question: 'What does `7 ~/ 2` give in Dart?',
+            choices: ['3', '3.5', '4'],
+            answer: 0,
+            why: '`~/` divides and keeps only the whole part.',
+          },
+        ],
       },
     })
     .select('id')
@@ -171,6 +195,23 @@ export async function addClassContent(classId: string) {
       runtime: 'dart',
       stdin: '19\n',
       compile_ok: true,
+      origin: 'slides',
+      slides: [5],
+      walkthrough: [
+        { from: 1, to: 1, text: 'dart:io gives us stdin, the keyboard.' },
+        {
+          from: 4,
+          to: 5,
+          text: 'readLineSync() reads one line as text; int.parse turns it into a number.',
+        },
+        { from: 6, to: 6, text: 'The $ puts the value of age into the text.' },
+      ],
+      predict: {
+        question: 'If you type 19, what does the last line print?',
+        choices: ['Your age is 19', 'Your age is age', '19'],
+        answer: 0,
+        why: '$age is replaced by the value.',
+      },
     })
     .select('id')
     .single();

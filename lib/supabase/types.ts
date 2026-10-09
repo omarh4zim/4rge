@@ -961,6 +961,23 @@ export type Database = {
           title: string;
         }[];
       };
+      my_classes: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          code_label: string;
+          id: string;
+          is_owner: boolean;
+          joined_at: string;
+          status: Database['public']['Enums']['course_status'];
+          students: number;
+          teacher_name: string;
+          term: string;
+          title: string;
+          topics_got_it: number;
+          topics_learning: number;
+          topics_published: number;
+        }[];
+      };
       open_topic: {
         Args: { p_topic_id: string };
         Returns: Database['public']['Enums']['topic_level'];

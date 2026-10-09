@@ -1,10 +1,9 @@
 'use client';
 
 /**
- * A Dart/Flutter code block in a lesson or material with a Run button (doc 13 §3,
- * doc 05 item viewer). Clicking Run swaps the static block for an inline, editable
- * CodeRunner that compiles and runs it for real. Edits here are a scratch copy;
- * nothing is saved.
+ * A Dart/Flutter code block with a Run button. Clicking Run swaps the static
+ * block for an inline, editable CodeRunner that compiles and runs it for
+ * real. Edits are a scratch copy; nothing is saved.
  */
 
 import { useState } from 'react';
@@ -16,7 +15,7 @@ const CodeRunner = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-[34rem] animate-pulse border border-border bg-surface motion-reduce:animate-none" />
+      <div className="h-[34rem] animate-pulse rounded-[var(--radius-md)] border border-line bg-surface motion-reduce:animate-none" />
     ),
   }
 );
@@ -32,28 +31,27 @@ export function RunnableBlock({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="my-4">
-      <div className="flex items-center justify-between border border-b-0 border-border bg-elevated px-3 py-1.5">
-        <span className="text-[12px] text-muted">{lang}</span>
-        {open ? (
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="inline-flex h-11 items-center gap-1.5 px-2 text-[12px] font-bold text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-cyan"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden /> Close
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="inline-flex h-11 items-center gap-1.5 border border-cyan px-3 text-[12px] font-bold text-cyan hover:bg-cyan hover:text-black focus-visible:outline-2 focus-visible:outline-cyan"
-          >
-            <Play className="h-3.5 w-3.5" aria-hidden /> Run
-          </button>
-        )}
+    <div className="not-prose my-4">
+      <div className="flex items-center justify-between rounded-t-[var(--radius-md)] border border-b-0 border-line bg-raised px-3 py-1">
+        <span className="text-[12.5px] text-muted">{lang}</span>
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          className="inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-bold text-ember-hot hover:bg-ember/10"
+        >
+          {open ? (
+            <X className="size-3.5" aria-hidden />
+          ) : (
+            <Play className="size-3.5" aria-hidden />
+          )}
+          {open ? 'Close' : 'Run'}
+        </button>
       </div>
-      {open ? <CodeRunner initialCode={code} compact autoRun /> : children}
+      {open ? (
+        <CodeRunner initialCode={code} compact autoRun />
+      ) : (
+        <div className="[&_pre]:!mt-0 [&_pre]:!rounded-t-none">{children}</div>
+      )}
     </div>
   );
 }

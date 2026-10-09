@@ -239,15 +239,37 @@ export function CodeEditor({
     monaco.editor.defineTheme('4rge-dark', {
       base: 'vs-dark',
       inherit: true,
+      // Forge palette (docs/05-design.md): keywords glow ember, strings are
+      // straw, types tempered blue, numbers violet, comments faint steel.
       rules: [
-        { token: 'keyword', foreground: '00F0FF', fontStyle: 'bold' },
-        { token: 'string', foreground: '00FF66' },
-        { token: 'number', foreground: 'FFC94D' },
-        { token: 'comment', foreground: '8A92A6', fontStyle: 'italic' },
+        { token: 'keyword', foreground: 'FF8F4D' },
+        { token: 'string', foreground: 'F5C451' },
+        { token: 'number', foreground: 'C3A6FF' },
+        { token: 'type.identifier', foreground: '8FB0FF' },
+        { token: 'comment', foreground: '63739A', fontStyle: 'italic' },
+        { token: 'annotation', foreground: 'A57CF0' },
       ],
       colors: {
-        'editor.background': '#0B0D12',
-        'editor.lineHighlightBackground': '#12151C',
+        'editor.background': '#0A101D',
+        'editor.foreground': '#EEF2FA',
+        'editor.lineHighlightBackground': '#121B2E',
+        'editorLineNumber.foreground': '#3A4A70',
+        'editorLineNumber.activeForeground': '#94A3C4',
+        'editorCursor.foreground': '#FF8F4D',
+        'editor.selectionBackground': '#F5C45140',
+        'editorIndentGuide.background1': '#1A2540',
+        'editorBracketMatch.border': '#F5C45199',
+        'editorWidget.background': '#1A2540',
+        'editorWidget.border': '#2A3756',
+        'editorSuggestWidget.background': '#1A2540',
+        'editorSuggestWidget.border': '#2A3756',
+        'editorSuggestWidget.selectedBackground': '#21304F',
+        'editorHoverWidget.background': '#1A2540',
+        'editorHoverWidget.border': '#2A3756',
+        'editorError.foreground': '#F2545B',
+        'editorWarning.foreground': '#F5C451',
+        'scrollbarSlider.background': '#2A375680',
+        'scrollbarSlider.hoverBackground': '#3A4A70',
       },
     });
   };
@@ -275,9 +297,7 @@ export function CodeEditor({
       onChange={(v) => onChange?.(v ?? '')}
       beforeMount={beforeMount}
       onMount={onMount}
-      loading={
-        <div className="h-full w-full animate-pulse border border-border bg-surface" />
-      }
+      loading={<div className="h-full w-full animate-pulse bg-[#0a101d]" />}
       options={{
         ariaLabel: label,
         readOnly,

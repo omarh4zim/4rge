@@ -11,15 +11,15 @@ export const STATUS_TEXT: Record<RunStatus, string> = {
   starting: 'Starting…',
   running: 'Running',
   reloading: 'Hot reloading…',
-  error: 'Error · see console',
+  error: 'Error: see the console',
 };
 
 const STATUS_COLOR: Record<RunStatus, string> = {
-  idle: 'text-muted',
-  compiling: 'text-amber',
-  starting: 'text-amber',
-  running: 'text-green',
-  reloading: 'text-amber',
+  idle: 'text-faint',
+  compiling: 'text-straw',
+  starting: 'text-straw',
+  running: 'text-temper',
+  reloading: 'text-straw',
   error: 'text-danger',
 };
 
@@ -49,8 +49,8 @@ export function RunnerToolbar({
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`}>
       <Button
-        variant="primary"
-        className="h-11"
+        variant="heat"
+        className="h-10"
         onClick={() => runner.run(getCode())}
         disabled={busy}
         title="Run (Ctrl/Cmd+Enter)"
@@ -59,8 +59,8 @@ export function RunnerToolbar({
       </Button>
       {canReload && (
         <Button
-          variant="secondary"
-          className="h-11"
+          variant="steel"
+          className="h-10"
           onClick={() => runner.reload(getCode())}
           disabled={busy || !appAlive || mode !== 'flutter'}
           title="Hot reload keeps the app's state (Ctrl/Cmd+S)"
@@ -71,8 +71,8 @@ export function RunnerToolbar({
         </Button>
       )}
       <Button
-        variant="outline"
-        className="h-11"
+        variant="ghost"
+        className="h-10"
         onClick={() => runner.restart(getCode())}
         disabled={busy || !hasRun}
         title="Restart from a clean state"
@@ -86,7 +86,7 @@ export function RunnerToolbar({
         role="status"
         data-testid="run-status"
         data-status={status}
-        className={`ml-auto font-mono text-xs ${STATUS_COLOR[status]}`}
+        className={`ml-auto text-[13px] font-bold ${STATUS_COLOR[status]}`}
       >
         {STATUS_TEXT[status]}
       </span>

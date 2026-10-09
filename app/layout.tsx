@@ -10,23 +10,27 @@ import './globals.css';
 const display = Big_Shoulders({
   variable: '--font-big-shoulders',
   subsets: ['latin'],
+  adjustFontFallback: false,
   axes: ['opsz'],
 });
 
 const stamp = Big_Shoulders_Stencil({
   variable: '--font-big-shoulders-stencil',
   subsets: ['latin'],
+  adjustFontFallback: false,
   weight: ['800'],
 });
 
 const body = Atkinson_Hyperlegible_Next({
   variable: '--font-atkinson',
   subsets: ['latin'],
+  adjustFontFallback: false,
 });
 
 const mono = Atkinson_Hyperlegible_Mono({
   variable: '--font-atkinson-mono',
   subsets: ['latin'],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {

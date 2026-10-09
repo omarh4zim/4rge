@@ -20,9 +20,18 @@ export type ServiceResult =
   | { ok: false; kind: 'unavailable'; message: string };
 
 export const DEFAULT_COMPILE_URL = 'https://stable.api.dartpad.dev';
-const TIMEOUT_MS = 20_000;
+// Compiles of Flutter programs (plus checks) can take several seconds on a
+// busy public instance; editor helpers should stay snappy.
+const TIMEOUT_MS: Record<ServiceEndpoint, number> = {
+  analyze: 15_000,
+  format: 10_000,
+  complete: 8_000,
+  document: 8_000,
+  compileNewDDC: 35_000,
+  compileNewDDCReload: 35_000,
+};
 
-export async function callCompileService(
+async function once(
   endpoint: ServiceEndpoint,
   body: Record<string, unknown>
 ): Promise<ServiceResult> {
@@ -38,7 +47,7 @@ export async function callCompileService(
         ...(token ? { 'x-compile-token': token } : {}),
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(TIMEOUT_MS[endpoint]),
       cache: 'no-store',
     });
   } catch (e) {
@@ -62,4 +71,18 @@ export async function callCompileService(
     };
   }
   return { ok: true, data: await res.json() };
+}
+
+/**
+ * One call, retried once after a short pause when the backend is unreachable
+ * or errors (a shared public instance has blips). Compile errors are final.
+ */
+export async function callCompileService(
+  endpoint: ServiceEndpoint,
+  body: Record<string, unknown>
+): Promise<ServiceResult> {
+  const first = await once(endpoint, body);
+  if (first.ok || first.kind === 'compile') return first;
+  await new Promise((r) => setTimeout(r, 900));
+  return once(endpoint, body);
 }

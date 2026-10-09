@@ -123,7 +123,7 @@ describe('gemini client retries', () => {
     });
     fetchMock.mockImplementation(async () => status(429, daily));
     const err = await call().catch((e) => e);
-    expect(err.kind).toBe('quota');
+    expect(err.kind).toBe('daily');
     expect(err.message).toMatch(/allowance is used up/);
     expect(modelsCalled()).toEqual([DEFAULT_MODEL, DEFAULT_FALLBACK_MODEL]);
   });

@@ -26,7 +26,8 @@ export type Content = { role: 'user' | 'model'; parts: Part[] };
 export class AiError extends Error {
   constructor(
     message: string,
-    readonly kind: 'config' | 'quota' | 'blocked' | 'upstream' | 'format'
+    readonly kind:
+      'config' | 'quota' | 'daily' | 'blocked' | 'upstream' | 'format'
   ) {
     super(message);
   }
@@ -72,6 +73,10 @@ export function rateLimitWaitMs(body: string): number | null {
     /retry in (\d+(?:\.\d+)?)s/i.exec(body);
   return m ? Math.ceil(Number(m[1]) * 1000) : null;
 }
+
+/** The UI adds when it comes back, in the student's own time (lib/ai/reset.ts). */
+export const DAILY_QUOTA_MESSAGE =
+  "Today's free AI allowance is used up. Checks, hints and practice still work.";
 
 /** A daily cap (free tier, resets at midnight Pacific), not a per-minute one. */
 export function isDailyQuota(body: string): boolean {
@@ -146,12 +151,12 @@ async function post(
     }
   }
   if (last?.status === 429)
-    throw new AiError(
-      isDailyQuota(last.text)
-        ? "Today's free AI allowance is used up. It resets at midnight Pacific time; Checks, hints and practice still work."
-        : 'The AI is busy right now. Try again in a minute.',
-      'quota'
-    );
+    throw isDailyQuota(last.text)
+      ? new AiError(DAILY_QUOTA_MESSAGE, 'daily')
+      : new AiError(
+          'The AI is busy right now. Try again in a minute.',
+          'quota'
+        );
   throw new AiError(
     'The AI is overloaded right now. Try again in a minute.',
     'upstream'

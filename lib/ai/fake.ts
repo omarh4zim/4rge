@@ -4,6 +4,8 @@
  * (storage, compiling, checks) without a network call.
  */
 
+import { AiError, DAILY_QUOTA_MESSAGE } from './gemini';
+
 export type FakeTask =
   'outline' | 'topic' | 'fix' | 'explainError' | 'explainFeedback' | 'pulse';
 
@@ -210,6 +212,9 @@ export function fakeJson(task: FakeTask, user: string): unknown {
 }
 
 export async function* fakeStream(question: string): AsyncGenerator<string> {
+  // Lets e2e tests see what students get when the free allowance runs out.
+  if (question.includes('[fake:quota]'))
+    throw new AiError(DAILY_QUOTA_MESSAGE, 'daily');
   const answer = `Good question. Let's think it through step by step. ${
     /solution|answer/i.test(question)
       ? "I can't give you the full solution, but here's a hint: "

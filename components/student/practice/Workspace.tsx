@@ -32,6 +32,7 @@ import {
   summarizeOutcome,
   type CheckOutcome,
 } from '@/lib/code/check-result';
+import { dailyAllowanceMessage } from '@/lib/ai/reset';
 import { KIND_TEXT } from '@/lib/student/labels';
 import { cn } from '@/lib/utils';
 
@@ -67,7 +68,7 @@ export function Workspace({
   initiallyPassed,
   initialFailures,
   next,
-  dailyLimit,
+  questionsLeft,
   isOwner,
 }: {
   classId: string;
@@ -77,7 +78,7 @@ export function Workspace({
   initiallyPassed: boolean;
   initialFailures: number;
   next: { id: string; title: string } | null;
-  dailyLimit: number;
+  questionsLeft: number | null;
   isOwner: boolean;
 }) {
   const runner = useRef<CodeRunnerHandle | null>(null);
@@ -222,6 +223,7 @@ export function Workspace({
       }),
     });
     const body = (await res.json().catch(() => null)) as {
+      error?: string;
       explanation?: string;
       hint?: string;
       message?: string;
@@ -230,7 +232,12 @@ export function Workspace({
     setExplain(
       res.ok && body?.explanation
         ? { explanation: body.explanation, hint: body.hint ?? '' }
-        : { error: body?.message ?? 'No explanation right now. Ask the tutor.' }
+        : {
+            error:
+              body?.error === 'ai_daily'
+                ? dailyAllowanceMessage()
+                : (body?.message ?? 'No explanation right now. Try again.'),
+          }
     );
   }
 
@@ -543,7 +550,7 @@ export function Workspace({
             exerciseId={exercise.id}
             getCode={() => runner.current?.getCode() ?? exercise.starter_code}
             getLastResult={lastResult}
-            dailyLimit={dailyLimit}
+            questionsLeft={questionsLeft}
             handleRef={tutor}
             className="h-[calc(100dvh-8rem)]"
           />
@@ -564,7 +571,7 @@ export function Workspace({
               exerciseId={exercise.id}
               getCode={() => runner.current?.getCode() ?? exercise.starter_code}
               getLastResult={lastResult}
-              dailyLimit={dailyLimit}
+              questionsLeft={questionsLeft}
               handleRef={tutor}
               className="h-full"
             />

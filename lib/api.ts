@@ -40,10 +40,15 @@ export async function limited(kind: LimitKind, userId: string) {
 export function errorResponse(e: unknown) {
   if (e instanceof ImportError) return fail(e.status, 'import', e.message);
   if (e instanceof AiError) {
-    const status = e.kind === 'quota' ? 429 : e.kind === 'config' ? 503 : 502;
+    const status =
+      e.kind === 'quota' || e.kind === 'daily'
+        ? 429
+        : e.kind === 'config'
+          ? 503
+          : 502;
     return fail(
       status,
-      'ai',
+      e.kind === 'daily' ? 'ai_daily' : 'ai',
       e.kind === 'config' ? 'AI is not set up on this server yet.' : e.message
     );
   }

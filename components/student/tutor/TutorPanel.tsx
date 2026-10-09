@@ -5,6 +5,7 @@ import { ArrowUp, Sparkles } from 'lucide-react';
 import { Markdown } from '@/components/content/Markdown';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/states';
+import { dailyAllowanceMessage } from '@/lib/ai/reset';
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 
@@ -33,7 +34,7 @@ export function TutorPanel({
   exerciseId = null,
   getCode,
   getLastResult,
-  dailyLimit,
+  questionsLeft,
   handleRef,
   className,
 }: {
@@ -42,7 +43,7 @@ export function TutorPanel({
   exerciseId?: string | null;
   getCode?: () => string;
   getLastResult?: () => string | null;
-  dailyLimit: number;
+  questionsLeft: number | null;
   handleRef?: React.Ref<TutorHandle>;
   className?: string;
 }) {
@@ -50,8 +51,14 @@ export function TutorPanel({
   const [loaded, setLoaded] = useState(false);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
-  const [left, setLeft] = useState<string | null>(null);
+  // Questions left today; null means the owner previewing (no limit).
+  const [left, setLeft] = useState<string>(
+    questionsLeft === null ? 'unlimited' : String(questionsLeft)
+  );
   const [notice, setNotice] = useState<string | null>(null);
+  // No answer yet after a few seconds: the free AI is queueing (per-minute
+  // limit), so say so instead of leaving bare dots.
+  const [slow, setSlow] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
 
   // This student's earlier thread for this topic/exercise (RLS: own rows only).
@@ -93,6 +100,8 @@ export function TutorPanel({
     setNotice(null);
     setDraft('');
     setBusy(true);
+    setSlow(false);
+    const slowTimer = setTimeout(() => setSlow(true), 8000);
     setMessages((m) => [
       ...m,
       { role: 'user', content: text },
@@ -113,21 +122,28 @@ export function TutorPanel({
       });
       if (!res.ok || !res.body) {
         const body = (await res.json().catch(() => null)) as {
+          error?: string;
           message?: string;
         } | null;
         setMessages((m) => m.slice(0, -2));
         setDraft(text);
+        if (body?.error === 'quota') setLeft('0');
         setNotice(
-          body?.message ?? "The tutor couldn't answer right now. Try again."
+          body?.error === 'ai_daily'
+            ? dailyAllowanceMessage()
+            : (body?.message ??
+                "The tutor couldn't answer right now. Try again.")
         );
         return;
       }
-      setLeft(res.headers.get('X-Questions-Left'));
+      setLeft(res.headers.get('X-Questions-Left') ?? left);
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        clearTimeout(slowTimer);
+        setSlow(false);
         const chunk = decoder.decode(value, { stream: true });
         setMessages((m) => {
           const copy = m.slice();
@@ -141,6 +157,8 @@ export function TutorPanel({
     } catch {
       setNotice('Connection lost. Check your internet and ask again.');
     } finally {
+      clearTimeout(slowTimer);
+      setSlow(false);
       setBusy(false);
     }
   }
@@ -164,7 +182,7 @@ export function TutorPanel({
         <p className="ml-auto text-[12.5px] text-muted">
           {left === 'unlimited'
             ? 'Preview: unlimited'
-            : `${left ?? dailyLimit} questions left today`}
+            : `${left} questions left today`}
         </p>
       </header>
 
@@ -212,13 +230,20 @@ export function TutorPanel({
                   {m.content}
                 </Markdown>
               ) : (
-                <span
-                  className="inline-flex gap-1"
-                  aria-label="The tutor is thinking"
-                >
-                  <span className="size-1.5 animate-bounce rounded-full bg-tutor [animation-delay:-0.2s]" />
-                  <span className="size-1.5 animate-bounce rounded-full bg-tutor [animation-delay:-0.1s]" />
-                  <span className="size-1.5 animate-bounce rounded-full bg-tutor" />
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span
+                    className="inline-flex gap-1"
+                    aria-label="The tutor is thinking"
+                  >
+                    <span className="size-1.5 animate-bounce rounded-full bg-tutor [animation-delay:-0.2s]" />
+                    <span className="size-1.5 animate-bounce rounded-full bg-tutor [animation-delay:-0.1s]" />
+                    <span className="size-1.5 animate-bounce rounded-full bg-tutor" />
+                  </span>
+                  {slow && (
+                    <span className="text-[13.5px] text-muted">
+                      Lots of questions right now. Your answer is on its way…
+                    </span>
+                  )}
                 </span>
               )}
             </div>

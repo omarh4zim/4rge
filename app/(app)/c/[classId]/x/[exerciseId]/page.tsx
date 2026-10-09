@@ -7,6 +7,7 @@ import {
 import { ErrorState } from '@/components/ui/states';
 import { requireOnboardedUser } from '@/lib/auth/require-user';
 import { exerciseView } from '@/lib/student/queries';
+import { questionsToday } from '@/lib/tutor/context';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,7 +66,15 @@ export default async function ExercisePage({
       initiallyPassed={data.passed}
       initialFailures={data.failures}
       next={data.next ? { id: data.next.id, title: data.next.title } : null}
-      dailyLimit={data.course.tutor_daily_limit}
+      questionsLeft={
+        data.course.owner_id === user.id
+          ? null
+          : Math.max(
+              0,
+              data.course.tutor_daily_limit -
+                (await questionsToday(user.id, classId))
+            )
+      }
       isOwner={data.course.owner_id === user.id}
     />
   );

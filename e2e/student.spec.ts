@@ -173,6 +173,27 @@ test('tutor answers in a stream and counts down the daily questions', async ({
   });
   await expect(page.getByText('29 questions left today')).toBeVisible();
   await page.screenshot({ path: `${DIR}/10-tutor.png` });
+
+  // Google's free allowance used up: a plain message, the question stays in
+  // the box to send later, and it doesn't use up one of the student's own.
+  const box = page.getByRole('textbox', { name: 'Ask the tutor' });
+  await box.fill('[fake:quota] Why does my loop stop?');
+  await box.press('Enter');
+  await expect(
+    page.getByText(
+      /Today's free AI allowance is used up\. It's back at \d{1,2}:\d{2}/
+    )
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(box).toHaveValue('[fake:quota] Why does my loop stop?');
+  await expect(page.getByText('29 questions left today')).toBeVisible();
+  await page.screenshot({
+    path: 'docs/verification/V8/06-tutor-allowance-used.png',
+  });
+  // After a reload: nothing was saved, and the count is still right.
+  await page.reload();
+  await expect(page.getByText('Good question.')).toBeVisible();
+  await expect(page.getByText('Why does my loop stop?')).toHaveCount(0);
+  await expect(page.getByText('29 questions left today')).toBeVisible();
 });
 
 test('exam prep: skip through and get weak topics', async ({ page }) => {

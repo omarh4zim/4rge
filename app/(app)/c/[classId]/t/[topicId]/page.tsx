@@ -21,6 +21,7 @@ import { EmptyState, ErrorState, Notice } from '@/components/ui/states';
 import { requireOnboardedUser } from '@/lib/auth/require-user';
 import { KIND_TEXT } from '@/lib/student/labels';
 import { topicRoom } from '@/lib/student/queries';
+import { questionsToday } from '@/lib/tutor/context';
 import { cn } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
@@ -362,7 +363,15 @@ export default async function TopicPage({
         <TutorDock
           courseId={classId}
           topicId={topic.id}
-          dailyLimit={course.tutor_daily_limit}
+          questionsLeft={
+            isOwner
+              ? null
+              : Math.max(
+                  0,
+                  course.tutor_daily_limit -
+                    (await questionsToday(user.id, classId))
+                )
+          }
         />
       </aside>
     </div>

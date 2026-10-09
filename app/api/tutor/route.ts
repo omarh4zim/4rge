@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { fail, limited, readJson, sessionUser } from '@/lib/api';
+import { errorResponse, fail, limited, readJson, sessionUser } from '@/lib/api';
 import { aiEnabled, streamText } from '@/lib/ai';
 import { tutorSystem } from '@/lib/ai/prompts';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -21,6 +21,10 @@ const body = z.object({
  * POST /api/tutor (docs/00-vision.md §5): one student question, answered as a
  * text stream. Quota per class per day, logged for the teacher (anonymized by
  * default), grounded in the class's published material only.
+ *
+ * The question is saved (and counted) only once the AI has started answering:
+ * when Gemini is busy or its free daily allowance is used up, the student gets
+ * a plain message, keeps their question to send again, and loses nothing.
  */
 export async function POST(req: Request) {
   const s = await sessionUser();
@@ -75,7 +79,7 @@ export async function POST(req: Request) {
   q = b.exerciseId
     ? q.eq('exercise_id', b.exerciseId)
     : loaded.topicId
-      ? q.eq('topic_id', loaded.topicId)
+      ? q.eq('topic_id', loaded.topicId).is('exercise_id', null)
       : q.is('topic_id', null);
   const { data: past } = await q;
   const history = [
@@ -85,6 +89,24 @@ export async function POST(req: Request) {
     })),
     { role: 'user' as const, content: b.message },
   ];
+
+  // Wait for the first piece of the answer before saving anything.
+  const system = tutorSystem(loaded.context);
+  const answer = streamText({ system, history, signal: req.signal });
+  let first: IteratorResult<string>;
+  try {
+    first = await answer.next();
+  } catch (e) {
+    if (req.signal.aborted) return new Response(null, { status: 499 });
+    return errorResponse(e);
+  }
+  if (first.done || !first.value)
+    return fail(
+      502,
+      'ai',
+      "The tutor couldn't answer that. Try asking another way."
+    );
+  const opening: string = first.value;
 
   const admin = createAdminClient();
   const row = {
@@ -96,37 +118,39 @@ export async function POST(req: Request) {
   await admin
     .from('tutor_messages')
     .insert({ ...row, role: 'user', content: b.message });
+  const left = isOwner
+    ? 'unlimited'
+    : String(
+        Math.max(
+          0,
+          course.tutor_daily_limit -
+            (await questionsToday(s.user.id, b.courseId))
+        )
+      );
 
-  const system = tutorSystem(loaded.context);
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      let answer = '';
+      let text = opening;
+      controller.enqueue(encoder.encode(opening));
       try {
-        for await (const chunk of streamText({
-          system,
-          history,
-          signal: req.signal,
-        })) {
-          answer += chunk;
-          controller.enqueue(encoder.encode(chunk));
+        for (;;) {
+          const next = await answer.next();
+          if (next.done) break;
+          text += next.value;
+          controller.enqueue(encoder.encode(next.value));
         }
       } catch (e) {
         console.error('tutor stream failed:', e);
-        const note = answer
-          ? '\n\n_(The answer was cut off. Ask again to continue.)_'
-          : "Sorry, I couldn't answer right now. Try again in a moment.";
-        answer += note;
+        const note = '\n\n_(The answer was cut off. Ask again to continue.)_';
+        text += note;
         controller.enqueue(encoder.encode(note));
       } finally {
-        if (answer.trim())
-          await admin
-            .from('tutor_messages')
-            .insert({
-              ...row,
-              role: 'assistant',
-              content: answer.slice(0, 20_000),
-            });
+        await admin.from('tutor_messages').insert({
+          ...row,
+          role: 'assistant',
+          content: text.slice(0, 20_000),
+        });
         controller.close();
       }
     },
@@ -135,15 +159,7 @@ export async function POST(req: Request) {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',
       'Cache-Control': 'no-store',
-      'X-Questions-Left': isOwner
-        ? 'unlimited'
-        : String(
-            Math.max(
-              0,
-              course.tutor_daily_limit -
-                (await questionsToday(s.user.id, b.courseId))
-            )
-          ),
+      'X-Questions-Left': left,
     },
   });
 }

@@ -65,6 +65,34 @@ async function setLecture(
   if (error) throw new ImportError(error.message, 500);
 }
 
+/**
+ * Once no topic is pending or generating, the import is over: ready to
+ * review (failed topics show in the editor with Regenerate), or failed when
+ * not one topic could be written.
+ */
+async function settleLecture(
+  supabase: Client,
+  lectureId: string,
+  lastError: string | null
+) {
+  const { data } = await supabase
+    .from('topics')
+    .select('gen_status')
+    .eq('lecture_id', lectureId);
+  const states = (data ?? []).map((t) => t.gen_status);
+  if (states.some((g) => g === 'pending' || g === 'generating')) return;
+  await setLecture(
+    supabase,
+    lectureId,
+    states.length && states.every((g) => g === 'failed')
+      ? {
+          import_status: 'failed',
+          import_error: lastError ?? 'No topic could be written.',
+        }
+      : { import_status: 'ready', import_error: null }
+  );
+}
+
 async function loadLecture(supabase: Client, id: string) {
   const [{ data }, { data: auth }] = await Promise.all([
     supabase
@@ -318,6 +346,11 @@ export async function generateTopic(supabase: Client, topicId: string) {
     .from('topics')
     .update({ gen_status: 'generating', gen_error: null })
     .eq('id', topicId);
+  if (lecture.import_status !== 'generating')
+    await setLecture(supabase, lecture.id, {
+      import_status: 'generating',
+      import_error: null,
+    });
   try {
     const allSlides = await slidesOf(supabase, lecture.id);
     const from = Math.max(1, (topic.slide_from ?? 1) - 1);
@@ -439,14 +472,7 @@ export async function generateTopic(supabase: Client, topicId: string) {
       })
       .eq('id', topicId);
 
-    // The lecture is ready once no topic is still pending/generating.
-    const { count } = await supabase
-      .from('topics')
-      .select('id', { count: 'exact', head: true })
-      .eq('lecture_id', lecture.id)
-      .in('gen_status', ['pending', 'generating']);
-    if ((count ?? 0) === 0)
-      await setLecture(supabase, lecture.id, { import_status: 'ready' });
+    await settleLecture(supabase, lecture.id, null);
 
     return {
       examples: examples.length,
@@ -454,14 +480,13 @@ export async function generateTopic(supabase: Client, topicId: string) {
       problems,
     };
   } catch (e) {
+    const message =
+      e instanceof Error ? e.message.slice(0, 500) : 'Generation failed.';
     await supabase
       .from('topics')
-      .update({
-        gen_status: 'failed',
-        gen_error:
-          e instanceof Error ? e.message.slice(0, 500) : 'Generation failed.',
-      })
+      .update({ gen_status: 'failed', gen_error: message })
       .eq('id', topicId);
+    await settleLecture(supabase, lecture.id, message).catch(() => {});
     throw e;
   }
 }

@@ -8,7 +8,8 @@
  *   { pdf?, files?: [{ path, kind }], position, label, title, summary,
  *     topics: [{ title, summary, slide_from, slide_to, card?, sections,
  *                checks, bridges, examples, exercises }] }
- * Inside it, any string that starts with "@" is replaced by that file's text
+ * Inside it, any string like "@code/x.dart" (a path ending in .dart, .txt or
+ * .md) is replaced by that file's text
  * (relative to the folder), so code lives in real .dart files, and any array
  * of strings in `body` / `prompt` / `why` / `text` is joined with newlines.
  * `pdf` (relative path) fills `slides` with the text of each page.
@@ -28,8 +29,11 @@ if (!srcDir || !outDir) {
 
 const JOINED = new Set(['body', 'prompt', 'why', 'text', 'question']);
 
+/** "@code/x.dart" is a file reference; "@override String ..." is just text. */
+const FILE_REF = /^@[^\s]+\.(dart|txt|md)$/;
+
 function resolve(value, dir, key) {
-  if (typeof value === 'string' && value.startsWith('@'))
+  if (typeof value === 'string' && FILE_REF.test(value))
     return fs.readFileSync(path.join(dir, value.slice(1)), 'utf8').replace(/\r\n/g, '\n');
   if (Array.isArray(value)) {
     if (JOINED.has(key) && value.every((v) => typeof v === 'string'))
@@ -63,11 +67,14 @@ for (const name of folders) {
   const dir = path.join(srcDir, name);
   const src = JSON.parse(fs.readFileSync(path.join(dir, 'lecture.json'), 'utf8'));
   const slides = src.pdf ? await slidesOf(path.join(dir, src.pdf)) : (src.slides ?? []);
-  const files = (src.files ?? []).map((f) => ({
-    name: path.basename(f.path),
-    kind: f.kind,
-    text: fs.readFileSync(path.join(dir, f.path), 'utf8').replace(/\r\n/g, '\n'),
-  }));
+  const files = [];
+  for (const f of src.files ?? []) {
+    const file = path.join(dir, f.path);
+    const text = file.toLowerCase().endsWith('.pdf')
+      ? (await slidesOf(file)).map((p) => p.text).join('\n\n')
+      : fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+    files.push({ name: path.basename(f.path), kind: f.kind, text: text.slice(0, 100_000) });
+  }
   const topics = src.topics.map((t) => {
     const r = resolve(t, dir, null);
     return {

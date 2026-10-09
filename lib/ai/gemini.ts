@@ -8,7 +8,16 @@ import 'server-only';
  */
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta';
-export const DEFAULT_MODEL = 'gemini-3.8-flash';
+/**
+ * Two tiers. "chat" (tutor, error explanations, feedback, pulse) runs on a
+ * fast, cheap model: in a side-by-side on the tutor prompt (2026-10-09)
+ * gemini-3.5-flash-lite answered in ~1 s, refused solutions, cited the right
+ * slides and used no thinking tokens. "import" (turning lecture PDFs into
+ * lessons) is rare and quality-sensitive, so it gets the stronger model.
+ */
+export const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+export const DEFAULT_IMPORT_MODEL = 'gemini-3.8-flash';
+export type Tier = 'chat' | 'import';
 
 export type Part =
   { text: string } | { inlineData: { mimeType: string; data: string } };
@@ -23,18 +32,20 @@ export class AiError extends Error {
   }
 }
 
-/** Used when the main model stays overloaded (503) or rate-limited (429). */
-export const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash';
+/** Used when the chat model stays overloaded (503) or rate-limited (429). */
+export const DEFAULT_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
 
-function config() {
+function config(tier: Tier) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AiError('GEMINI_API_KEY is not set', 'config');
-  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
+  const chat = process.env.GEMINI_MODEL || DEFAULT_MODEL;
   const fallback = process.env.GEMINI_FALLBACK_MODEL ?? DEFAULT_FALLBACK_MODEL;
-  return {
-    key,
-    models: fallback && fallback !== model ? [model, fallback] : [model],
-  };
+  // An overloaded import model falls back to the chat model.
+  const chain =
+    tier === 'import'
+      ? [process.env.GEMINI_IMPORT_MODEL || DEFAULT_IMPORT_MODEL, chat]
+      : [chat, fallback];
+  return { key, models: [...new Set(chain.filter(Boolean))] };
 }
 
 type GenerateBody = {
@@ -72,9 +83,10 @@ export function rateLimitWaitMs(body: string): number | null {
 async function post(
   path: string,
   body: GenerateBody,
+  tier: Tier,
   signal?: AbortSignal
 ): Promise<Response> {
-  const { key, models } = config();
+  const { key, models } = config(tier);
   let last: { status: number; text: string } | null = null;
   for (const model of models) {
     for (let attempt = 1; attempt <= TRIES_PER_MODEL; attempt++) {
@@ -162,7 +174,9 @@ export async function generateJsonRaw(opts: {
   contents: Content[];
   schema?: Record<string, unknown>;
   maxOutputTokens?: number;
+  tier?: Tier;
 }): Promise<string> {
+  const tier = opts.tier ?? 'chat';
   const body: GenerateBody = {
     systemInstruction: { parts: [{ text: opts.system }] },
     contents: opts.contents,
@@ -174,14 +188,14 @@ export async function generateJsonRaw(opts: {
   };
   let res: Response;
   try {
-    res = await post('generateContent', body);
+    res = await post('generateContent', body, tier);
   } catch (e) {
     // Older/other models may not accept responseJsonSchema: retry with the
     // schema only described in the prompt (we validate with zod anyway).
     if (e instanceof AiError && e.kind === 'format' && opts.schema) {
       delete (body.generationConfig as Record<string, unknown>)
         .responseJsonSchema;
-      res = await post('generateContent', body);
+      res = await post('generateContent', body, tier);
     } else throw e;
   }
   return textOf(await res.json());
@@ -201,6 +215,7 @@ export async function* streamTextRaw(opts: {
       contents: opts.contents,
       generationConfig: { maxOutputTokens: opts.maxOutputTokens ?? 2048 },
     },
+    'chat',
     opts.signal
   );
   const reader = res.body!.getReader();

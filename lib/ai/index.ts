@@ -4,6 +4,13 @@ import { fakeJson, fakeStream, type FakeTask } from './fake';
 import { AiError, generateJsonRaw, streamTextRaw, type Part } from './gemini';
 import { toGeminiSchema, trimToLimits } from './schemas';
 
+/** Turning lectures into lessons uses the stronger model (gemini.ts). */
+const IMPORT_TASKS: ReadonlySet<FakeTask> = new Set([
+  'outline',
+  'topic',
+  'fix',
+]);
+
 export { AiError } from './gemini';
 
 /**
@@ -40,6 +47,7 @@ export async function generateJson<T extends z.ZodType>(opts: {
       contents,
       schema,
       maxOutputTokens: opts.maxOutputTokens,
+      tier: IMPORT_TASKS.has(opts.task) ? 'import' : 'chat',
     });
     try {
       return opts.schema.parse(

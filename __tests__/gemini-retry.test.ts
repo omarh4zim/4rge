@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AiError,
   DEFAULT_FALLBACK_MODEL,
+  DEFAULT_IMPORT_MODEL,
   DEFAULT_MODEL,
   generateJsonRaw,
   rateLimitWaitMs,
@@ -104,6 +105,21 @@ describe('gemini client retries', () => {
     expect(rateLimitWaitMs('{"retryDelay": "20s"}')).toBe(20_000);
     expect(rateLimitWaitMs('Please retry in 20.844140807s.')).toBe(20_845);
     expect(rateLimitWaitMs('{}')).toBeNull();
+  });
+
+  it('import calls use the import model and fall back to the chat model', async () => {
+    fetchMock.mockResolvedValue(status(503));
+    await generateJsonRaw({
+      system: 's',
+      contents: [{ role: 'user', parts: [{ text: 'q' }] }],
+      tier: 'import',
+    }).catch(() => {});
+    expect(modelsCalled()).toEqual([
+      DEFAULT_IMPORT_MODEL,
+      DEFAULT_IMPORT_MODEL,
+      DEFAULT_MODEL,
+      DEFAULT_MODEL,
+    ]);
   });
 
   it('retries a dropped connection', async () => {

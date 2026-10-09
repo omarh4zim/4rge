@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms" updated="1 October 2026">
+    <LegalPage title="Terms" updated="9 October 2026">
       <section>
         <p>
           By creating an account you agree to these terms. They&apos;re short on
@@ -35,17 +35,17 @@ export default function TermsPage() {
         <ul>
           <li>
             Don&apos;t try to break, overload or get around the platform: no
-            attacking the compile or grading servers, no trying to read hidden
-            tests, no scraping other users&apos; data.
+            flooding the compiler or the tutor, no trying to read hidden checks
+            or solutions, no scraping other users&apos; data.
           </li>
           <li>
             Don&apos;t upload or share code meant to harm other people or their
             devices.
           </li>
           <li>
-            Your school&apos;s academic-integrity rules still apply. 4RGE
-            doesn&apos;t replace them, and teachers can see the work submitted
-            in their courses.
+            Your school&apos;s academic-integrity rules still apply. 4RGE is for
+            practice; it doesn&apos;t grade you, and teachers can see your
+            practice in their classes.
           </li>
         </ul>
       </section>
@@ -53,19 +53,20 @@ export default function TermsPage() {
       <section>
         <h2>Your work</h2>
         <p>
-          You keep ownership of the code you write. You let us store it, run it
-          to show previews and grade it, and show it to the teacher of any
-          course you submit it in. If you share a snippet publicly, anyone with
-          the link can see and copy it.
+          You keep ownership of the code you write. You let us store the code
+          you check, run it to show results, and show it to the teacher of the
+          class you practise in. The tutor&apos;s answers can be wrong; check
+          them against your class material.
         </p>
       </section>
 
       <section>
         <h2>Teachers</h2>
         <p>
-          Teachers are responsible for the content of their courses and for
-          using student work only for teaching. A teacher account gives access
-          to your own courses only, never to anyone else&apos;s.
+          Teachers upload only material they have the right to use, review the
+          AI-drafted lessons before publishing them, and use student activity
+          only for teaching. A teacher account gives access to your own classes
+          only, never to anyone else&apos;s.
         </p>
       </section>
 

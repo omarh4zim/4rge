@@ -3,17 +3,17 @@ import { ContactLine, LegalPage } from '@/components/legal/LegalPage';
 
 export const metadata: Metadata = {
   title: 'Privacy',
-  description:
-    'What 4RGE collects, why, who can see it, and how to export or delete it.',
+  description: 'What 4RGE collects, why, who can see it, and how to delete it.',
 };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="1 October 2026">
+    <LegalPage title="Privacy" updated="9 October 2026">
       <section>
         <p>
-          4RGE is a place to learn Dart and Flutter. We collect only what we
-          need to run it. We don&apos;t sell your data, and there are no ads.
+          4RGE turns your class&apos;s Flutter and Dart lectures into practice
+          and a tutor. We collect only what we need to run it. We don&apos;t
+          sell your data, and there are no ads.
         </p>
       </section>
 
@@ -23,18 +23,27 @@ export default function PrivacyPage() {
           <li>
             <strong>Account:</strong> your email address and password. The
             password is stored only as a salted hash by our auth provider; we
-            never see it. If you sign in with Google or GitHub, we get your
-            name, email and profile photo from them.
+            never see it. If you sign in with Google, we get your name, email
+            and profile photo from Google.
           </li>
           <li>
             <strong>Profile:</strong> username, display name, optional photo,
-            account type (student, teacher or self-learner) and, for teachers,
-            an optional institution.
+            account type (student or teacher) and, for teachers, an optional
+            university.
           </li>
           <li>
-            <strong>Learning activity:</strong> the courses you join, your code
-            drafts and submissions, test results, XP, streaks and achievements,
-            and snippets you save.
+            <strong>Practice:</strong> the classes you join, the topics you
+            open, the code you check and whether each Check passed, your
+            exam-prep results and any flags you send.
+          </li>
+          <li>
+            <strong>Tutor:</strong> the questions you ask the tutor and its
+            answers, kept so you can see your own conversation and so your
+            teacher can see what the class finds confusing.
+          </li>
+          <li>
+            <strong>Teachers&apos; material:</strong> the lecture slides and
+            class files a teacher uploads to their class.
           </li>
           <li>
             <strong>Security logs:</strong> your IP address with a sign-in or
@@ -48,18 +57,14 @@ export default function PrivacyPage() {
         <h2>Who can see what</h2>
         <ul>
           <li>
-            <strong>Other users</strong> see only your username, display name,
-            photo, XP and streak (for example on leaderboards). Never your
-            email.
+            <strong>Other students</strong> see nothing about you. There are no
+            public profiles and no leaderboards.
           </li>
           <li>
-            <strong>Your teacher</strong> sees your progress and submissions in
-            the courses you joined with their code, and nothing from other
-            courses.
-          </li>
-          <li>
-            <strong>Shared snippets</strong> are visible to anyone with the
-            link, but only if you choose to share them.
+            <strong>Your teacher</strong> sees your practice levels, Check
+            results and exam-prep results in the classes you joined with their
+            code. They see the questions the class asks the tutor; by default
+            without names. They see nothing from other classes.
           </li>
         </ul>
       </section>
@@ -67,19 +72,22 @@ export default function PrivacyPage() {
       <section>
         <h2>Services we use</h2>
         <p>
-          Supabase (database, sign-in and file storage), Vercel (hosting the
-          website), an email provider that delivers sign-in codes, and Google or
-          GitHub if you sign in with them. Your code runs on our own compile and
-          grading servers, isolated from your account.
+          Supabase (database, sign-in and file storage), Vercel (hosting), an
+          email provider that delivers sign-in codes, Google if you sign in with
+          it, Google&apos;s DartPad service to compile code (your code then runs
+          in your own browser, isolated from your account), and Google&apos;s
+          Gemini API for the tutor and for preparing lessons. We use
+          Gemini&apos;s paid tier, under which prompts and answers are not used
+          to train Google&apos;s models. We send the tutor your question, the
+          code on your screen and your class&apos;s material; never your email.
         </p>
       </section>
 
       <section>
         <h2>Cookies</h2>
         <p>
-          We use only the cookies needed to keep you signed in. Editor settings
-          such as font size stay in your browser. No tracking or advertising
-          cookies.
+          We use only the cookies needed to keep you signed in. Unsaved code
+          drafts stay in your browser. No tracking or advertising cookies.
         </p>
       </section>
 
@@ -87,17 +95,13 @@ export default function PrivacyPage() {
         <h2>Your choices</h2>
         <ul>
           <li>
-            <strong>Export:</strong> Settings → Account → Export my data gives
-            you everything above as a JSON file.
+            <strong>Delete:</strong> Settings, then Account, then Delete account
+            removes your account, your practice history and your tutor
+            questions. Backups age out on our provider&apos;s normal schedule.
           </li>
           <li>
-            <strong>Delete:</strong> Settings → Account → Delete account removes
-            your account and everything tied to it. Backups age out on our
-            provider&apos;s normal schedule.
-          </li>
-          <li>
-            You can change your email, password, username and sign-in methods in
-            Settings at any time.
+            You can change your email, password and username in Settings. To
+            leave a class, ask your teacher to remove you.
           </li>
         </ul>
       </section>

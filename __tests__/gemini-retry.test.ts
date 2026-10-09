@@ -4,6 +4,7 @@ import {
   DEFAULT_FALLBACK_MODEL,
   DEFAULT_MODEL,
   generateJsonRaw,
+  rateLimitWaitMs,
   retryDelay,
 } from '@/lib/ai/gemini';
 
@@ -31,7 +32,7 @@ describe('gemini client retries', () => {
   beforeEach(() => {
     vi.stubEnv('GEMINI_API_KEY', 'test-key');
     vi.stubEnv('GEMINI_MODEL', '');
-    retryDelay.ms = 0;
+    retryDelay.scale = 0;
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -69,6 +70,40 @@ describe('gemini client retries', () => {
     expect(err).toBeInstanceOf(AiError);
     expect(err.kind).toBe('quota');
     expect(modelsCalled()).toEqual([DEFAULT_MODEL, DEFAULT_FALLBACK_MODEL]);
+  });
+
+  it('waits out a short per-minute 429, then retries the same model', async () => {
+    const limited = JSON.stringify({
+      error: {
+        code: 429,
+        message: 'Quota exceeded. Please retry in 20.8s.',
+        details: [
+          {
+            '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+            retryDelay: '20s',
+          },
+        ],
+      },
+    });
+    fetchMock
+      .mockResolvedValueOnce(status(429, limited))
+      .mockResolvedValueOnce(ok('{}'));
+    await expect(call()).resolves.toBe('{}');
+    expect(modelsCalled()).toEqual([DEFAULT_MODEL, DEFAULT_MODEL]);
+  });
+
+  it('a 429 that wants a long wait (daily quota) moves on instead', async () => {
+    fetchMock
+      .mockResolvedValueOnce(status(429, '{"message":"retry in 3600s"}'))
+      .mockResolvedValueOnce(ok('{}'));
+    await expect(call()).resolves.toBe('{}');
+    expect(modelsCalled()).toEqual([DEFAULT_MODEL, DEFAULT_FALLBACK_MODEL]);
+  });
+
+  it('reads the wait from RetryInfo or the message', () => {
+    expect(rateLimitWaitMs('{"retryDelay": "20s"}')).toBe(20_000);
+    expect(rateLimitWaitMs('Please retry in 20.844140807s.')).toBe(20_845);
+    expect(rateLimitWaitMs('{}')).toBeNull();
   });
 
   it('retries a dropped connection', async () => {

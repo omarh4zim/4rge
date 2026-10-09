@@ -46,15 +46,28 @@ type GenerateBody = {
 /** Overloaded or flaky upstream: worth another try. */
 const RETRYABLE = new Set([500, 502, 503, 504]);
 const TRIES_PER_MODEL = 2;
-export const retryDelay = { ms: 1500 };
+/** A 429 that asks for a short wait (per-minute limits) is waited out. */
+const MAX_RATE_LIMIT_WAIT_MS = 35_000;
+/** `scale` lets tests run without real waits. */
+export const retryDelay = { ms: 1500, scale: 1 };
 
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const pause = (ms: number) =>
+  new Promise((r) => setTimeout(r, ms * retryDelay.scale));
+
+/** Google's "Please retry in 20.8s" (RetryInfo), in ms; null when absent. */
+export function rateLimitWaitMs(body: string): number | null {
+  const m =
+    /"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/.exec(body) ??
+    /retry in (\d+(?:\.\d+)?)s/i.exec(body);
+  return m ? Math.ceil(Number(m[1]) * 1000) : null;
+}
 
 /**
  * POST to the main model; on 5xx or a dropped connection retry once after a
- * short pause, then move to the fallback model. 429 skips straight to the
- * fallback (quotas are per model). Nothing has been streamed yet when this
- * retries, so it is safe for streaming calls too.
+ * short pause, then move to the fallback model. A 429 that asks for a short
+ * wait (per-minute limits, e.g. the free tier's 5/min) is waited out once;
+ * otherwise it moves to the fallback (quotas are per model). Nothing has been
+ * streamed yet when this retries, so it is safe for streaming calls too.
  */
 async function post(
   path: string,
@@ -91,7 +104,18 @@ async function post(
         `gemini ${model} ${path}: HTTP ${res.status} ${text.slice(0, 500)}`
       );
       last = { status: res.status, text };
-      if (res.status === 429) break;
+      if (res.status === 429) {
+        const wait = rateLimitWaitMs(text);
+        if (
+          attempt < TRIES_PER_MODEL &&
+          wait !== null &&
+          wait <= MAX_RATE_LIMIT_WAIT_MS
+        ) {
+          await pause(wait + 500);
+          continue;
+        }
+        break;
+      }
       if (!RETRYABLE.has(res.status)) {
         if (res.status === 400 && /schema/i.test(text))
           throw new AiError(text.slice(0, 300), 'format');

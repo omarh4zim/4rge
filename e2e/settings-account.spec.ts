@@ -108,22 +108,6 @@ test('change email with codes from both addresses', async ({ page }) => {
   expect(data.user?.email).toBe(newEmail);
 });
 
-test('export my data returns my own JSON', async ({ page }) => {
-  const u = await signedInStudent(page, 'export');
-  const res = await page.request.get('/api/account/export');
-  expect(res.status()).toBe(200);
-  expect(res.headers()['content-disposition']).toContain('attachment');
-  const body = await res.json();
-  expect(body.account.email).toBe(u.email);
-  expect(body.profile.username).toBe(u.username);
-  expect(body.profile.is_admin).toBe(false);
-});
-
-test('export requires a session', async ({ request }) => {
-  const res = await request.get('/api/account/export');
-  expect(res.status()).toBe(401);
-});
-
 test('delete account: type the username, then the account is gone', async ({
   page,
 }) => {

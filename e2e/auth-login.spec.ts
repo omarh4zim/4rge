@@ -155,7 +155,9 @@ test('join-code guessing is limited to 10 failed tries per hour', async ({
         .replace(/0/g, 'Q')
         .replace(/1/g, 'R')
     );
-    await expect(page.getByText('No open class uses that code')).toBeVisible();
+    await expect(
+      page.getByText("That code doesn't match an open class")
+    ).toBeVisible();
   }
   await input.fill('ZZZZWWWW');
   await expect(page.getByText('Too many wrong codes')).toBeVisible();

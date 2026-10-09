@@ -26,6 +26,9 @@ const fixture = (f: string) =>
 
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(180_000);
+// These drive /dev/runner, which production builds answer with a 404
+// (checked in security-headers.spec.ts).
+test.skip(!!process.env.E2E_PROD, '/dev/runner exists only in development');
 
 let ids: Awaited<ReturnType<typeof addClassContent>>;
 let studentEmail = '';
@@ -76,6 +79,8 @@ test('Dart check: an empty program fails with the missing names, the solution pa
     timeout: 120_000,
   });
   await expect(outcome).toContainText('"passed": 4');
+  // Wait for the pass to be recorded: the Flutter test below counts on it.
+  await expect(page.getByTestId('attempt-saved')).toHaveText('level:learning');
   await page.screenshot({
     path: 'docs/verification/V3/02-dart-check-pass.png',
   });

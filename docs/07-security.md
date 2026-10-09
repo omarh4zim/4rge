@@ -47,7 +47,7 @@ Attackers are mostly students: they want the reference solutions or hidden check
 
 ## Privacy
 
-Collect the minimum. No public profiles, no leaderboards. Teachers see their own students' practice levels and (by default anonymized) tutor questions. Gemini runs on the paid tier so prompts and student data are not used for training. Users can delete their account. If 4RGE is used for research (before/after quizzes), students should consent and the university's ethics rules apply.
+Collect the minimum. No public profiles, no leaderboards. Teachers see their own students' practice levels and (by default anonymized) tutor questions. Gemini runs on the free tier, so Google may use prompts to improve its products: the privacy page and the tutor panel say so and ask students not to share personal details; class material goes there with the teacher's agreement. A paid key would remove this. Users can delete their account. If 4RGE is used for research (before/after quizzes), students should consent and the university's ethics rules apply.
 
 ## Agent & MCP safety
 

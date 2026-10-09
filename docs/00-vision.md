@@ -73,7 +73,7 @@ Sign up → username (blocking) → class code → class home.
 - Hints and explanations; **never** the full solution of a practice exercise.
 - English. Daily limit per student (configurable, default 30 questions).
 - Questions are logged so the teacher can see what confused students (anonymized by default).
-- Provider: Gemini API, paid tier (student data not used for training). Key is server-side only.
+- Provider: Gemini API, free tier (the owner can't pay for a key). Google may use prompts to improve its products, so the privacy page and the tutor say so and ask students not to share personal details. Key is server-side only. One key per place (live app, local testing), switched by hand; never rotate keys or accounts to get around Google's limits (Google APIs Terms, "API Limitations").
 
 ## 6. Teacher experience
 
@@ -91,7 +91,7 @@ Sign up → username (blocking) → class code → class home.
 - Auth: email + Google OAuth only.
 - Code execution: our editor + run frame (separate origin) using Google's public DartPad backend (`stable.api.dartpad.dev`) for compile/analyze/format. No compile server of our own. Supported packages are whatever DartPad supports (no Firebase, sqflite, path_provider, flutter_test).
 - Checks run in the browser: the server appends hidden check code to the student's code, compiles it via DartPad, and the run frame reports results. Good enough for practice (it can be faked by a determined student, which only hurts them).
-- AI: Gemini API (paid tier, the only paid piece) for the tutor, error explanation, Explain-it feedback and pulse (fast, cheap model), and for importing new lectures (stronger model) when no pack is used. The whole course text is small enough to send as context; no vector search.
+- AI: Gemini API (free tier; a paid key works the same way) for the tutor, error explanation, Explain-it feedback and pulse (fast, cheap model), and for importing new lectures (stronger model) when no pack is used. The whole course text is small enough to send as context; no vector search.
 
 ## 8. Out of scope (delete if present)
 

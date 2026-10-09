@@ -256,6 +256,7 @@ export function TutorPanel({
           }}
           rows={Math.min(5, Math.max(1, draft.split('\n').length))}
           maxLength={2000}
+          aria-describedby={`tutor-privacy-${exerciseId ?? topicId ?? courseId}`}
           placeholder="Ask about this…"
           className="min-h-11 flex-1 resize-none rounded-[var(--radius-md)] border border-line bg-[#0a101d] px-3 py-2.5 text-[15px] focus:border-tutor/60 focus:outline-none"
         />
@@ -270,6 +271,13 @@ export function TutorPanel({
           {!busy && <ArrowUp aria-hidden="true" />}
         </Button>
       </form>
+      <p
+        id={`tutor-privacy-${exerciseId ?? topicId ?? courseId}`}
+        className="px-3 pb-3 text-[12.5px] text-muted"
+      >
+        Don&apos;t share personal details: the tutor runs on Google&apos;s free
+        Gemini service, which may use messages to improve its products.
+      </p>
     </section>
   );
 }

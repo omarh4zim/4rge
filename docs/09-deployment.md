@@ -1,12 +1,12 @@
 # 09 — Deployment (v3, $0 hosting)
 
-| Piece                 | Local                                            | Production                                              | Cost        |
-| --------------------- | ------------------------------------------------ | ------------------------------------------------------- | ----------- |
-| Web app               | `pnpm dev`                                       | Vercel Hobby                                            | $0          |
-| Database/Auth/Storage | `supabase start`                                 | Supabase Free (pauses after 7 days idle)                | $0          |
-| Compiler              | Google's public DartPad backend                  | same (`stable.api.dartpad.dev`)                         | $0          |
-| Run frame             | `pnpm frame:build && pnpm frame:dev` (port 5200) | its own Vercel project on a separate registrable domain | $0          |
-| AI                    | `AI_FAKE=1` or a Gemini key                      | Gemini API, paid tier                                   | pay per use |
+| Piece                 | Local                                            | Production                                              | Cost              |
+| --------------------- | ------------------------------------------------ | ------------------------------------------------------- | ----------------- |
+| Web app               | `pnpm dev`                                       | Vercel Hobby                                            | $0                |
+| Database/Auth/Storage | `supabase start`                                 | Supabase Free (pauses after 7 days idle)                | $0                |
+| Compiler              | Google's public DartPad backend                  | same (`stable.api.dartpad.dev`)                         | $0                |
+| Run frame             | `pnpm frame:build && pnpm frame:dev` (port 5200) | its own Vercel project on a separate registrable domain | $0                |
+| AI                    | `AI_FAKE=1` or a Gemini key                      | Gemini API, free tier                                   | $0 (daily limits) |
 
 ## Env vars (never commit; `.env.example` lists them)
 
@@ -28,7 +28,7 @@ Tests: `AI_FAKE=1` (set by `playwright.config.ts`), `DARTPAD_LIVE=1` for the liv
 
 ## 👤 One-time setup only a human can do
 
-1. A Gemini API key on the paid tier → `GEMINI_API_KEY` in Vercel (and `.env.local`).
+1. A Gemini API key → `GEMINI_API_KEY` in Vercel, and a different one in `.env.local`, so local testing doesn't use up the students' daily free allowance. To change keys, edit the variable by hand; the app never rotates between keys or accounts to get around Google's limits.
 2. Two Vercel projects: the web app, and the run frame (`run-frame/`, build command `node run-frame/build.mjs`, output from `.vercel/output`) on a separate registrable domain.
 3. Google OAuth client with the Supabase callback URL.
 4. Email provider SMTP credentials in Supabase.

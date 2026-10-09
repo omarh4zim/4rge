@@ -77,9 +77,11 @@ export default function PrivacyPage() {
           it, Google&apos;s DartPad service to compile code (your code then runs
           in your own browser, isolated from your account), and Google&apos;s
           Gemini API for the tutor and for preparing lessons. We use
-          Gemini&apos;s paid tier, under which prompts and answers are not used
-          to train Google&apos;s models. We send the tutor your question, the
+          Gemini&apos;s free tier: under its terms Google may use what we send
+          to improve its products, and human reviewers may read it after it is
+          disconnected from our account. We send the tutor your question, the
           code on your screen and your class&apos;s material; never your email.
+          So don&apos;t put personal details in tutor messages or code.
         </p>
       </section>
 

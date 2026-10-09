@@ -84,7 +84,7 @@ test('creates a class and imports a lecture', async ({ page }) => {
     await admin.from('courses').select('join_code').eq('id', classId).single()
   ).data!.join_code!;
 
-  await page.locator('input[type=file]').setInputFiles([
+  await page.locator('input[type=file][accept*=".pdf"]').setInputFiles([
     {
       name: '6-Creating Interactive applications.pdf',
       mimeType: 'application/pdf',

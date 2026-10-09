@@ -1,0 +1,275 @@
+{
+  "format": "4rge-lecture-pack@1",
+  "position": 1,
+  "label": "Lecture 1",
+  "title": "Demo: filtering lists and a first Flutter screen",
+  "summary": "A small made-up lecture used by the tests: where() on lists, console input, and setState in a Flutter screen.",
+  "slides": [
+    {
+      "number": 1,
+      "text": "Demo lecture\nFiltering lists and a first Flutter screen"
+    },
+    {
+      "number": 2,
+      "text": "where() keeps the items that pass a test.\nvar big = nums.where((n) => n > 5).toList();"
+    },
+    {
+      "number": 3,
+      "text": "where() gives back an Iterable. toList() turns it into a List."
+    },
+    {
+      "number": 4,
+      "text": "Reading input: stdin.readLineSync() returns the line the user typed."
+    },
+    {
+      "number": 5,
+      "text": "setState(() { ... }) tells Flutter the data changed, so build() runs again."
+    }
+  ],
+  "files": [],
+  "topics": [
+    {
+      "title": "Filtering with where()",
+      "summary": "Keep only the items of a list that pass a test.",
+      "slide_from": 1,
+      "slide_to": 4,
+      "draft": {
+        "summary": "Keep only the items of a list that pass a test.",
+        "sections": [
+          {
+            "heading": "What where() does",
+            "body": "`where()` walks through a list and asks one yes/no question about each item.\n\nItems that answer **yes** stay; the rest are dropped. You write the question as a small function: `(n) => n > 5`.",
+            "slides": [2]
+          },
+          {
+            "heading": "Getting a List back",
+            "body": "`where()` gives back an *Iterable*, a lazy sequence. Add `.toList()` when you need a real `List`:\n\n```dart\nvar big = nums.where((n) => n > 5).toList();\n```",
+            "slides": [3]
+          }
+        ],
+        "checks": [
+          {
+            "question": "What does `[1, 6, 7].where((n) => n > 5).toList()` give?",
+            "choices": ["[6, 7]", "[1]", "[1, 6, 7]", "true"],
+            "answer": 0,
+            "why": "Only 6 and 7 answer yes to n > 5."
+          },
+          {
+            "question": "Why add `.toList()` after `where()`?",
+            "choices": [
+              "To sort the items",
+              "To turn the Iterable into a List",
+              "To remove duplicates"
+            ],
+            "answer": 1,
+            "why": "where() returns an Iterable; toList() makes it a List."
+          }
+        ],
+        "bridges": [],
+        "examples": [
+          {
+            "origin": "slides",
+            "slides": [2, 3],
+            "stdin": "",
+            "walkthrough": [
+              {
+                "from": 2,
+                "to": 2,
+                "text": "A list of four numbers."
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "where() keeps each n where n > 5 is true; toList() makes a List."
+              },
+              {
+                "from": 4,
+                "to": 4,
+                "text": "Prints the kept numbers."
+              }
+            ],
+            "predict": {
+              "question": "What does this print?",
+              "choices": ["[8, 9]", "[3, 1]", "[3, 8, 1, 9]", "8 9"],
+              "answer": 0,
+              "why": "8 and 9 are the only numbers greater than 5."
+            },
+            "runtime": "dart",
+            "title": "Keep the big numbers",
+            "code": "void main() {\n  var nums = [3, 8, 1, 9];\n  var big = nums.where((n) => n > 5).toList();\n  print(big);\n}\n"
+          }
+        ],
+        "exercises": [
+          {
+            "from_teacher": false,
+            "runtime": "dart",
+            "difficulty": 1,
+            "stdin": "",
+            "starter_code": "void main() {\n  var words = ['hi', 'hello', 'yo', 'hey'];\n  print(words.where((w) => w.length > 2).toList());\n}\n",
+            "check_code": "",
+            "hints": [
+              "Check the length of each word against 2.",
+              "where() keeps the items whose test is true (slide 2).",
+              "hi → 2, hello → 5, yo → 2, hey → 3. Which are > 2?"
+            ],
+            "kind": "predict",
+            "title": "Words longer than two letters",
+            "prompt": "What does this program print?",
+            "solution": "[hello, hey]"
+          },
+          {
+            "from_teacher": false,
+            "runtime": "dart",
+            "difficulty": 2,
+            "stdin": "",
+            "starter_code": "List<int> passing(List<int> grades) {\n  // TODO: keep only the grades that are 50 or more\n  return [];\n}\n\nvoid main() {\n  print(passing([40, 75, 50]));\n}\n",
+            "check_code": "void fourgeChecks(FourgeT t) {\n  t.check('Keeps the grades that are 50 or more, in order', () {\n    t.expectEq(passing([40, 75, 50]), [75, 50]);\n  });\n  t.check('A list with no passing grade gives an empty list', () {\n    t.expectEq(passing([10, 49]), <int>[]);\n  });\n  t.check('main prints the passing grades', () {\n    t.expectLine('[75, 50]');\n  });\n}\n",
+            "hints": [
+              "Which list method keeps only some of the items?",
+              "where() with a test, then toList() (slides 2–3).",
+              "return grades.where((g) => ...).toList();"
+            ],
+            "kind": "write",
+            "title": "Keep the passing grades",
+            "prompt": "Write `List<int> passing(List<int> grades)` that returns only the grades that are **50 or more**, in the same order.\n\n`main` already prints `passing([40, 75, 50])`, which should show `[75, 50]`.",
+            "solution": "List<int> passing(List<int> grades) {\n  return grades.where((g) => g >= 50).toList();\n}\n\nvoid main() {\n  print(passing([40, 75, 50]));\n}\n"
+          },
+          {
+            "from_teacher": false,
+            "runtime": "dart",
+            "difficulty": 1,
+            "stdin": "Sara",
+            "starter_code": "import 'dart:io';\n\nvoid main() {\n  print('What is your name?');\n  var name = stdin.readLineSync();\n  // TODO: print Hello, <name>!\n}\n",
+            "check_code": "void fourgeChecks(FourgeT t) {\n  t.check('Greets the name typed in', () {\n    t.expectLine('Hello, Sara!');\n  });\n}\n",
+            "hints": [
+              "The name is already in the variable `name`.",
+              "Use string interpolation: `$name` inside quotes (slide 4).",
+              "print('Hello, ...!');"
+            ],
+            "kind": "fill",
+            "title": "Say hello to the user",
+            "prompt": "Finish the `TODO`: after reading the name, print `Hello, <name>!`.\n\nType a name in the **Input** box before you run it.",
+            "solution": "import 'dart:io';\n\nvoid main() {\n  print('What is your name?');\n  var name = stdin.readLineSync();\n  print('Hello, $name!');\n}\n"
+          },
+          {
+            "from_teacher": false,
+            "runtime": "dart",
+            "difficulty": 1,
+            "stdin": "",
+            "starter_code": "void main() {\n  var nums = [3, 8, 1, 9];\n  var big = nums.where((n) => n > 5).toList();\n  print(big);\n}\n",
+            "check_code": "",
+            "hints": [],
+            "kind": "explain",
+            "title": "Explain where()",
+            "prompt": "In your own words: what does `nums.where((n) => n > 5).toList()` do, step by step?",
+            "solution": "It goes through nums one item at a time, keeps the numbers greater than 5, and turns the kept items into a List."
+          }
+        ]
+      }
+    },
+    {
+      "title": "Changing the screen with setState()",
+      "summary": "Update data and tell Flutter to rebuild.",
+      "slide_from": 5,
+      "slide_to": 5,
+      "draft": {
+        "summary": "Update data and tell Flutter to rebuild.",
+        "sections": [
+          {
+            "heading": "Why setState()",
+            "body": "Changing a variable alone doesn't change the screen.\n\nWrap the change in `setState(() { ... })` and Flutter runs `build()` again with the new value.",
+            "slides": [5]
+          }
+        ],
+        "checks": [
+          {
+            "question": "You do `count++` in onPressed without setState. What happens on screen?",
+            "choices": [
+              "The number goes up",
+              "Nothing changes",
+              "The app crashes"
+            ],
+            "answer": 1,
+            "why": "The variable changes, but Flutter isn't told to rebuild."
+          }
+        ],
+        "bridges": [
+          {
+            "lecture_label": "Lecture 1",
+            "title": "Anonymous functions",
+            "why": "onPressed and setState both take a function like () { ... }."
+          }
+        ],
+        "examples": [
+          {
+            "origin": "slides",
+            "slides": [5],
+            "stdin": "",
+            "walkthrough": [
+              {
+                "from": 3,
+                "to": 3,
+                "text": "Start the app with CounterPage as the home screen."
+              },
+              {
+                "from": 12,
+                "to": 13,
+                "text": "The state keeps count, starting at 0."
+              },
+              {
+                "from": 19,
+                "to": 19,
+                "text": "The text shows the current count."
+              },
+              {
+                "from": 21,
+                "to": 25,
+                "text": "Pressing the button calls setState, which changes count and rebuilds."
+              }
+            ],
+            "predict": null,
+            "runtime": "flutter",
+            "title": "A counter",
+            "code": "import 'package:flutter/material.dart';\n\nvoid main() => runApp(const MaterialApp(home: CounterPage()));\n\nclass CounterPage extends StatefulWidget {\n  const CounterPage({super.key});\n\n  @override\n  State<CounterPage> createState() => _CounterPageState();\n}\n\nclass _CounterPageState extends State<CounterPage> {\n  int count = 0;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      appBar: AppBar(title: const Text('Counter')),\n      body: Center(child: Text('Count: $count')),\n      floatingActionButton: FloatingActionButton(\n        onPressed: () {\n          setState(() {\n            count++;\n          });\n        },\n        child: const Icon(Icons.add),\n      ),\n    );\n  }\n}\n"
+          }
+        ],
+        "exercises": [
+          {
+            "from_teacher": false,
+            "runtime": "flutter",
+            "difficulty": 2,
+            "stdin": "",
+            "starter_code": "import 'package:flutter/material.dart';\n\nvoid main() => runApp(const MaterialApp(home: CounterPage()));\n\nclass CounterPage extends StatefulWidget {\n  const CounterPage({super.key});\n\n  @override\n  State<CounterPage> createState() => _CounterPageState();\n}\n\nclass _CounterPageState extends State<CounterPage> {\n  int count = 0;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: MainAxisSize.min,\n          children: [\n            Text('Count: $count'),\n            ElevatedButton(\n              onPressed: () {\n                count++;\n              },\n              child: const Text('Add one'),\n            ),\n          ],\n        ),\n      ),\n    );\n  }\n}\n",
+            "check_code": "void fourgeChecks(FourgeT t) {\n  t.check('The screen starts at Count: 0', () async {\n    t.expectText('Count: 0');\n  });\n  t.check('Pressing Add one shows Count: 1', () async {\n    await t.tap('Add one');\n    t.expectText('Count: 1');\n  });\n}\n",
+            "hints": [
+              "The variable changes. Does the screen know?",
+              "setState tells Flutter to rebuild (slide 5).",
+              "setState(() { ... });"
+            ],
+            "kind": "fix",
+            "title": "The button does nothing",
+            "prompt": "Pressing **Add one** should show `Count: 1`, but the number never changes. Fix it.",
+            "solution": "import 'package:flutter/material.dart';\n\nvoid main() => runApp(const MaterialApp(home: CounterPage()));\n\nclass CounterPage extends StatefulWidget {\n  const CounterPage({super.key});\n\n  @override\n  State<CounterPage> createState() => _CounterPageState();\n}\n\nclass _CounterPageState extends State<CounterPage> {\n  int count = 0;\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Center(\n        child: Column(\n          mainAxisSize: MainAxisSize.min,\n          children: [\n            Text('Count: $count'),\n            ElevatedButton(\n              onPressed: () {\n                setState(() {\n                  count++;\n                });\n              },\n              child: const Text('Add one'),\n            ),\n          ],\n        ),\n      ),\n    );\n  }\n}\n"
+          },
+          {
+            "from_teacher": false,
+            "runtime": "flutter",
+            "difficulty": 3,
+            "stdin": "",
+            "starter_code": "import 'package:flutter/material.dart';\n\nvoid main() => runApp(const MaterialApp(home: GreeterPage()));\n\nclass GreeterPage extends StatefulWidget {\n  const GreeterPage({super.key});\n\n  @override\n  State<GreeterPage> createState() => _GreeterPageState();\n}\n\nclass _GreeterPageState extends State<GreeterPage> {\n  // TODO: keep the typed name and the greeting here\n\n  @override\n  Widget build(BuildContext context) {\n    return const Scaffold(\n      body: Center(child: Text('Build the greeter here')),\n    );\n  }\n}\n",
+            "check_code": "void fourgeChecks(FourgeT t) {\n  t.check('There is a TextField with the hint \"Your name\"', () async {\n    t.expectWidget<TextField>();\n  });\n  t.check('Typing Sara and pressing Greet shows \"Hello, Sara!\"', () async {\n    await t.enterText('Your name', 'Sara');\n    await t.tap('Greet');\n    t.expectText('Hello, Sara!');\n  });\n}\n",
+            "hints": [
+              "You need two pieces of state: the name and the greeting.",
+              "onChanged gives you the text; setState updates the greeting (slide 5).",
+              "TextField(decoration: InputDecoration(hintText: ...), onChanged: ...), ElevatedButton(onPressed: () { setState(...); }, child: Text('Greet'))"
+            ],
+            "kind": "build",
+            "title": "A greeter",
+            "prompt": "Build a screen with a `TextField` whose hint text is **Your name** and an `ElevatedButton` labelled **Greet**.\n\nPressing Greet shows `Hello, <name>!` in a `Text`.",
+            "solution": "import 'package:flutter/material.dart';\n\nvoid main() => runApp(const MaterialApp(home: GreeterPage()));\n\nclass GreeterPage extends StatefulWidget {\n  const GreeterPage({super.key});\n\n  @override\n  State<GreeterPage> createState() => _GreeterPageState();\n}\n\nclass _GreeterPageState extends State<GreeterPage> {\n  String name = '';\n  String greeting = '';\n\n  @override\n  Widget build(BuildContext context) {\n    return Scaffold(\n      body: Padding(\n        padding: const EdgeInsets.all(16),\n        child: Column(\n          children: [\n            TextField(\n              decoration: const InputDecoration(hintText: 'Your name'),\n              onChanged: (text) {\n                name = text;\n              },\n            ),\n            ElevatedButton(\n              onPressed: () {\n                setState(() {\n                  greeting = 'Hello, $name!';\n                });\n              },\n              child: const Text('Greet'),\n            ),\n            Text(greeting),\n          ],\n        ),\n      ),\n    );\n  }\n}\n"
+          }
+        ]
+      }
+    }
+  ]
+}

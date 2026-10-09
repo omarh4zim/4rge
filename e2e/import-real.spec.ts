@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from './fixtures';
 import { login } from './helpers/auth';
+import { verifyLectureExercises } from './helpers/review';
 import { requireCompileService } from './helpers/runner';
 import {
   admin,
@@ -73,7 +74,9 @@ test('imports the lecture with the real model', async ({ page }) => {
   });
   classId = /\/teach\/([0-9a-f-]{36})/.exec(page.url())![1];
 
-  await page.locator('input[type=file]').setInputFiles([LECTURE, ...EXTRA]);
+  await page
+    .locator('input[type=file][accept*=".pdf"]')
+    .setInputFiles([LECTURE, ...EXTRA]);
   await page.screenshot({ path: `${OUT}/01-ready.png`, fullPage: true });
   const started = Date.now();
   await page.getByRole('button', { name: 'Import 1 lecture' }).click();
@@ -137,46 +140,7 @@ test('every generated exercise is verified by running its solution', async ({
   page,
 }) => {
   await login(page, teacherEmail);
-  const { data: topics } = await admin
-    .from('topics')
-    .select('id')
-    .eq('lecture_id', lectureId)
-    .order('position');
-  const results: { title: string; kind: string; ok: boolean; note: string }[] =
-    [];
-  for (const t of topics ?? []) {
-    const { data: xs } = await admin
-      .from('exercises')
-      .select('id, kind, title')
-      .eq('topic_id', t.id)
-      .neq('kind', 'explain')
-      .order('position');
-    if (!xs?.length) continue;
-    await page.goto(`/teach/${classId}/lectures/${lectureId}?topic=${t.id}`);
-    for (const x of xs) {
-      const toggle = page
-        .locator('button[aria-expanded]')
-        .filter({ hasText: x.title })
-        .first();
-      const panel = toggle.locator('xpath=..');
-      await toggle.click();
-      await panel.getByRole('button', { name: 'Save and verify' }).click();
-      const verdict = panel
-        .getByText(
-          /^(Verified: the solution passes every check\.|Not verified\.)|expected output above now shows the real output/
-        )
-        .first();
-      await expect(verdict).toBeVisible({ timeout: 180_000 });
-      const note = (await verdict.innerText()).slice(0, 600);
-      const { data: row } = await admin
-        .from('exercises')
-        .select('verified')
-        .eq('id', x.id)
-        .single();
-      results.push({ title: x.title, kind: x.kind, ok: !!row?.verified, note });
-      await toggle.click();
-    }
-  }
+  const results = await verifyLectureExercises(page, classId, lectureId);
   summary.verification = {
     checked: results.length,
     verified: results.filter((r) => r.ok).length,

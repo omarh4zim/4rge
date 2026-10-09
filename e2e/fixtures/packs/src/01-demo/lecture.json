@@ -1,0 +1,257 @@
+{
+  "position": 1,
+  "label": "Lecture 1",
+  "title": "Demo: filtering lists and a first Flutter screen",
+  "summary": "A small made-up lecture used by the tests: where() on lists, console input, and setState in a Flutter screen.",
+  "slides": [
+    {
+      "number": 1,
+      "text": "Demo lecture\nFiltering lists and a first Flutter screen"
+    },
+    {
+      "number": 2,
+      "text": "where() keeps the items that pass a test.\nvar big = nums.where((n) => n > 5).toList();"
+    },
+    {
+      "number": 3,
+      "text": "where() gives back an Iterable. toList() turns it into a List."
+    },
+    {
+      "number": 4,
+      "text": "Reading input: stdin.readLineSync() returns the line the user typed."
+    },
+    {
+      "number": 5,
+      "text": "setState(() { ... }) tells Flutter the data changed, so build() runs again."
+    }
+  ],
+  "topics": [
+    {
+      "title": "Filtering with where()",
+      "summary": "Keep only the items of a list that pass a test.",
+      "slide_from": 1,
+      "slide_to": 4,
+      "sections": [
+        {
+          "heading": "What where() does",
+          "body": [
+            "`where()` walks through a list and asks one yes/no question about each item.",
+            "",
+            "Items that answer **yes** stay; the rest are dropped. You write the question as a small function: `(n) => n > 5`."
+          ],
+          "slides": [2]
+        },
+        {
+          "heading": "Getting a List back",
+          "body": [
+            "`where()` gives back an *Iterable*, a lazy sequence. Add `.toList()` when you need a real `List`:",
+            "",
+            "```dart",
+            "var big = nums.where((n) => n > 5).toList();",
+            "```"
+          ],
+          "slides": [3]
+        }
+      ],
+      "checks": [
+        {
+          "question": "What does `[1, 6, 7].where((n) => n > 5).toList()` give?",
+          "choices": ["[6, 7]", "[1]", "[1, 6, 7]", "true"],
+          "answer": 0,
+          "why": "Only 6 and 7 answer yes to n > 5."
+        },
+        {
+          "question": "Why add `.toList()` after `where()`?",
+          "choices": [
+            "To sort the items",
+            "To turn the Iterable into a List",
+            "To remove duplicates"
+          ],
+          "answer": 1,
+          "why": "where() returns an Iterable; toList() makes it a List."
+        }
+      ],
+      "examples": [
+        {
+          "title": "Keep the big numbers",
+          "code": "@code/where.dart",
+          "slides": [2, 3],
+          "walkthrough": [
+            { "from": 2, "to": 2, "text": "A list of four numbers." },
+            {
+              "from": 3,
+              "to": 3,
+              "text": "where() keeps each n where n > 5 is true; toList() makes a List."
+            },
+            { "from": 4, "to": 4, "text": "Prints the kept numbers." }
+          ],
+          "predict": {
+            "question": "What does this print?",
+            "choices": ["[8, 9]", "[3, 1]", "[3, 8, 1, 9]", "8 9"],
+            "answer": 0,
+            "why": "8 and 9 are the only numbers greater than 5."
+          }
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "predict",
+          "title": "Words longer than two letters",
+          "prompt": "What does this program print?",
+          "starter_code": "@code/predict-words.dart",
+          "solution": "[hello, hey]",
+          "hints": [
+            "Check the length of each word against 2.",
+            "where() keeps the items whose test is true (slide 2).",
+            "hi → 2, hello → 5, yo → 2, hey → 3. Which are > 2?"
+          ]
+        },
+        {
+          "kind": "write",
+          "title": "Keep the passing grades",
+          "difficulty": 2,
+          "prompt": [
+            "Write `List<int> passing(List<int> grades)` that returns only the grades that are **50 or more**, in the same order.",
+            "",
+            "`main` already prints `passing([40, 75, 50])`, which should show `[75, 50]`."
+          ],
+          "starter_code": "@code/passing.start.dart",
+          "solution": "@code/passing.solution.dart",
+          "check_code": "@code/passing.checks.dart",
+          "hints": [
+            "Which list method keeps only some of the items?",
+            "where() with a test, then toList() (slides 2–3).",
+            "return grades.where((g) => ...).toList();"
+          ]
+        },
+        {
+          "kind": "fill",
+          "title": "Say hello to the user",
+          "prompt": [
+            "Finish the `TODO`: after reading the name, print `Hello, <name>!`.",
+            "",
+            "Type a name in the **Input** box before you run it."
+          ],
+          "stdin": "Sara",
+          "starter_code": "@code/greet.start.dart",
+          "solution": "@code/greet.solution.dart",
+          "check_code": "@code/greet.checks.dart",
+          "hints": [
+            "The name is already in the variable `name`.",
+            "Use string interpolation: `$name` inside quotes (slide 4).",
+            "print('Hello, ...!');"
+          ]
+        },
+        {
+          "kind": "explain",
+          "title": "Explain where()",
+          "prompt": "In your own words: what does `nums.where((n) => n > 5).toList()` do, step by step?",
+          "starter_code": "@code/where.dart",
+          "solution": "It goes through nums one item at a time, keeps the numbers greater than 5, and turns the kept items into a List."
+        }
+      ]
+    },
+    {
+      "title": "Changing the screen with setState()",
+      "summary": "Update data and tell Flutter to rebuild.",
+      "slide_from": 5,
+      "slide_to": 5,
+      "sections": [
+        {
+          "heading": "Why setState()",
+          "body": [
+            "Changing a variable alone doesn't change the screen.",
+            "",
+            "Wrap the change in `setState(() { ... })` and Flutter runs `build()` again with the new value."
+          ],
+          "slides": [5]
+        }
+      ],
+      "checks": [
+        {
+          "question": "You do `count++` in onPressed without setState. What happens on screen?",
+          "choices": [
+            "The number goes up",
+            "Nothing changes",
+            "The app crashes"
+          ],
+          "answer": 1,
+          "why": "The variable changes, but Flutter isn't told to rebuild."
+        }
+      ],
+      "bridges": [
+        {
+          "lecture_label": "Lecture 1",
+          "title": "Anonymous functions",
+          "why": "onPressed and setState both take a function like () { ... }."
+        }
+      ],
+      "examples": [
+        {
+          "title": "A counter",
+          "code": "@code/counter.dart",
+          "runtime": "flutter",
+          "slides": [5],
+          "walkthrough": [
+            {
+              "from": 3,
+              "to": 3,
+              "text": "Start the app with CounterPage as the home screen."
+            },
+            {
+              "from": 12,
+              "to": 13,
+              "text": "The state keeps count, starting at 0."
+            },
+            {
+              "from": 19,
+              "to": 19,
+              "text": "The text shows the current count."
+            },
+            {
+              "from": 21,
+              "to": 25,
+              "text": "Pressing the button calls setState, which changes count and rebuilds."
+            }
+          ]
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "fix",
+          "title": "The button does nothing",
+          "runtime": "flutter",
+          "difficulty": 2,
+          "prompt": "Pressing **Add one** should show `Count: 1`, but the number never changes. Fix it.",
+          "starter_code": "@code/counter-fix.start.dart",
+          "solution": "@code/counter-fix.solution.dart",
+          "check_code": "@code/counter-fix.checks.dart",
+          "hints": [
+            "The variable changes. Does the screen know?",
+            "setState tells Flutter to rebuild (slide 5).",
+            "setState(() { ... });"
+          ]
+        },
+        {
+          "kind": "build",
+          "title": "A greeter",
+          "runtime": "flutter",
+          "difficulty": 3,
+          "prompt": [
+            "Build a screen with a `TextField` whose hint text is **Your name** and an `ElevatedButton` labelled **Greet**.",
+            "",
+            "Pressing Greet shows `Hello, <name>!` in a `Text`."
+          ],
+          "starter_code": "@code/greeter.start.dart",
+          "solution": "@code/greeter.solution.dart",
+          "check_code": "@code/greeter.checks.dart",
+          "hints": [
+            "You need two pieces of state: the name and the greeting.",
+            "onChanged gives you the text; setState updates the greeting (slide 5).",
+            "TextField(decoration: InputDecoration(hintText: ...), onChanged: ...), ElevatedButton(onPressed: () { setState(...); }, child: Text('Greet'))"
+          ]
+        }
+      ]
+    }
+  ]
+}

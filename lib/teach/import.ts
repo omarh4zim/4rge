@@ -8,6 +8,7 @@ import {
   OutlineSchema,
   TopicDraftSchema,
   type ExerciseDraft,
+  type TopicDraft,
 } from '@/lib/ai/schemas';
 import { callCompileService } from '@/lib/code/compile-client';
 import { composeCheck } from '@/lib/code/compose';
@@ -56,7 +57,7 @@ async function download(supabase: Client, path: string): Promise<Uint8Array> {
   return new Uint8Array(await data.arrayBuffer());
 }
 
-async function setLecture(
+export async function setLecture(
   supabase: Client,
   id: string,
   patch: Database['public']['Tables']['lectures']['Update']
@@ -70,7 +71,7 @@ async function setLecture(
  * review (failed topics show in the editor with Regenerate), or failed when
  * not one topic could be written.
  */
-async function settleLecture(
+export async function settleLecture(
   supabase: Client,
   lectureId: string,
   lastError: string | null
@@ -281,11 +282,23 @@ export async function analyzeErrors(source: string): Promise<string[] | null> {
 
 type ExampleRow = Database['public']['Tables']['examples']['Insert'];
 
-/** Slide check: compile the teacher's code; when it fails, keep it and add a minimal fix. */
-async function slideCheck(example: ExampleRow): Promise<ExampleRow> {
+/**
+ * Slide check: compile the example; when it fails, keep the teacher's code
+ * as original_code and (for AI drafts) offer a minimal fix for review.
+ */
+async function slideCheck(
+  example: ExampleRow,
+  aiFix: boolean
+): Promise<ExampleRow> {
   const errors = await analyzeErrors(example.code);
   if (errors === null) return { ...example, compile_ok: null };
   if (errors.length === 0) return { ...example, compile_ok: true };
+  if (!aiFix)
+    return {
+      ...example,
+      compile_ok: false,
+      compile_error: errors.slice(0, 5).join('\n').slice(0, 2000),
+    };
   const fix = await generateJson({
     task: 'fix',
     schema: FixCodeSchema,
@@ -331,6 +344,114 @@ async function exerciseCompiles(x: ExerciseDraft): Promise<boolean | null> {
   });
   const errs = await analyzeErrors(composed.source);
   return errs === null ? null : errs.length === 0;
+}
+
+/**
+ * Stores one topic's draft: examples (compile-checked), exercises, their
+ * secrets (service role only) and the Understand content. Used by the AI
+ * generator and by lecture packs (lib/teach/pack.ts), so both get the same
+ * checks. Replaces whatever the topic had (regenerate is the same call).
+ */
+export async function saveTopicDraft(
+  supabase: Client,
+  topic: { id: string; course_id: string; summary: string | null },
+  draft: TopicDraft,
+  opts: { aiFix: boolean }
+) {
+  const examples = await Promise.all(
+    draft.examples.map((e, i) =>
+      slideCheck(
+        {
+          topic_id: topic.id,
+          course_id: topic.course_id,
+          position: i + 1,
+          title: e.title,
+          code: e.code,
+          runtime: e.runtime,
+          origin: e.origin,
+          slides: e.slides,
+          stdin: e.stdin,
+          walkthrough: e.walkthrough as unknown as JsonValue,
+          predict: (e.predict ?? null) as Json,
+        },
+        opts.aiFix
+      )
+    )
+  );
+  const compiles = await Promise.all(draft.exercises.map(exerciseCompiles));
+
+  await supabase.from('examples').delete().eq('topic_id', topic.id);
+  await supabase.from('exercises').delete().eq('topic_id', topic.id);
+  if (examples.length) {
+    const { error } = await supabase.from('examples').insert(examples);
+    if (error) throw new ImportError(error.message, 500);
+  }
+  if (draft.exercises.length) {
+    const { data: inserted, error } = await supabase
+      .from('exercises')
+      .insert(
+        draft.exercises.map((x, i) => ({
+          topic_id: topic.id,
+          course_id: topic.course_id,
+          position: i + 1,
+          kind: x.kind,
+          title: x.title,
+          prompt: x.prompt,
+          starter_code: x.starter_code,
+          runtime: x.runtime,
+          difficulty: x.difficulty,
+          origin: x.from_teacher ? 'teacher' : 'ai',
+          stdin: x.stdin,
+          verified: false,
+        }))
+      )
+      .select('id, position');
+    if (error) throw new ImportError(error.message, 500);
+    const byPos = new Map((inserted ?? []).map((r) => [r.position, r.id]));
+    const { error: se } = await createAdminClient()
+      .from('exercise_secrets')
+      .insert(
+        draft.exercises.map((x, i) => ({
+          exercise_id: byPos.get(i + 1)!,
+          solution: x.solution,
+          check_code: x.check_code,
+          expected_output: x.kind === 'predict' ? x.solution : null,
+          hints: x.hints as unknown as JsonValue,
+        }))
+      );
+    if (se) throw new ImportError(se.message, 500);
+  }
+
+  const problems = [
+    ...examples
+      .filter((e) => e.compile_ok === false)
+      .map((e) => `Example "${e.title}" didn't compile.`),
+    ...draft.exercises
+      .filter((_, i) => compiles[i] === false)
+      .map(
+        (x) =>
+          `Exercise "${x.title}" needs review: its solution and checks don't compile together.`
+      ),
+  ];
+  await supabase
+    .from('topics')
+    .update({
+      summary: draft.summary || topic.summary,
+      content: {
+        sections: draft.sections,
+        checks: draft.checks,
+      } as unknown as JsonValue,
+      bridges: draft.bridges as unknown as JsonValue,
+      gen_status: 'ready',
+      gen_error: problems.length ? problems.join('\n').slice(0, 2000) : null,
+    })
+    .eq('id', topic.id);
+
+  return {
+    examples: examples.length,
+    exercises: draft.exercises.length,
+    problems,
+  };
 }
 
 export async function generateTopic(supabase: Client, topicId: string) {
@@ -385,100 +506,14 @@ export async function generateTopic(supabase: Client, topicId: string) {
       maxOutputTokens: 32_768,
     });
 
-    const examples = await Promise.all(
-      draft.examples.map((e, i) =>
-        slideCheck({
-          topic_id: topicId,
-          course_id: topic.course_id,
-          position: i + 1,
-          title: e.title,
-          code: e.code,
-          runtime: e.runtime,
-          origin: e.origin,
-          slides: e.slides,
-          stdin: e.stdin,
-          walkthrough: e.walkthrough as unknown as JsonValue,
-          predict: (e.predict ?? null) as Json,
-        })
-      )
+    const saved = await saveTopicDraft(
+      supabase,
+      { id: topicId, course_id: topic.course_id, summary: topic.summary },
+      draft,
+      { aiFix: true }
     );
-    const compiles = await Promise.all(draft.exercises.map(exerciseCompiles));
-
-    // Replace whatever this topic had (regenerate is the same call).
-    await supabase.from('examples').delete().eq('topic_id', topicId);
-    await supabase.from('exercises').delete().eq('topic_id', topicId);
-    if (examples.length) {
-      const { error } = await supabase.from('examples').insert(examples);
-      if (error) throw new ImportError(error.message, 500);
-    }
-    if (draft.exercises.length) {
-      const { data: inserted, error } = await supabase
-        .from('exercises')
-        .insert(
-          draft.exercises.map((x, i) => ({
-            topic_id: topicId,
-            course_id: topic.course_id,
-            position: i + 1,
-            kind: x.kind,
-            title: x.title,
-            prompt: x.prompt,
-            starter_code: x.starter_code,
-            runtime: x.runtime,
-            difficulty: x.difficulty,
-            origin: x.from_teacher ? 'teacher' : 'ai',
-            stdin: x.stdin,
-            verified: false,
-          }))
-        )
-        .select('id, position');
-      if (error) throw new ImportError(error.message, 500);
-      const byPos = new Map((inserted ?? []).map((r) => [r.position, r.id]));
-      const { error: se } = await createAdminClient()
-        .from('exercise_secrets')
-        .insert(
-          draft.exercises.map((x, i) => ({
-            exercise_id: byPos.get(i + 1)!,
-            solution: x.solution,
-            check_code: x.check_code,
-            expected_output: x.kind === 'predict' ? x.solution : null,
-            hints: x.hints as unknown as JsonValue,
-          }))
-        );
-      if (se) throw new ImportError(se.message, 500);
-    }
-
-    const problems = [
-      ...examples
-        .filter((e) => e.compile_ok === false)
-        .map((e) => `Example "${e.title}" from the slides didn't compile.`),
-      ...draft.exercises
-        .filter((_, i) => compiles[i] === false)
-        .map(
-          (x) =>
-            `Exercise "${x.title}" needs review: its solution and checks don't compile together.`
-        ),
-    ];
-    await supabase
-      .from('topics')
-      .update({
-        summary: draft.summary || topic.summary,
-        content: {
-          sections: draft.sections,
-          checks: draft.checks,
-        } as unknown as JsonValue,
-        bridges: draft.bridges as unknown as JsonValue,
-        gen_status: 'ready',
-        gen_error: problems.length ? problems.join('\n').slice(0, 2000) : null,
-      })
-      .eq('id', topicId);
-
     await settleLecture(supabase, lecture.id, null);
-
-    return {
-      examples: examples.length,
-      exercises: draft.exercises.length,
-      problems,
-    };
+    return saved;
   } catch (e) {
     const message =
       e instanceof Error ? e.message.slice(0, 500) : 'Generation failed.';

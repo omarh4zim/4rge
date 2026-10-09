@@ -19,3 +19,4 @@
 2026-10-09 | V5 | Student app: my classes, topic map, topic room (slides, checks, walkthrough, predict, run with input), practice workspace with hint ladder, tutor panel, exam prep, flags | Claude
 2026-10-09 | V6 | Teacher app: classes, lecture upload with live import, review editor with in-browser verification, publish, class pulse, students grid + CSV, exam sets, settings | Claude
 2026-10-09 | V7 | Verification: lint/tsc/79 unit/4 live DartPad/119 pgTAP green; e2e green on dev and on a production build; privacy and terms rewritten for v3; import re-checks lecture ownership; predict button waits for the editor; prod build proven to 404 the dev runner; report in docs/verification/V7/REPORT.md | Claude
+2026-10-09 | V7 | First real-key run: Gemini retry/fallback and 429 wait, Gemini-safe response schemas, lecture status settles when topics fail, opt-in real-AI e2e spec; migrations pushed to the dev project (human said "push") after a data backup | Claude

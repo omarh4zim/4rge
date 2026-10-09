@@ -62,3 +62,6 @@ run-frame/.cache
 
 # Real-AI import runs: derived from the teacher's material, never commit
 /.real-import/
+
+# Local database backups (contain user data), never commit
+/.backups/

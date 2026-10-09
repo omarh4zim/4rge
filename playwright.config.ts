@@ -61,9 +61,10 @@ export default defineConfig({
         COMPILE_SERVICE_URL: COMPILE_URL,
         COMPILE_SERVICE_TOKEN: '',
         NEXT_PUBLIC_COMPILE_ARTIFACTS_URL: `${COMPILE_URL}/artifacts`,
-        // AI calls in e2e go to the deterministic fake (lib/ai/fake.ts).
-        GEMINI_API_KEY: '',
-        AI_FAKE: '1',
+        // AI calls in e2e go to the deterministic fake (lib/ai/fake.ts),
+        // except REAL_AI=1 runs (e2e/import-real.spec.ts), which use the
+        // GEMINI_API_KEY from .env.local.
+        ...(process.env.REAL_AI ? {} : { GEMINI_API_KEY: '', AI_FAKE: '1' }),
         NEXT_PUBLIC_RUN_FRAME_ORIGIN: `http://localhost:${FRAME_PORT}`,
       },
     },

@@ -47,6 +47,8 @@ export type RunnerState = {
   hasRun: boolean;
   /** A run is still alive in the visible frame, so a save can hot-reload into it. */
   appAlive: boolean;
+  /** A Check is in progress (compiling, starting or running its checks). */
+  checking: boolean;
   logs: LogLine[];
 };
 
@@ -116,6 +118,7 @@ export class Runner {
       spareGen: null,
       hasRun: false,
       appAlive: false,
+      checking: false,
       logs: [],
     }));
   }
@@ -300,11 +303,27 @@ export class Runner {
     await this.start(code, res.data, token);
   }
 
+  private checkSeq = 0;
+
   /**
    * Check: the student's code + hidden checks, compiled by the server, run in
    * a fresh frame. Resolves when the harness reports, or on error/timeout.
+   * `checking` is true meanwhile (a newer Check keeps it true).
    */
   async check(code: string, exerciseId: string): Promise<CheckOutcome> {
+    const seq = ++this.checkSeq;
+    this.set({ checking: true });
+    try {
+      return await this.runCheck(code, exerciseId);
+    } finally {
+      if (seq === this.checkSeq) this.set({ checking: false });
+    }
+  }
+
+  private async runCheck(
+    code: string,
+    exerciseId: string
+  ): Promise<CheckOutcome> {
     const token = ++this.runToken;
     this.clearSlowTimer();
     this.cancelSpare();

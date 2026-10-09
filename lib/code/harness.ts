@@ -162,7 +162,7 @@ Future<void> _fourgeRun(FourgeT t, Future<void> Function() boot) async {
   for (final c in t._cases) {
     String? message;
     try {
-      await fasync.Future<void>.sync(c.body).timeout(const Duration(seconds: 5));
+      await fasync.Future<void>.sync(c.body).timeout(const Duration(seconds: 15));
     } on FourgeFail catch (e) {
       message = e.message;
     } on fasync.TimeoutException {

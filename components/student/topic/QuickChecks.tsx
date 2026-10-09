@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import type { QuickCheck } from '@/lib/student/queries';
 import { cn } from '@/lib/utils';
+import { InlineCode } from '@/components/content/InlineCode';
 
 /** Exam-style multiple choice to check understanding. Instant, no score kept. */
 export function QuickChecks({ checks }: { checks: QuickCheck[] }) {
@@ -22,7 +23,9 @@ function OneCheck({ check, index }: { check: QuickCheck; index: number }) {
   return (
     <fieldset className="rounded-[var(--radius-lg)] border border-line bg-surface p-5">
       <legend className="sr-only">Question {index + 1}</legend>
-      <p className="text-[16.5px] font-bold">{check.question}</p>
+      <p className="text-[16.5px] font-bold">
+        <InlineCode text={check.question} />
+      </p>
       <div className="mt-4 grid gap-2">
         {check.choices.map((choice, i) => {
           const chosen = picked === i;
@@ -63,7 +66,9 @@ function OneCheck({ check, index }: { check: QuickCheck; index: number }) {
           )}
         >
           <span className="font-bold">{right ? 'Right. ' : 'Not quite. '}</span>
-          <span className="text-muted">{check.why}</span>
+          <span className="text-muted">
+            <InlineCode text={check.why} />
+          </span>
         </p>
       )}
     </fieldset>

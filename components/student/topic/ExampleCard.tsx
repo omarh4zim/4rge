@@ -9,6 +9,7 @@ import { Notice } from '@/components/ui/states';
 import type { Predict, WalkStep } from '@/lib/student/queries';
 import { cn } from '@/lib/utils';
 import { SlideRefs } from './SlideRefs';
+import { InlineCode } from '@/components/content/InlineCode';
 
 const CodeRunner = dynamic(
   () => import('@/components/code-runner/CodeRunner').then((m) => m.CodeRunner),
@@ -156,7 +157,7 @@ export function ExampleCard({
         <div className="mx-5 mt-4 rounded-[var(--radius-md)] border border-ember/30 bg-ember/6 p-4">
           <p className="text-[13.5px] text-muted">Before you run it</p>
           <p className="mt-1 text-[16px] font-bold">
-            {example.predict.question}
+            <InlineCode text={example.predict.question} />
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {example.predict.choices.map((c, i) => {
@@ -169,7 +170,8 @@ export function ExampleCard({
                   aria-pressed={picked === i}
                   onClick={() => setPicked(i)}
                   className={cn(
-                    'min-h-10 rounded-[var(--radius-md)] border px-3.5 py-2 font-mono text-[14px]',
+                    // pre-line: an answer can be several printed lines.
+                    'min-h-10 whitespace-pre-line rounded-[var(--radius-md)] border px-3.5 py-2 text-left font-mono text-[14px]',
                     isAnswer
                       ? 'border-temper/60 bg-temper/12'
                       : wrong
@@ -196,7 +198,7 @@ export function ExampleCard({
                   ? 'You called it. '
                   : 'Not this time. '}
               </span>
-              {example.predict.why} Now run it and see.
+              <InlineCode text={example.predict.why} /> Now run it and see.
             </p>
           )}
         </div>

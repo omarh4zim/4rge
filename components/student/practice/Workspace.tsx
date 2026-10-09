@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -81,6 +81,12 @@ export function Workspace({
   isOwner: boolean;
 }) {
   const runner = useRef<CodeRunnerHandle | null>(null);
+  // The editor loads lazily; buttons outside it wait until it's there.
+  const [runnerReady, setRunnerReady] = useState(false);
+  const attachRunner = useCallback((h: CodeRunnerHandle | null) => {
+    runner.current = h;
+    setRunnerReady(h !== null);
+  }, []);
   const tutor = useRef<TutorHandle | null>(null);
   const [outcome, setOutcome] = useState<CheckOutcome | null>(null);
   const [checking, setChecking] = useState(false);
@@ -273,7 +279,7 @@ export function Workspace({
               variant="heat"
               onClick={checkPrediction}
               pending={checking}
-              disabled={!answer.trim()}
+              disabled={!answer.trim() || !runnerReady}
             >
               Check my prediction
             </Button>
@@ -520,7 +526,7 @@ export function Workspace({
               readOnly={exercise.kind === 'predict'}
               intel={exercise.kind !== 'predict'}
               storageKey={coding ? `x:${exercise.id}` : undefined}
-              handleRef={runner}
+              handleRef={attachRunner}
               stdin={exercise.stdin ? exercise.stdin : null}
               runtime={exercise.runtime}
               globalShortcuts

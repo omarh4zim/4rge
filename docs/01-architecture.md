@@ -28,7 +28,7 @@ Browser (app origin)                     Run frame (separate origin, sandbox="al
 1. RLS read of the exercise with the student's session (can they see it?), then the hidden `check_code` with the service role.
 2. `lib/code/compose.ts` builds one library: harness imports on line 1 (so the student's line numbers don't move), the student's code with its top-level `main` renamed to `__fourgeStudentMain`, the harness, the check code, and the stdin shim. Composition only; nothing is validated by reading source.
 3. The backend compiles it; compile errors located after the student's lines are rewritten into "the task also needs: `isLongTrip`".
-4. The browser gets compiled JS + a random nonce. The harness runs the student's `main` in a zone that captures `print`, waits for frames (Flutter), runs each check (5 s timeout) and prints `\u0001FOURGE:<nonce>:{json}` lines that the runner consumes (`lib/code/check-result.ts`).
+4. The browser gets compiled JS + a random nonce. The harness runs the student's `main` in a zone that captures `print`, waits for frames (Flutter), runs each check (15 s timeout) and prints `\u0001FOURGE:<nonce>:{json}` lines that the runner consumes (`lib/code/check-result.ts`).
 5. The UI calls `record_attempt` (server action `app/actions/practice.ts`).
 
 Check API (`FourgeT`): `check(name, body)`, `expectEq/True/False/Close/Contains/Throws`, `output`, `lines`, `expectOutput/OutputContains/Line`; Flutter: `pump`, `find<T>`, `count<T>`, `expectWidget<T>`, `texts`, `hasText`, `expectText`, `expectNoText`, `enterText(indexOrHint, text)`, `tap(label)`, `tapType<T>()`.
@@ -51,4 +51,4 @@ A lecture pack is one lecture as JSON (`lib/teach/pack.ts`, format `4rge-lecture
 
 Authoring: `node scripts/build-packs.mjs <srcDir> <outDir>` turns folders of `lecture.json` + real `.dart` files (a string like `@code/x.dart`, a path ending in .dart, .txt or .md, is replaced by that file; `pdf` fills the slide text and attached PDFs become text) into packs. Packs made from a teacher's material live with that material (the git-ignored `/assets`), never in the repo; the committed demo pack in `e2e/fixtures/packs` is made-up content for tests.
 
-Hidden runners (teacher verify, console programs) keep their frame inside the viewport, transparent and `inert`: Chrome stops rendering cross-origin iframes that are off screen, so a Flutter check there never ran.
+Hidden runners (teacher verify, console programs) keep their frame inside the viewport, transparent and `inert`. Chrome throttles cross-origin iframes that are off screen or invisible, so a Flutter check there timed out: while a Flutter check runs, `useHiddenRunner` shows the frame in a small corner panel ("Running the reference solution against its checks…").

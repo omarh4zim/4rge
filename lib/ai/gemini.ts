@@ -23,10 +23,18 @@ export class AiError extends Error {
   }
 }
 
+/** Used when the main model stays overloaded (503) or rate-limited (429). */
+export const DEFAULT_FALLBACK_MODEL = 'gemini-3.5-flash';
+
 function config() {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new AiError('GEMINI_API_KEY is not set', 'config');
-  return { key, model: process.env.GEMINI_MODEL || DEFAULT_MODEL };
+  const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
+  const fallback = process.env.GEMINI_FALLBACK_MODEL ?? DEFAULT_FALLBACK_MODEL;
+  return {
+    key,
+    models: fallback && fallback !== model ? [model, fallback] : [model],
+  };
 }
 
 type GenerateBody = {
@@ -35,30 +43,75 @@ type GenerateBody = {
   generationConfig?: Record<string, unknown>;
 };
 
+/** Overloaded or flaky upstream: worth another try. */
+const RETRYABLE = new Set([500, 502, 503, 504]);
+const TRIES_PER_MODEL = 2;
+export const retryDelay = { ms: 1500 };
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * POST to the main model; on 5xx or a dropped connection retry once after a
+ * short pause, then move to the fallback model. 429 skips straight to the
+ * fallback (quotas are per model). Nothing has been streamed yet when this
+ * retries, so it is safe for streaming calls too.
+ */
 async function post(
   path: string,
   body: GenerateBody,
   signal?: AbortSignal
 ): Promise<Response> {
-  const { key, model } = config();
-  const res = await fetch(`${BASE}/models/${model}:${path}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify(body),
-    signal: signal ?? AbortSignal.timeout(110_000),
-    cache: 'no-store',
-  });
-  if (res.ok) return res;
-  const text = await res.text().catch(() => '');
-  console.error(`gemini ${path}: HTTP ${res.status} ${text.slice(0, 500)}`);
-  if (res.status === 429)
+  const { key, models } = config();
+  let last: { status: number; text: string } | null = null;
+  for (const model of models) {
+    for (let attempt = 1; attempt <= TRIES_PER_MODEL; attempt++) {
+      let res: Response;
+      try {
+        res = await fetch(`${BASE}/models/${model}:${path}`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            'x-goog-api-key': key,
+          },
+          body: JSON.stringify(body),
+          signal: signal ?? AbortSignal.timeout(110_000),
+          cache: 'no-store',
+        });
+      } catch (e) {
+        // A timeout or the caller aborting is final; a dropped socket isn't.
+        if (signal?.aborted || (e as Error).name === 'TimeoutError') throw e;
+        console.error(`gemini ${model} ${path}: ${String(e).slice(0, 200)}`);
+        last = { status: 0, text: String(e) };
+        if (attempt < TRIES_PER_MODEL) await pause(retryDelay.ms * attempt);
+        continue;
+      }
+      if (res.ok) return res;
+      const text = await res.text().catch(() => '');
+      console.error(
+        `gemini ${model} ${path}: HTTP ${res.status} ${text.slice(0, 500)}`
+      );
+      last = { status: res.status, text };
+      if (res.status === 429) break;
+      if (!RETRYABLE.has(res.status)) {
+        if (res.status === 400 && /schema/i.test(text))
+          throw new AiError(text.slice(0, 300), 'format');
+        throw new AiError(
+          'The AI service had a problem. Try again.',
+          'upstream'
+        );
+      }
+      if (attempt < TRIES_PER_MODEL) await pause(retryDelay.ms * attempt);
+    }
+  }
+  if (last?.status === 429)
     throw new AiError(
       'The AI is busy right now. Try again in a minute.',
       'quota'
     );
-  if (res.status === 400 && /schema/i.test(text))
-    throw new AiError(text.slice(0, 300), 'format');
-  throw new AiError('The AI service had a problem. Try again.', 'upstream');
+  throw new AiError(
+    'The AI is overloaded right now. Try again in a minute.',
+    'upstream'
+  );
 }
 
 type Candidate = {

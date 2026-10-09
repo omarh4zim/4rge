@@ -37,7 +37,7 @@ A student can fake a pass from their own browser; it only changes their own prac
 
 ## AI (Gemini)
 
-- `lib/ai/gemini.ts`: REST `generateContent` (JSON with `responseJsonSchema`) and `streamGenerateContent?alt=sse` (tutor). Key `GEMINI_API_KEY`, model `GEMINI_MODEL` (default `gemini-3.8-flash`). No temperature. Server only (`server-only`).
+- `lib/ai/gemini.ts`: REST `generateContent` (JSON with `responseJsonSchema`) and `streamGenerateContent?alt=sse` (tutor). Key `GEMINI_API_KEY`, model `GEMINI_MODEL` (default `gemini-3.8-flash`). A 5xx or dropped connection is retried once, then the call moves to `GEMINI_FALLBACK_MODEL` (default `gemini-3.5-flash`); a 429 moves to the fallback at once. No temperature. Server only (`server-only`).
 - `lib/ai/schemas.ts`: zod shapes for every AI answer; validated before anything is stored (one retry on invalid JSON).
 - `lib/ai/prompts.ts`: outline, topic page, slide fix, tutor, error explanation, Explain-it feedback, class pulse. All input material is wrapped in tags and declared data. Rules baked in: taught-so-far, the teacher's style, browser output, never the full solution, the FourgeT check API.
 - `lib/ai/fake.ts`: `AI_FAKE=1` gives deterministic answers (unit tests, e2e).

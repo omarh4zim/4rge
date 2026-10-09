@@ -73,6 +73,11 @@ export function rateLimitWaitMs(body: string): number | null {
   return m ? Math.ceil(Number(m[1]) * 1000) : null;
 }
 
+/** A daily cap (free tier, resets at midnight Pacific), not a per-minute one. */
+export function isDailyQuota(body: string): boolean {
+  return /PerDay/i.test(body);
+}
+
 /**
  * POST to the main model; on 5xx or a dropped connection retry once after a
  * short pause, then move to the fallback model. A 429 that asks for a short
@@ -121,7 +126,8 @@ async function post(
         if (
           attempt < TRIES_PER_MODEL &&
           wait !== null &&
-          wait <= MAX_RATE_LIMIT_WAIT_MS
+          wait <= MAX_RATE_LIMIT_WAIT_MS &&
+          !isDailyQuota(text)
         ) {
           await pause(wait + 500);
           continue;
@@ -141,7 +147,9 @@ async function post(
   }
   if (last?.status === 429)
     throw new AiError(
-      'The AI is busy right now. Try again in a minute.',
+      isDailyQuota(last.text)
+        ? "Today's free AI allowance is used up. It resets at midnight Pacific time; Checks, hints and practice still work."
+        : 'The AI is busy right now. Try again in a minute.',
       'quota'
     );
   throw new AiError(

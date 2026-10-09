@@ -101,6 +101,33 @@ describe('gemini client retries', () => {
     expect(modelsCalled()).toEqual([DEFAULT_MODEL, DEFAULT_FALLBACK_MODEL]);
   });
 
+  it('a daily-quota 429 is not waited out and says it is used up for today', async () => {
+    const daily = JSON.stringify({
+      error: {
+        code: 429,
+        details: [
+          {
+            '@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+            violations: [
+              {
+                quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier',
+              },
+            ],
+          },
+          {
+            '@type': 'type.googleapis.com/google.rpc.RetryInfo',
+            retryDelay: '20s',
+          },
+        ],
+      },
+    });
+    fetchMock.mockImplementation(async () => status(429, daily));
+    const err = await call().catch((e) => e);
+    expect(err.kind).toBe('quota');
+    expect(err.message).toMatch(/allowance is used up/);
+    expect(modelsCalled()).toEqual([DEFAULT_MODEL, DEFAULT_FALLBACK_MODEL]);
+  });
+
   it('reads the wait from RetryInfo or the message', () => {
     expect(rateLimitWaitMs('{"retryDelay": "20s"}')).toBe(20_000);
     expect(rateLimitWaitMs('Please retry in 20.844140807s.')).toBe(20_845);

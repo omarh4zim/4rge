@@ -64,3 +64,8 @@ Classes, lecture upload + import progress, review editor with publish, students 
 ### V7 — Verify
 
 Full lint/tsc/unit/pgTAP/e2e, screenshots, security review, verifier verdict, `docs/verification/V7/REPORT.md`.
+
+### V8 — Course content as lecture packs
+
+The human asked (2026-10-09) for the lectures to be written outside the app and the API key used only for tutoring. Lecture packs (`lib/teach/pack.ts`, `scripts/build-packs.mjs`, "Import a lecture pack" on the Lectures page) carry finished topics through the same save path as AI drafts. The CSC 311 packs live in the git-ignored `assets/pack` (teacher's material).
+**Done when:** the demo pack e2e passes (import → every exercise verified in the browser → student sees it); every real pack validates, its console code passes on the Dart VM (`DART_VM=1`), its Flutter code analyzes clean, and `PACKS=assets/pack` verifies every exercise in the browser.

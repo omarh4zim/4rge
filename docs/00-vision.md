@@ -79,6 +79,7 @@ Sign up → username (blocking) → class code → class home.
 
 - **Classes:** create a class, share the join code.
 - **Lecture import:** upload a lecture PDF (+ optional class code files). 4RGE extracts the slides, proposes topics from the lecture's own outline, compiles every code example (slide check), and drafts Understand / Examples / Practice per topic. The teacher reviews, edits inline, and publishes. Unpublished content is invisible to students.
+- **Lecture packs (no AI):** a lecture can also arrive already written, as a JSON pack in the same shape the AI produces (topics, examples, exercises with solutions and checks). It goes through the same compile check and lands as a draft for the same review, verify and publish. The CSC 311 lectures so far were prepared this way, so the API key is only needed for the tutor and the other student-facing help.
 - **Class pulse:** top confusions (tutor questions + failed checks, grouped), hardest exercises, students who are falling behind, and a suggested 10-minute recap for the next lecture.
 - **Students:** grid of students × topics coloured by level; CSV export of progress (not grades).
 - **Exams:** create exam-prep sets (title, date, lectures covered).
@@ -90,7 +91,7 @@ Sign up → username (blocking) → class code → class home.
 - Auth: email + Google OAuth only.
 - Code execution: our editor + run frame (separate origin) using Google's public DartPad backend (`stable.api.dartpad.dev`) for compile/analyze/format. No compile server of our own. Supported packages are whatever DartPad supports (no Firebase, sqflite, path_provider, flutter_test).
 - Checks run in the browser: the server appends hidden check code to the student's code, compiles it via DartPad, and the run frame reports results. Good enough for practice (it can be faked by a determined student, which only hurts them).
-- AI: Gemini API (paid tier, the only paid piece) for lecture import, generation, error explanation, hints, tutor and pulse. The whole course text is small enough to send as context; no vector search.
+- AI: Gemini API (paid tier, the only paid piece) for the tutor, error explanation, Explain-it feedback and pulse (fast, cheap model), and for importing new lectures (stronger model) when no pack is used. The whole course text is small enough to send as context; no vector search.
 
 ## 8. Out of scope (delete if present)
 

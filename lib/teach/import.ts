@@ -66,14 +66,20 @@ async function setLecture(
 }
 
 async function loadLecture(supabase: Client, id: string) {
-  const { data } = await supabase
-    .from('lectures')
-    .select(
-      'id, course_id, position, label, title, summary, source_path, import_status'
-    )
-    .eq('id', id)
-    .maybeSingle();
-  if (!data) throw new ImportError('Lecture not found.', 404);
+  const [{ data }, { data: auth }] = await Promise.all([
+    supabase
+      .from('lectures')
+      .select(
+        'id, course_id, position, label, title, summary, source_path, import_status, courses(owner_id)'
+      )
+      .eq('id', id)
+      .maybeSingle(),
+    supabase.auth.getUser(),
+  ]);
+  // A student (or another teacher) enrolled in the class can read a published
+  // lecture; only its owner may run imports (and spend AI tokens) on it.
+  if (!data || !auth.user || data.courses?.owner_id !== auth.user.id)
+    throw new ImportError('Lecture not found.', 404);
   return data;
 }
 
@@ -96,15 +102,13 @@ export async function extractLecture(supabase: Client, lectureId: string) {
         'This PDF has no selectable text (it may be scanned images). Export the slides from PowerPoint as PDF and upload that.'
       );
     await supabase.from('lecture_slides').delete().eq('lecture_id', lectureId);
-    const { error } = await supabase
-      .from('lecture_slides')
-      .insert(
-        pages.map((text, i) => ({
-          lecture_id: lectureId,
-          number: i + 1,
-          text: text.slice(0, 20_000),
-        }))
-      );
+    const { error } = await supabase.from('lecture_slides').insert(
+      pages.map((text, i) => ({
+        lecture_id: lectureId,
+        number: i + 1,
+        text: text.slice(0, 20_000),
+      }))
+    );
     if (error) throw new ImportError(error.message, 500);
 
     // Attached PDFs (exercise sheets, solutions) get their text too.

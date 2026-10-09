@@ -149,7 +149,15 @@ export type Pulse = z.infer<typeof PulseSchema>;
 /**
  * JSON Schema for Gemini's responseJsonSchema: zod's output trimmed to the
  * keywords Gemini documents (type, properties, required, items, enum,
- * description, anyOf, min/maxItems, minimum/maximum).
+ * description, anyOf, minimum/maximum).
+ *
+ * Found with a real key (2026-10-09), each answered by a bare 400 "Request
+ * contains an invalid argument":
+ * - zod's `maximum: 9007199254740991` on positive ints is rejected, so bounds
+ *   outside int32 are dropped;
+ * - minItems/maxItems on the topic schema's nested arrays make it too complex,
+ *   so array limits go into the description and `trimToLimits` enforces the
+ *   upper ones after the answer arrives.
  */
 const KEEP = new Set([
   'type',
@@ -159,17 +167,20 @@ const KEEP = new Set([
   'enum',
   'description',
   'anyOf',
-  'minItems',
-  'maxItems',
   'minimum',
   'maximum',
 ]);
+const INT32 = 2 ** 31 - 1;
+
 function clean(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(clean);
   if (!node || typeof node !== 'object') return node;
+  const src = node as Record<string, unknown>;
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+  for (const [k, v] of Object.entries(src)) {
     if (!KEEP.has(k)) continue;
+    if ((k === 'minimum' || k === 'maximum') && Math.abs(Number(v)) > INT32)
+      continue;
     if (k === 'properties' && v && typeof v === 'object') {
       out[k] = Object.fromEntries(
         Object.entries(v as Record<string, unknown>).map(([pk, pv]) => [
@@ -179,9 +190,48 @@ function clean(node: unknown): unknown {
       );
     } else out[k] = clean(v);
   }
+  const limits = [
+    typeof src.minItems === 'number' && src.minItems > 0
+      ? `at least ${src.minItems}`
+      : null,
+    typeof src.maxItems === 'number' ? `at most ${src.maxItems}` : null,
+  ].filter(Boolean);
+  if (limits.length) {
+    const rule = `Give ${limits.join(' and ')} items.`;
+    out.description = out.description ? `${out.description} ${rule}` : rule;
+  }
   return out;
 }
 
 export function toGeminiSchema(schema: z.ZodType): Record<string, unknown> {
   return clean(z.toJSONSchema(schema)) as Record<string, unknown>;
+}
+
+type Limits = {
+  maxItems?: number;
+  items?: Limits;
+  properties?: Record<string, Limits>;
+  anyOf?: Limits[];
+};
+
+function trim(value: unknown, s: Limits | undefined): unknown {
+  if (!s) return value;
+  if (Array.isArray(value)) {
+    const kept =
+      typeof s.maxItems === 'number' ? value.slice(0, s.maxItems) : value;
+    return kept.map((x) => trim(x, s.items));
+  }
+  if (value && typeof value === 'object') {
+    const shape = s.properties ? s : s.anyOf?.find((b) => b.properties);
+    if (!shape?.properties) return value;
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, trim(v, shape.properties![k])])
+    );
+  }
+  return value;
+}
+
+/** Cuts arrays the model made too long down to the schema's maxItems. */
+export function trimToLimits(value: unknown, schema: z.ZodType): unknown {
+  return trim(value, z.toJSONSchema(schema) as Limits);
 }

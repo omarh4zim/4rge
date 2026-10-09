@@ -2,7 +2,7 @@ import 'server-only';
 import type { z } from 'zod';
 import { fakeJson, fakeStream, type FakeTask } from './fake';
 import { AiError, generateJsonRaw, streamTextRaw, type Part } from './gemini';
-import { toGeminiSchema } from './schemas';
+import { toGeminiSchema, trimToLimits } from './schemas';
 
 export { AiError } from './gemini';
 
@@ -42,7 +42,9 @@ export async function generateJson<T extends z.ZodType>(opts: {
       maxOutputTokens: opts.maxOutputTokens,
     });
     try {
-      return opts.schema.parse(JSON.parse(stripFence(raw)));
+      return opts.schema.parse(
+        trimToLimits(JSON.parse(stripFence(raw)), opts.schema)
+      );
     } catch (e) {
       lastError = e;
       console.error(`ai ${opts.task}: invalid JSON (attempt ${attempt + 1})`);

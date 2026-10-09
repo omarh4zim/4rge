@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Markdown } from '@/components/content/Markdown';
 import { ExampleCard } from '@/components/student/topic/ExampleCard';
+import { FlagButton } from '@/components/student/topic/FlagButton';
 import { MarkOpened } from '@/components/student/topic/MarkOpened';
 import { QuickChecks } from '@/components/student/topic/QuickChecks';
 import { SlideRefs } from '@/components/student/topic/SlideRefs';
@@ -121,6 +122,15 @@ export default async function TopicPage({
               {LEVEL_TEXT[topic.level]}
             </Chip>
             {topic.status === 'draft' && <Chip tone="straw">Draft</Chip>}
+            {!isOwner && (
+              <span className="ml-auto">
+                <FlagButton
+                  classId={classId}
+                  topicId={topic.id}
+                  userId={user.id}
+                />
+              </span>
+            )}
           </div>
           <h1 className="mt-3 text-[clamp(48px,7vw,84px)] leading-[0.9]">
             {topic.title}

@@ -45,7 +45,13 @@ Date: 2026-10-09 · Branch: `v3` · Spec: `docs/00-vision.md` · Plan: `docs/V3-
 
 ## Not done
 
-- **A real import of CSC 311 lectures (V4 Done-when).** This needs a Gemini API key, which the human hasn't provided yet. Every AI path is tested with the fake model only, so prompt quality on real slides is unproven.
+- **A real import of CSC 311 lectures (V4 Done-when): started, not finished.** The human added a key on 2026-10-09, and `e2e/import-real.spec.ts` (REAL_AI=1) ran lecture 4 twice. Slide extraction and the outline (7 topics) worked. That run found and fixed three bugs:
+  - Gemini 503s ("high demand") failed the import outright. The client now retries, then falls back to `gemini-3.5-flash`.
+  - Every topic draft got a 400: Gemini rejects zod's `maximum: 9007199254740991` and the nested `maxItems`. Fixed and confirmed against the real API with a synthetic prompt.
+  - A lecture whose topics all failed stayed "generating" forever. It now settles to failed or ready.
+
+  It stopped there because the key is on the **free tier** (quota `generate_content_free_tier_requests`, 5 requests/minute). That is too slow for an import, and on the free tier Google may use prompts to improve its products. Not one topic has been written by the real model yet, so lesson quality is unproven. Next: enable billing on the key's project, then rerun the spec for one Dart and one Flutter lecture.
+
 - **Independent verifier and security-reviewer agents.** Not run; available on request.
 - **Hosted setup** (`docs/09-deployment.md` § human setup): Vercel projects, Google OAuth, SMTP, and pushing the migrations to the dev project. Each needs the human, and the push needs their explicit "push".
 

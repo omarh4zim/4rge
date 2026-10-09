@@ -1,33 +1,26 @@
-# 08 — Testing & QA
+# 08 — Testing & QA (v3)
 
-| Level     | Tool                                           | What                                                                                                                                                                        |
-| --------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit      | Vitest                                         | XP math, streak logic (TZ/DST), username rules, identifier resolution, join-code normalization, error-translation table, content loader                                     |
-| Component | Vitest + Testing Library, Storybook            | UI states (loading/empty/error)                                                                                                                                             |
-| DB        | pgTAP (`supabase test db`)                     | RLS per 06 (private course unlistable, secrets unreadable, teacher A vs teacher B, admin-only public), RPCs (`join_course_by_code`, `enroll_public`, idempotent `award_xp`) |
-| E2E       | Playwright                                     | Critical flows below, fresh browser contexts, screenshots saved per phase                                                                                                   |
-| Runner    | runner test suite + malicious samples          | correct pass/fail, keyword-stuffed code fails, containment, validation gate                                                                                                 |
-| Content   | `pnpm content:validate` (uses the real runner) | solution passes; **starter fails**; hints present                                                                                                                           |
-| Sandbox   | Playwright                                     | Counter runs; hot reload keeps state; syntax error shows squiggle + console message; Dart-only console mode                                                                 |
-| A11y      | axe-core in CI                                 | zero critical/serious                                                                                                                                                       |
-| Perf      | Lighthouse CI, k6                              | budgets in 05; 200 concurrent submissions                                                                                                                                   |
-
-## CI gates (must pass to merge)
-
-lint · typecheck · unit · pgTAP · content:validate · build · Playwright critical flows · malicious-sample suite · axe · secret scan.
+| Level | Tool / file                                                                                 | What                                                                                                              |
+| ----- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Unit  | Vitest (`__tests__/`)                                                                       | gates, passwords, usernames, code API handler, composer, AI schemas/prompts/fake, check-error mapping             |
+| Live  | `DARTPAD_LIVE=1 pnpm exec vitest run __tests__/dartpad.live.test.ts`                        | composed programs (student + harness + checks + stdin shim) compile on the real DartPad backend                   |
+| DB    | pgTAP (`supabase test db`)                                                                  | RLS for classes, content visibility, secrets, attempts, tutor log, flags, exams, pulse, storage, insert-returning |
+| E2E   | Playwright (`e2e/`, own server on :3100, local Supabase, real DartPad backend, `AI_FAKE=1`) | the flows below, with screenshots in `docs/verification/V<n>/`                                                    |
 
 ## Critical E2E flows
 
-1. Email signup → 8-digit code → onboarding (Student + class code) → dashboard shows the course.
-2. OAuth-style signup (mocked provider in test env) cannot reach `/dashboard` without finishing onboarding.
-3. Login by username and by email; identical error for bad username vs bad password; forgot/reset password.
-4. Self-learner enrolls in the public course from the catalog and completes a lesson + practice item.
-5. Student submits a failing then a passing quest; XP awarded once.
-6. Teacher creates a course, adds a module with lesson/PDF/practice/quest, validation gate blocks a bad quest, publishes, shares code; student joins in a second context and appears on the roster.
-7. Student opening `/teach` or another teacher's course URL is refused (redirect / 404).
-8. Live Class: teacher edits; viewer updates within ~1 s; viewer forks without affecting host.
-9. Sandbox: save, share, open share link logged out, click-to-run.
+1. `runner.spec.ts`: console input via the Input box; a Dart Check fails with the missing names, the solution passes; a keyword-stuffed fake fails; a Flutter Check types into fields and taps a button.
+2. `student.spec.ts`: join by code → topic map → topic room (slide text, quick check, walkthrough, predict, run with input) → practice (hint ladder, failing then passing Check, predict) → level goes to got it → tutor stream and quota → exam prep → 360 px layouts.
+3. `teacher.spec.ts`: create a class → import a lecture PDF (+ class code) → review → verify an exercise by running its solution → publish → a student joins and sees it → students grid + CSV → pulse → exam set → settings; a student is redirected from `/teach`, another teacher gets 404 on pages and the CSV API.
+4. `auth-*.spec.ts`, `settings-account.spec.ts`, `security-headers.spec.ts`: sign-up, verify, login (email/username), generic errors, rate limits, account settings, headers.
+5. `screens-v1.spec.ts`: landing (desktop, phone, reduced motion), auth and onboarding screens.
+
+## Rules
+
+- Never claim a flow works without a passing spec or a screenshot.
+- `e2e/fixtures.ts` adds the per-worker client IP only to app requests; cross-origin requests must stay header-free (DartPad's CORS).
+- The suite cleans up after itself (`e2e/global-teardown.ts`), so `supabase test db` can run right after.
 
 ## Human QA
 
-After each phase, the human clicks through the "How to check it yourself" list in the phase report. Before the pilot: 3–5 real students and the professor try it without help; log every stumble.
+Before real students: the teacher imports two or three real lectures with a Gemini key, reviews and publishes them; 3–5 students try it without help; log every stumble.

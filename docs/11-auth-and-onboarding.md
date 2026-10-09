@@ -1,6 +1,8 @@
+> v3 (2026-10-09): Google is the only OAuth provider; account types are student | teacher; onboarding is three steps (who you are → your name in class → class code for students). Teachers land on /teach, students on their class.
+
 # 11 — Auth & Onboarding
 
-One rule makes every path consistent: **the sign-up screen only creates credentials; onboarding completes the profile.** Email sign-ups and Google/GitHub sign-ups both land in the same onboarding, and middleware refuses app access until `profiles.onboarded_at` is set. That makes a user without a username impossible by construction (no warning banners).
+One rule makes every path consistent: **the sign-up screen only creates credentials; onboarding completes the profile.** Email sign-ups and Google sign-ups both land in the same onboarding, and middleware refuses app access until `profiles.onboarded_at` is set. That makes a user without a username impossible by construction (no warning banners).
 
 ## Routes
 
@@ -18,7 +20,7 @@ One rule makes every path consistent: **the sign-up screen only creates credenti
 
 - **Identifier field** accepts email **or** username (one field, label "Email or username").
 - Password with show/hide.
-- Buttons: **Continue with Google**, **Continue with GitHub**.
+- Button: **Continue with Google**.
 - "Forgot password?" link; "New here? Create an account" link.
 - Username login: Supabase only signs in by email, so a server action resolves the identifier first: if it contains `@`, use it; otherwise call a service-role RPC `resolve_username_email(username)` and sign in server-side with `signInWithPassword`. Never return the email to the client.
 - **One generic error** for every failure ("Wrong email/username or password"), so attackers can't probe which usernames exist.

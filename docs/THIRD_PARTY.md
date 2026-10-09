@@ -1,21 +1,18 @@
 # Third-party code
 
-Code copied or ported into this repo from other projects, with its license. Add an entry whenever you vendor or port code (13-sandbox-and-compile §2).
+Code copied or ported into this repo from other projects, with its license. Add an entry whenever you vendor or port code (see 01-architecture §Runner).
 
 ## DartPad (dart-lang/dart-pad)
 
 - **Source:** https://github.com/dart-lang/dart-pad at commit `8f0ff6ee3599ab9b8e72a6fdca95e936b6ddbfa9` (2026-09-28)
-- **License:** BSD-3-Clause, full text in `spikes/r0-compile/DARTPAD_LICENSE`
+- **License:** BSD-3-Clause, full text in `run-frame/src/LICENSE-DARTPAD.txt`
 - **Used in:**
-  - `spikes/r0-compile/frame/frame.html`, `frame/frame.js`: ported from `pkgs/dartpad_ui/web/frame.html|frame.js`; frame.js adds a parent-origin check
-  - `spikes/r0-compile/parent/index.html`: the JS decoration is ported from `pkgs/dartpad_ui/lib/app/execution/view_factory/frame.dart`
-  - `spikes/r0-compile/flutter.Dockerfile` and `services/compile/flutter.Dockerfile`: adapted from `.cloud_build/flutter/Dockerfile`
-  - The compile service image is built from `pkgs/dart_services` unmodified (not vendored; see ADR-003)
-  - **R4 run frame** (`run-frame/src/`), which ships the notice as `run-frame/src/LICENSE-DARTPAD.txt`:
+  - **Run frame** (`run-frame/src/`), which ships the notice as `run-frame/src/LICENSE-DARTPAD.txt`:
     - `frame.html` and `frame.js` are ported from `pkgs/dartpad_ui/web/frame.html|frame.js`. `frame.js` also takes the JS decoration from `pkgs/dartpad_ui/lib/app/execution/view_factory/frame.dart`. The changes are marked "4RGE": an origin allowlist, posting to the parent origin only, and decorating inside the frame.
     - `frame/assets/` (font manifest, MaterialIcons, CupertinoIcons) is copied from `pkgs/dartpad_ui/web/frame/assets`. MaterialIcons is Apache-2.0 (Google). CupertinoIcons is MIT (Flutter authors).
     - `flutter.js` is copied from the pinned Flutter 3.47.5 SDK (`bin/cache/flutter_web_sdk/flutter_js/flutter.js`), BSD-3-Clause (Flutter authors).
-    - CanvasKit (`canvaskit/` in the built frame) is fetched at build time for the pinned engine from `www.gstatic.com/flutter-canvaskit/<engine>/`. It is not committed. Skia/CanvasKit is BSD-3-Clause.
+    - CanvasKit is loaded at run time from `www.gstatic.com/flutter-canvaskit/<engine>/` for the engine the DartPad backend reports. It is not committed. Skia/CanvasKit is BSD-3-Clause.
+  - The compiler is Google's hosted DartPad backend (`stable.api.dartpad.dev`), used over its public API; nothing from it is vendored.
 
 ```
 Copyright 2014, the Dart project authors.

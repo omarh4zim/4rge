@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -58,3 +59,6 @@ run-frame/.cache
 
 # Course material from the instructor (never commit)
 /assets/
+
+# Real-AI import runs: derived from the teacher's material, never commit
+/.real-import/

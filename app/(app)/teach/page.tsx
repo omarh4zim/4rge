@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { GraduationCap } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 
-export const metadata: Metadata = { title: 'Teach | 4RGE' };
+export const metadata: Metadata = { title: 'Teach' };
 
 /**
  * Placeholder until R6 builds the Teach area. It still does its own server
@@ -26,10 +26,8 @@ export default async function TeachPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
-      <h1 className="text-2xl font-black uppercase tracking-tight text-text">
-        Teach
-      </h1>
-      <section className="flex flex-col items-start gap-4 border-2 border-cyan bg-surface p-6 [box-shadow:var(--shadow-brutal-cyan)]">
+      <h1 className="text-2xl font-bold tracking-tight text-text">Teach</h1>
+      <section className="flex flex-col items-start gap-4 border border-cyan bg-surface p-6">
         <GraduationCap className="size-10 text-cyan" aria-hidden="true" />
         <h2 className="text-lg font-bold text-text">
           Course building is on its way
@@ -41,7 +39,7 @@ export default async function TeachPage() {
         </p>
         <Link
           href="/classes"
-          className="border-2 border-border px-4 py-3 font-mono text-xs font-bold uppercase tracking-widest text-text hover:border-cyan hover:text-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+          className="border border-border px-4 py-3 text-[13px] font-bold text-text hover:border-cyan hover:text-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
         >
           Explore the student side
         </Link>

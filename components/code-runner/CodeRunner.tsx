@@ -28,7 +28,7 @@ const CodeEditor = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-full animate-pulse border-2 border-border bg-surface motion-reduce:animate-none" />
+      <div className="h-full animate-pulse border border-border bg-surface motion-reduce:animate-none" />
     ),
   }
 );
@@ -181,18 +181,14 @@ export function CodeRunner({
 
   const editor = (
     <section aria-label="Code" className="flex h-full min-h-0 flex-col">
-      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b-2 border-border px-3">
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
         <span className="font-mono text-xs text-muted">{fileLabel}</span>
-        {readOnly && (
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted">
-            Read-only
-          </span>
-        )}
+        {readOnly && <span className="text-[12px] text-muted">Read-only</span>}
       </div>
       {useDraft && bannerOpen && (
         <div
           role="status"
-          className="flex flex-wrap items-center gap-2 border-b-2 border-amber/60 bg-amber/10 px-3 py-2 text-xs"
+          className="flex flex-wrap items-center gap-2 border-b border-amber/60 bg-amber/10 px-3 py-2 text-xs"
         >
           <span>We restored your unsaved changes.</span>
           <button
@@ -235,7 +231,7 @@ export function CodeRunner({
       runner={runner}
       getCode={getCode}
       canReload={!readOnly}
-      className="shrink-0 border-b-2 border-border p-2"
+      className="shrink-0 border-b border-border p-2"
     >
       {toolbarExtra}
     </RunnerToolbar>
@@ -243,17 +239,15 @@ export function CodeRunner({
 
   if (compact) {
     return (
-      <div
-        className={`flex flex-col border-2 border-border bg-bg ${className}`}
-      >
+      <div className={`flex flex-col border border-border bg-bg ${className}`}>
         {toolbar}
         <div className="h-64">{editor}</div>
         <PhoneFrame
           runner={runner}
           showControls={false}
-          className={`border-t-2 border-border ${mode === 'dart' ? 'h-32' : 'h-[28rem]'}`}
+          className={`border-t border-border ${mode === 'dart' ? 'h-32' : 'h-[28rem]'}`}
         />
-        <Console runner={runner} className="h-44 border-t-2 border-border" />
+        <Console runner={runner} className="h-44 border-t border-border" />
       </div>
     );
   }
@@ -263,12 +257,12 @@ export function CodeRunner({
       <div className={`flex min-h-0 flex-col ${className}`}>
         {toolbar}
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,3fr)_minmax(320px,2fr)]">
-          <div className="min-h-0 border-r-2 border-border">{editor}</div>
+          <div className="min-h-0 border-r border-border">{editor}</div>
           <PhoneFrame runner={runner} />
         </div>
         <Console
           runner={runner}
-          className="h-48 shrink-0 border-t-2 border-border"
+          className="h-48 shrink-0 border-t border-border"
         />
       </div>
     );
@@ -286,7 +280,7 @@ export function CodeRunner({
       <div
         role="tablist"
         aria-label="Sandbox panes"
-        className="flex shrink-0 border-b-2 border-border"
+        className="flex shrink-0 border-b border-border"
       >
         {tabs.map(([id, label]) => (
           <button
@@ -297,7 +291,7 @@ export function CodeRunner({
             aria-selected={tab === id}
             aria-controls={`runner-pane-${id}`}
             onClick={() => setTab(id)}
-            className={`h-11 flex-1 font-mono text-xs font-bold uppercase tracking-widest focus-visible:outline-2 focus-visible:outline-cyan ${
+            className={`h-11 flex-1 text-[13px] font-bold focus-visible:outline-2 focus-visible:outline-cyan ${
               tab === id
                 ? 'bg-surface text-cyan [box-shadow:inset_0_-2px_0_var(--color-cyan)]'
                 : 'text-muted'

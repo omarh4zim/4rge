@@ -70,7 +70,7 @@ export function VerifyForm() {
         </Button>
       </form>
 
-      <div className="space-y-3 border-t-2 border-border pt-5 text-sm text-muted">
+      <div className="space-y-3 border-t border-border pt-5 text-sm text-muted">
         <p>Didn&apos;t get it? Check your spam folder, or send a new code.</p>
         <Button
           type="button"

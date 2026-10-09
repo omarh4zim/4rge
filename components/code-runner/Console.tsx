@@ -27,15 +27,15 @@ function Line({ line }: { line: LogLine }) {
     );
   }
   return (
-    <div className="mx-2 my-1.5 border-2 border-danger/70 bg-danger/5">
-      <div className="flex items-center gap-2 border-b-2 border-danger/40 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-danger">
+    <div className="mx-2 my-1.5 border border-danger/70 bg-danger/5">
+      <div className="flex items-center gap-2 border-b border-danger/40 px-2 py-1 text-[12px] font-bold text-danger">
         {KIND_LABEL[line.kind]}
       </div>
       <pre className="overflow-x-auto whitespace-pre-wrap break-words px-2 py-1.5 font-mono text-xs text-text">
         {line.text}
       </pre>
       {line.translation && (
-        <dl className="space-y-1 border-t-2 border-danger/40 px-2 py-1.5 text-xs">
+        <dl className="space-y-1 border-t border-danger/40 px-2 py-1.5 text-xs">
           <div>
             <dt className="inline font-bold text-text">What this means: </dt>
             <dd className="inline text-muted">{line.translation.meaning}</dd>
@@ -76,8 +76,8 @@ export function Console({
       aria-label="Console"
       className={`flex min-h-0 flex-col bg-bg ${className}`}
     >
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b-2 border-border px-3">
-        <h2 className="font-mono text-xs font-bold uppercase tracking-widest text-muted">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3">
+        <h2 className="text-[13px] font-bold text-muted">
           Console
           {logs.length > 0 && (
             <span className="ml-2 text-text">{logs.length}</span>

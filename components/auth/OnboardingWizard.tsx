@@ -1,100 +1,61 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, useTransition } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  Check,
-  GraduationCap,
-  Loader2,
-  Sparkles,
-  Upload,
-  X,
-} from 'lucide-react';
+import { useEffect, useRef, useState, useTransition } from 'react';
+import { BookOpen, Check, GraduationCap } from 'lucide-react';
 import {
   completeOnboarding,
   type OnboardingInput,
 } from '@/app/actions/onboarding';
 import { createClient } from '@/lib/supabase/client';
-import { uploadAvatarFile } from '@/components/auth/avatar-upload';
 import { usernameProblem, usernameSuggestions } from '@/lib/auth/username';
+import { normalizeJoinCode } from '@/lib/courses/join';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Panel } from '@/components/ui/panel';
 import { Field, FormMessage } from '@/components/auth/AuthPanel';
 import { StepProgress } from '@/components/auth/StepProgress';
 import type { AccountType } from '@/lib/auth/gates';
+import { cn } from '@/lib/utils';
 
-export type PublicCourse = {
-  id: string;
-  title: string;
-  description: string | null;
-};
-
-type Props = {
-  userId: string;
-  initialUsername: string;
-  initialDisplayName: string;
-  oauthAvatarUrl: string | null;
-  publicCourses?: PublicCourse[];
-};
-
-type Step = 'type' | 'profile' | 'first';
+type Step = 'type' | 'profile' | 'join';
 type Availability =
   'idle' | 'checking' | 'available' | 'taken' | 'invalid' | 'error';
+type Preview =
+  | { state: 'idle' | 'checking' | 'none' | 'limited' | 'error' }
+  | { state: 'found'; title: string; teacher: string | null };
 
-const TYPES: {
-  value: AccountType;
-  title: string;
-  blurb: string;
-  icon: typeof BookOpen;
-}[] = [
-  {
-    value: 'student',
-    title: 'Student',
-    blurb: "I'm taking a class",
-    icon: BookOpen,
-  },
-  {
-    value: 'teacher',
-    title: 'Teacher',
-    blurb: 'I teach a class',
-    icon: GraduationCap,
-  },
-];
-
+/**
+ * Onboarding (doc 11): who you are → your name in class → (students) your
+ * class code. Teachers land on /teach to create their class.
+ */
 export function OnboardingWizard({
-  userId,
   initialUsername,
   initialDisplayName,
   oauthAvatarUrl,
-  publicCourses = [],
-}: Props) {
+  intendedRole,
+}: {
+  initialUsername: string;
+  initialDisplayName: string;
+  oauthAvatarUrl: string | null;
+  intendedRole: AccountType;
+}) {
   const [step, setStep] = useState<Step>('type');
-  const [accountType, setAccountType] = useState<AccountType | null>(null);
+  const [accountType, setAccountType] = useState<AccountType>(intendedRole);
   const [username, setUsername] = useState(initialUsername);
   const [displayName, setDisplayName] = useState(initialDisplayName);
-  const [avatarUrl, setAvatarUrl] = useState(oauthAvatarUrl ?? '');
   const [institution, setInstitution] = useState('');
-  // Async check results, keyed by the name they were computed for.
+  const [code, setCode] = useState('');
   const [checked, setChecked] = useState<{
     name: string;
     status: Availability;
     suggestions: string[];
-  }>({
-    name: '',
-    status: 'idle',
-    suggestions: [],
-  });
-  const [uploading, setUploading] = useState(false);
-  const [avatarError, setAvatarError] = useState<string | null>(null);
+  }>({ name: '', status: 'idle', suggestions: [] });
+  const [preview, setPreview] = useState<Preview>({ state: 'idle' });
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // Move focus to the step heading so keyboard and screen-reader users follow along.
   useEffect(() => {
     headingRef.current?.focus();
   }, [step]);
@@ -110,8 +71,7 @@ export function OnboardingWizard({
       : 'checking';
   const suggestions = checked.name === normalized ? checked.suggestions : [];
 
-  // Live username availability (debounced). usernames_taken ignores your own
-  // name and sees private profiles too (public_profiles doesn't list them).
+  // Live username availability (debounced).
   useEffect(() => {
     if (usernameProblem(normalized)) return;
     let cancelled = false;
@@ -127,40 +87,57 @@ export function OnboardingWizard({
           status: 'error',
           suggestions: [],
         });
-      if (!data?.length) {
+      if (!data?.length)
         return setChecked({
           name: normalized,
           status: 'available',
           suggestions: [],
         });
-      }
       const candidates = usernameSuggestions(normalized, 6);
       const { data: takenRows } = await supabase.rpc('usernames_taken', {
         p_names: candidates,
       });
       const taken = new Set((takenRows ?? []).map(String));
-      if (!cancelled) {
+      if (!cancelled)
         setChecked({
           name: normalized,
           status: 'taken',
           suggestions: candidates.filter((c) => !taken.has(c)).slice(0, 3),
         });
-      }
     }, 350);
     return () => {
       cancelled = true;
       clearTimeout(t);
     };
-  }, [normalized, userId]);
+  }, [normalized]);
 
-  async function uploadAvatar(file: File) {
-    setAvatarError(null);
-    setUploading(true);
-    const result = await uploadAvatarFile(userId, file);
-    setUploading(false);
-    if ('error' in result) return setAvatarError(result.error);
-    setAvatarUrl(result.url);
-  }
+  // Class preview once the code is complete (8 characters).
+  useEffect(() => {
+    if (code.length !== 8) return;
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      setPreview({ state: 'checking' });
+      const { data, error: e } = await createClient().rpc(
+        'preview_course_by_code',
+        {
+          p_code: code,
+        }
+      );
+      if (cancelled) return;
+      if (e)
+        return setPreview({ state: e.code === 'RL429' ? 'limited' : 'error' });
+      const row = data?.[0];
+      setPreview(
+        row
+          ? { state: 'found', title: row.title, teacher: row.teacher_name }
+          : { state: 'none' }
+      );
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [code]);
 
   const usernameMessage =
     fieldErrors.username ||
@@ -172,11 +149,7 @@ export function OnboardingWizard({
           ? "Couldn't check that name. You can still continue."
           : null);
 
-  function finish(
-    firstMove: OnboardingInput['firstMove'],
-    exploreFirst = false
-  ) {
-    if (!accountType) return;
+  function finish(firstMove: OnboardingInput['firstMove']) {
     setError(null);
     setFieldErrors({});
     startTransition(async () => {
@@ -184,7 +157,7 @@ export function OnboardingWizard({
         accountType,
         username: normalized,
         displayName,
-        avatarUrl,
+        avatarUrl: oauthAvatarUrl ?? '',
         institution,
         firstMove,
       });
@@ -197,587 +170,289 @@ export function OnboardingWizard({
     });
   }
 
-  const stepIndex = { type: 1, profile: 2, first: 3 }[step];
+  const heading =
+    'text-[clamp(40px,5vw,56px)] leading-[0.95] focus:outline-none';
+  const previewMessage =
+    fieldErrors.joinCode ||
+    (preview.state === 'none'
+      ? "That code doesn't match an open class. Check it with your teacher."
+      : preview.state === 'limited'
+        ? 'Too many wrong codes. Wait an hour, or ask your teacher to check the code.'
+        : preview.state === 'error'
+          ? "Couldn't check that code. Try again."
+          : null);
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="w-full max-w-2xl space-y-6">
-        <StepProgress current={3} />
-        <div className="border-2 border-border bg-surface p-5 [box-shadow:var(--shadow-brutal-lg)] sm:p-8">
-          <p className="font-mono text-xs font-bold uppercase tracking-widest text-muted">
-            Set up your profile · {stepIndex} of 3
-          </p>
-          {error && (
-            <div className="mt-4">
-              <FormMessage>{error}</FormMessage>
-            </div>
-          )}
+    <div className="w-full max-w-[520px] space-y-8">
+      <StepProgress current={3} />
+      {error && <FormMessage>{error}</FormMessage>}
 
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={step}
-              initial={{ opacity: 0, x: 16 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -16 }}
-              transition={{ duration: 0.16, ease: 'easeOut' }}
-              className="mt-3"
-            >
-              {step === 'type' && (
-                <StepType
-                  headingRef={headingRef}
-                  value={accountType}
-                  onChange={setAccountType}
-                  onNext={() => setStep('profile')}
-                />
-              )}
-
-              {step === 'profile' && (
-                <form
-                  className="space-y-5"
-                  noValidate
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (
-                      availability === 'available' ||
-                      availability === 'error'
-                    )
-                      setStep('first');
-                  }}
+      {step === 'type' && (
+        <div className="space-y-6">
+          <h1 ref={headingRef} tabIndex={-1} className={heading}>
+            Who are you here as?
+          </h1>
+          <div
+            role="radiogroup"
+            aria-label="Account type"
+            className="grid gap-3 sm:grid-cols-2"
+          >
+            {(
+              [
+                {
+                  value: 'student',
+                  title: 'Student',
+                  body: "I'm taking a class",
+                  icon: BookOpen,
+                },
+                {
+                  value: 'teacher',
+                  title: 'Teacher',
+                  body: 'I teach a course',
+                  icon: GraduationCap,
+                },
+              ] as const
+            ).map((o) => {
+              const on = accountType === o.value;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setAccountType(o.value)}
+                  className={cn(
+                    'relative flex flex-col items-start gap-3 rounded-[var(--radius-lg)] border p-5 text-left transition-[border-color,box-shadow,background-color]',
+                    on
+                      ? 'border-ember/60 bg-ember/8 shadow-[var(--shadow-heat)]'
+                      : 'border-line bg-surface hover:border-line-strong'
+                  )}
                 >
-                  <h1
-                    ref={headingRef}
-                    tabIndex={-1}
-                    className="text-2xl font-black uppercase tracking-tight focus:outline-none"
-                  >
-                    Your profile
-                  </h1>
-                  <p className="text-sm text-muted">
-                    This is what classmates and the leaderboard will see.
-                  </p>
-
-                  <Field
-                    id="username"
-                    label="Username"
-                    error={usernameMessage}
-                    hint={
-                      availability === 'available' ? (
-                        <span className="flex items-center gap-1 text-green">
-                          <Check className="size-3" aria-hidden="true" />{' '}
-                          Available
-                        </span>
-                      ) : availability === 'checking' ? (
-                        'Checking…'
-                      ) : (
-                        '3–20 characters: lowercase letters, digits and _. Starts with a letter.'
-                      )
-                    }
-                  >
-                    <Input
-                      id="username"
-                      value={username}
-                      onChange={(e) => {
-                        setUsername(
-                          e.target.value.toLowerCase().replace(/\s/g, '')
-                        );
-                        setFieldErrors((f) => ({ ...f, username: '' }));
-                      }}
-                      autoComplete="username"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      maxLength={20}
-                      hasError={Boolean(usernameMessage)}
-                      aria-describedby={
-                        usernameMessage ? 'username-error' : 'username-hint'
-                      }
-                    />
-                  </Field>
-                  {suggestions.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="text-muted">Try:</span>
-                      {suggestions.map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => setUsername(s)}
-                          className="min-h-11 border-2 border-border px-3 font-mono text-sm text-text hover:border-cyan hover:text-cyan focus-visible:outline-2 focus-visible:outline-cyan"
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  <Field
-                    id="displayName"
-                    label="Display name"
-                    hint="Optional. Your real name or a nickname."
-                  >
-                    <Input
-                      id="displayName"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      maxLength={60}
-                      autoComplete="name"
-                    />
-                  </Field>
-
-                  {accountType === 'teacher' && (
-                    <Field
-                      id="institution"
-                      label="Institution"
-                      hint="Optional. Shown on your courses."
-                    >
-                      <Input
-                        id="institution"
-                        value={institution}
-                        onChange={(e) => setInstitution(e.target.value)}
-                        maxLength={120}
-                        autoComplete="organization"
-                      />
-                    </Field>
-                  )}
-
-                  <AvatarPicker
-                    avatarUrl={avatarUrl}
-                    initial={(displayName || username || '?')
-                      .charAt(0)
-                      .toUpperCase()}
-                    uploading={uploading}
-                    error={avatarError}
-                    onPick={uploadAvatar}
-                    onClear={() => setAvatarUrl('')}
-                  />
-
-                  <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-between">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="lg"
-                      onClick={() => setStep('type')}
-                    >
-                      <ArrowLeft /> Back
-                    </Button>
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="lg"
-                      disabled={
-                        !(
-                          availability === 'available' ||
-                          availability === 'error'
-                        ) || uploading
-                      }
-                    >
-                      Continue <ArrowRight />
-                    </Button>
-                  </div>
-                </form>
-              )}
-
-              {step === 'first' && accountType && (
-                <StepFirstMove
-                  headingRef={headingRef}
-                  accountType={accountType}
-                  publicCourses={publicCourses}
-                  pending={pending}
-                  joinError={fieldErrors.joinCode}
-                  onBack={() => setStep('profile')}
-                  onFinish={finish}
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </div>
-    </MotionConfig>
-  );
-}
-
-// ── Step A ────────────────────────────────────────────────────────────────
-
-function StepType({
-  headingRef,
-  value,
-  onChange,
-  onNext,
-}: {
-  headingRef: React.RefObject<HTMLHeadingElement | null>;
-  value: AccountType | null;
-  onChange: (v: AccountType) => void;
-  onNext: () => void;
-}) {
-  return (
-    <form
-      className="space-y-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (value) onNext();
-      }}
-    >
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className="text-2xl font-black uppercase tracking-tight focus:outline-none"
-      >
-        Who are you?
-      </h1>
-      <p className="text-sm text-muted">
-        This sets up your home screen. You can change it later in Settings.
-      </p>
-      <fieldset>
-        <legend className="sr-only">Account type</legend>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {TYPES.map(({ value: v, title, blurb, icon: Icon }) => {
-            const selected = value === v;
-            return (
-              <label
-                key={v}
-                className={[
-                  'relative flex min-h-32 cursor-pointer flex-col gap-2 border-2 p-4 transition-colors duration-150',
-                  'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-cyan',
-                  selected
-                    ? 'border-cyan bg-cyan/10 [box-shadow:var(--shadow-brutal-cyan)]'
-                    : 'border-border bg-bg hover:border-muted',
-                ].join(' ')}
-              >
-                <input
-                  type="radio"
-                  name="accountType"
-                  value={v}
-                  checked={selected}
-                  onChange={() => onChange(v)}
-                  className="sr-only"
-                />
-                <Icon
-                  className={`size-6 ${selected ? 'text-cyan' : 'text-muted'}`}
-                  aria-hidden="true"
-                />
-                <span className="font-mono text-sm font-bold uppercase tracking-widest text-text">
-                  {title}
-                </span>
-                <span className="text-sm text-muted">{blurb}</span>
-                {selected && (
-                  <Check
-                    className="absolute right-3 top-3 size-5 text-cyan"
+                  <o.icon
+                    className={cn('size-6', on ? 'text-ember' : 'text-muted')}
                     aria-hidden="true"
                   />
-                )}
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-      <div className="flex justify-end">
-        <Button type="submit" variant="primary" size="lg" disabled={!value}>
-          Continue <ArrowRight />
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-// ── Avatar ────────────────────────────────────────────────────────────────
-
-export function AvatarPicker({
-  avatarUrl,
-  initial,
-  uploading,
-  error,
-  onPick,
-  onClear,
-}: {
-  avatarUrl: string;
-  initial: string;
-  uploading: boolean;
-  error: string | null;
-  onPick: (f: File) => void;
-  onClear: () => void;
-}) {
-  const inputId = useId();
-  return (
-    <div className="space-y-2">
-      <p className="font-mono text-xs font-bold uppercase tracking-widest text-text">
-        Photo (optional)
-      </p>
-      <div className="flex items-center gap-4">
-        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden border-2 border-border bg-elevated font-mono text-2xl font-black text-muted">
-          {avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- user avatar from Supabase Storage / OAuth
-            <img
-              src={avatarUrl}
-              alt="Your photo"
-              className="size-full object-cover"
-              referrerPolicy="no-referrer"
-            />
-          ) : (
-            <span aria-hidden="true">{initial}</span>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <label
-            htmlFor={inputId}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 border-2 border-border px-3 font-mono text-xs font-bold uppercase tracking-widest text-text hover:border-cyan hover:text-cyan has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-cyan"
+                  <span className="font-display text-[28px] font-extrabold leading-none">
+                    {o.title}
+                  </span>
+                  <span className="text-[14.5px] text-muted">{o.body}</span>
+                  {on && (
+                    <Check
+                      className="absolute right-4 top-4 size-5 text-ember"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <Button
+            variant="heat"
+            size="lg"
+            className="w-full"
+            onClick={() => setStep('profile')}
           >
-            {uploading ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Upload className="size-4" aria-hidden="true" />
-            )}
-            {uploading ? 'Uploading…' : avatarUrl ? 'Change' : 'Upload'}
-            <input
-              id={inputId}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              className="sr-only"
-              disabled={uploading}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) onPick(f);
-                e.target.value = '';
-              }}
+            Continue
+          </Button>
+        </div>
+      )}
+
+      {step === 'profile' && (
+        <form
+          className="space-y-5"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (availability !== 'available' && availability !== 'error')
+              return;
+            if (accountType === 'teacher') finish({ kind: 'none' });
+            else setStep('join');
+          }}
+        >
+          <h1 ref={headingRef} tabIndex={-1} className={heading}>
+            Your name in class
+          </h1>
+          <p className="text-[16px] text-muted">
+            {accountType === 'teacher'
+              ? 'Students see your display name when they join your class.'
+              : 'Your teacher sees this in the class list. Nobody else does.'}
+          </p>
+          <Field
+            id="username"
+            label="Username"
+            error={usernameMessage}
+            hint={
+              availability === 'available'
+                ? 'Available.'
+                : availability === 'checking'
+                  ? 'Checking…'
+                  : '3–20 characters: lowercase letters, numbers and _.'
+            }
+          >
+            <Input
+              id="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              hasError={Boolean(usernameMessage)}
+              aria-describedby={
+                usernameMessage ? 'username-error' : 'username-hint'
+              }
             />
-          </label>
-          {avatarUrl && (
+          </Field>
+          {suggestions.length > 0 && (
+            <p className="flex flex-wrap items-center gap-2 text-[14px] text-muted">
+              Try:
+              {suggestions.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setUsername(s)}
+                  className="rounded-full border border-line px-3 py-1 text-text hover:border-straw/60"
+                >
+                  {s}
+                </button>
+              ))}
+            </p>
+          )}
+          <Field
+            id="displayName"
+            label="Display name (optional)"
+            error={fieldErrors.displayName}
+          >
+            <Input
+              id="displayName"
+              value={displayName}
+              maxLength={60}
+              onChange={(e) => setDisplayName(e.target.value)}
+              autoComplete="name"
+            />
+          </Field>
+          {accountType === 'teacher' && (
+            <Field
+              id="institution"
+              label="University (optional)"
+              error={fieldErrors.institution}
+            >
+              <Input
+                id="institution"
+                value={institution}
+                maxLength={120}
+                onChange={(e) => setInstitution(e.target.value)}
+                autoComplete="organization"
+              />
+            </Field>
+          )}
+          <div className="flex gap-3 pt-2">
             <Button
               type="button"
               variant="ghost"
-              size="md"
-              onClick={onClear}
-              className="min-h-11"
-            >
-              <X /> Remove
-            </Button>
-          )}
-        </div>
-      </div>
-      {error ? (
-        <p className="text-sm text-danger">{error}</p>
-      ) : (
-        <p className="text-xs text-muted">PNG, JPG, WebP or GIF, up to 2 MB.</p>
-      )}
-    </div>
-  );
-}
-
-// ── Step C ────────────────────────────────────────────────────────────────
-
-type Preview = {
-  state: 'idle' | 'checking' | 'found' | 'none' | 'limited' | 'error';
-  title?: string;
-  teacher?: string | null;
-};
-
-function StepFirstMove({
-  headingRef,
-  accountType,
-  publicCourses,
-  pending,
-  joinError,
-  onBack,
-  onFinish,
-}: {
-  headingRef: React.RefObject<HTMLHeadingElement | null>;
-  accountType: AccountType;
-  publicCourses?: PublicCourse[];
-  pending: boolean;
-  joinError?: string;
-  onBack: () => void;
-  onFinish: (
-    move: OnboardingInput['firstMove'],
-    exploreFirst?: boolean
-  ) => void;
-}) {
-  const [code, setCode] = useState('');
-  const [result, setResult] = useState<Preview & { code: string }>({
-    code: '',
-    state: 'idle',
-  });
-  const [courseId, setCourseId] = useState<string | null>(null);
-  const preview: Preview =
-    code.length !== 8
-      ? { state: 'idle' }
-      : result.code === code
-        ? result
-        : { state: 'checking' };
-
-  // Live check once the code is complete: shows the course before joining.
-  // Each unknown code counts toward the 10/hour guessing limit (doc 07).
-  useEffect(() => {
-    if (accountType !== 'student' || code.length !== 8) return;
-    let cancelled = false;
-    createClient()
-      .rpc('preview_course_by_code', { p_code: code })
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        if (error)
-          return setResult({
-            code,
-            state: error.code === 'RL429' ? 'limited' : 'error',
-          });
-        const row = data?.[0];
-        setResult(
-          row
-            ? {
-                code,
-                state: 'found',
-                title: row.title,
-                teacher: row.teacher_name,
-              }
-            : { code, state: 'none' }
-        );
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [code, accountType]);
-
-  const back = (
-    <Button
-      type="button"
-      variant="ghost"
-      size="lg"
-      onClick={onBack}
-      disabled={pending}
-    >
-      <ArrowLeft /> Back
-    </Button>
-  );
-
-  if (accountType === 'student') {
-    const previewMsg =
-      joinError ??
-      (preview.state === 'none'
-        ? 'No open class uses that code. Check it with your teacher.'
-        : preview.state === 'limited'
-          ? 'Too many wrong codes. Wait an hour, or ask your teacher to check the code.'
-          : preview.state === 'error'
-            ? "Couldn't check that code right now. Try again in a moment."
-            : null);
-    return (
-      <form
-        className="space-y-5"
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (preview.state === 'found') onFinish({ kind: 'join', code });
-        }}
-      >
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-2xl font-black uppercase tracking-tight focus:outline-none"
-        >
-          Join your class
-        </h1>
-        <p className="text-sm text-muted">
-          Your teacher shared an 8-character class code.
-        </p>
-        <Field
-          id="joinCode"
-          label="Class code"
-          error={previewMsg}
-          hint={
-            preview.state === 'checking'
-              ? 'Checking…'
-              : 'Letters and digits, e.g. K7MX2QPA.'
-          }
-        >
-          <Input
-            id="joinCode"
-            value={code}
-            onChange={(e) =>
-              setCode(
-                e.target.value
-                  .toUpperCase()
-                  .replace(/[^A-Z0-9]/g, '')
-                  .slice(0, 8)
-              )
-            }
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            className="font-mono text-lg uppercase tracking-[0.3em]"
-            hasError={Boolean(previewMsg)}
-            aria-describedby={previewMsg ? 'joinCode-error' : 'joinCode-hint'}
-          />
-        </Field>
-        {preview.state === 'found' && (
-          <div
-            role="status"
-            className="border-2 border-green bg-green/10 p-4 [box-shadow:var(--shadow-brutal-green)]"
-          >
-            <p className="font-mono text-xs font-bold uppercase tracking-widest text-green">
-              You&apos;re about to join
-            </p>
-            <p className="mt-1 text-lg font-bold text-text">{preview.title}</p>
-            {preview.teacher && (
-              <p className="text-sm text-muted">with {preview.teacher}</p>
-            )}
-          </div>
-        )}
-        <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
-          {back}
-          <div className="flex flex-col-reverse gap-3 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
               size="lg"
-              disabled={pending}
-              onClick={() => onFinish({ kind: 'none' })}
+              onClick={() => setStep('type')}
             >
-              I&apos;ll do it later
+              Back
             </Button>
             <Button
               type="submit"
-              variant="primary"
+              variant="heat"
               size="lg"
-              disabled={pending || preview.state !== 'found'}
+              className="flex-1"
+              pending={pending}
+              disabled={
+                availability !== 'available' && availability !== 'error'
+              }
             >
-              {pending ? 'Joining…' : 'Join and finish'}
+              {accountType === 'teacher' ? 'Finish' : 'Continue'}
             </Button>
           </div>
-        </div>
-      </form>
-    );
-  }
+        </form>
+      )}
 
-  // Teacher
-  return (
-    <div className="space-y-5">
-      <h1
-        ref={headingRef}
-        tabIndex={-1}
-        className="text-2xl font-black uppercase tracking-tight focus:outline-none"
-      >
-        Your first move
-      </h1>
-      <p className="text-sm text-muted">
-        Create a private course, share its code with your class, and build
-        lessons and graded quests.
-      </p>
-      <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
-        {back}
-        <div className="flex flex-col-reverse gap-3 sm:flex-row">
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            disabled={pending}
-            onClick={() => onFinish({ kind: 'none' }, true)}
+      {step === 'join' && (
+        <form
+          className="space-y-5"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (preview.state === 'found') finish({ kind: 'join', code });
+          }}
+        >
+          <h1 ref={headingRef} tabIndex={-1} className={heading}>
+            Join your class
+          </h1>
+          <p className="text-[16px] text-muted">
+            Your teacher shared an 8-character class code.
+          </p>
+          <Field
+            id="joinCode"
+            label="Class code"
+            error={previewMessage}
+            hint={
+              preview.state === 'checking'
+                ? 'Looking it up…'
+                : 'Letters and numbers, like K7M2Q9XA.'
+            }
           >
-            Explore first
-          </Button>
+            <Input
+              id="joinCode"
+              value={code}
+              onChange={(e) => {
+                setCode(normalizeJoinCode(e.target.value));
+                setPreview({ state: 'idle' });
+              }}
+              inputMode="text"
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              className="h-14 text-center font-mono text-[24px] tracking-[0.3em]"
+              hasError={Boolean(previewMessage)}
+              aria-describedby={
+                previewMessage ? 'joinCode-error' : 'joinCode-hint'
+              }
+            />
+          </Field>
+          {preview.state === 'found' && (
+            <Panel tone="heat" className="p-4" role="status">
+              <p className="text-[13px] text-muted">You&apos;re joining</p>
+              <p className="mt-1 font-display text-[28px] font-extrabold leading-tight">
+                {preview.title}
+              </p>
+              {preview.teacher && (
+                <p className="text-[14px] text-muted">with {preview.teacher}</p>
+              )}
+            </Panel>
+          )}
           <Button
-            type="button"
-            variant="primary"
+            type="submit"
+            variant="heat"
             size="lg"
-            disabled={pending}
-            onClick={() => onFinish({ kind: 'none' })}
+            className="w-full"
+            pending={pending}
+            disabled={preview.state !== 'found'}
           >
-            {pending ? 'Finishing…' : 'Create your first course'}
+            Join and start
           </Button>
-        </div>
-      </div>
+          <div className="flex flex-wrap justify-between gap-3">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setStep('profile')}
+            >
+              Back
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={pending}
+              onClick={() => finish({ kind: 'none' })}
+            >
+              I&apos;ll join later
+            </Button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

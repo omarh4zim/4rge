@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { OnboardingWizard } from '@/components/auth/OnboardingWizard';
 import { usernameFromSource } from '@/lib/auth/username';
 
-export const metadata: Metadata = { title: 'Set up your profile | 4RGE' };
+export const metadata: Metadata = { title: 'Set up your profile' };
 export const dynamic = 'force-dynamic';
 
 /** Onboarding (doc 11): shared by email and OAuth sign-ups. */
@@ -34,12 +34,12 @@ export default async function OnboardingPage() {
 
   return (
     <OnboardingWizard
-      userId={user.id}
       initialUsername={suggestion}
       initialDisplayName={
         profile?.display_name ?? meta.full_name ?? meta.name ?? ''
       }
       oauthAvatarUrl={profile?.avatar_url ?? meta.avatar_url ?? null}
+      intendedRole={meta.intended_role === 'teacher' ? 'teacher' : 'student'}
     />
   );
 }

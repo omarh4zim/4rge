@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ContactLine, LegalPage } from '@/components/legal/LegalPage';
 
 export const metadata: Metadata = {
-  title: 'Privacy | 4RGE',
+  title: 'Privacy',
   description:
     'What 4RGE collects, why, who can see it, and how to export or delete it.',
 };

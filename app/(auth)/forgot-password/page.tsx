@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { AuthPanel } from '@/components/auth/AuthPanel';
 import { ForgotForm } from '@/components/auth/ForgotForm';
 
-export const metadata: Metadata = { title: 'Forgot password | 4RGE' };
+export const metadata: Metadata = { title: 'Forgot password' };
 
 export default function ForgotPasswordPage() {
   return (

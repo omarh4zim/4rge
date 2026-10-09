@@ -53,10 +53,7 @@ export function ResetForm({ initialEmail }: { initialEmail: string }) {
       </Field>
 
       <div className="space-y-2">
-        <p
-          className="font-mono text-xs font-bold uppercase tracking-widest text-text"
-          id="code-label"
-        >
+        <p className="text-[13px] font-bold text-text" id="code-label">
           Reset code
         </p>
         <OtpInput

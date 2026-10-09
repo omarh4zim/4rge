@@ -1,50 +1,55 @@
-/**
- * 4RGE Brutalist Input
- * Replaces the base-ui Input primitive.
- * States: default / focus / error / disabled
- * All inputs: 2px border, no radius, monospace font.
- */
-
 import * as React from 'react';
+import { cn } from '@/lib/utils';
+
+const field = [
+  'w-full min-w-0 rounded-[var(--radius-md)] border bg-[#0a101d] text-text',
+  'shadow-[inset_0_1px_2px_rgb(0_0_0/0.35)] placeholder:text-faint',
+  'transition-[border-color,box-shadow] duration-150',
+  'focus:outline-none focus:border-straw/70 focus:shadow-[0_0_0_3px_rgb(245_196_81/0.15)]',
+  'disabled:cursor-not-allowed disabled:opacity-50',
+];
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   hasError?: boolean;
 }
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, hasError, ...props }, ref) => {
-    const base = [
-      'flex h-11 w-full min-w-0 px-3 py-2',
-      'bg-[#0B0D12] text-[#E8EAF0] font-mono text-sm',
-      'border-2 rounded-none',
-      'placeholder:text-[#8A92A6]/60',
-      'transition-colors duration-120',
-      'focus:outline-none',
-      // Border color states
-      hasError
-        ? 'border-[#FF0055] focus:border-[#FF0055]'
-        : 'border-[#262B38] focus:border-[#00F0FF]',
-      // Disabled
-      'disabled:pointer-events-none disabled:opacity-40 disabled:cursor-not-allowed',
-      // File input
-      'file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-[#E8EAF0]',
-      className,
-    ]
-      .filter(Boolean)
-      .join(' ');
-
-    return (
-      <input
-        ref={ref}
-        type={type}
-        data-slot="input"
-        aria-invalid={hasError || undefined}
-        className={base}
-        {...props}
-      />
-    );
-  }
+  ({ className, hasError, ...props }, ref) => (
+    <input
+      ref={ref}
+      data-slot="input"
+      aria-invalid={hasError || undefined}
+      className={cn(
+        field,
+        'h-11 px-3.5 text-[15px]',
+        hasError ? 'border-danger/70' : 'border-line',
+        className
+      )}
+      {...props}
+    />
+  )
 );
 Input.displayName = 'Input';
 
-export { Input };
+export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+  hasError?: boolean;
+}
+
+const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
+  ({ className, hasError, ...props }, ref) => (
+    <textarea
+      ref={ref}
+      aria-invalid={hasError || undefined}
+      className={cn(
+        field,
+        'min-h-24 resize-y px-3.5 py-2.5 text-[15px] leading-relaxed',
+        hasError ? 'border-danger/70' : 'border-line',
+        className
+      )}
+      {...props}
+    />
+  )
+);
+Textarea.displayName = 'Textarea';
+
+export { Input, Textarea };

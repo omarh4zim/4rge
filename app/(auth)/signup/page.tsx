@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { CODE_NOUN } from '@/lib/auth/codes';
 import type { Metadata } from 'next';
+import { CODE_NOUN } from '@/lib/auth/codes';
 import { AuthPanel } from '@/components/auth/AuthPanel';
 import { OAuthButtons, OrDivider } from '@/components/auth/OAuthButtons';
 import { SignUpForm } from '@/components/auth/SignUpForm';
@@ -8,15 +8,23 @@ import { StepProgress } from '@/components/auth/StepProgress';
 import { getEnabledProviders } from '@/lib/auth/providers';
 
 export const metadata: Metadata = {
-  title: 'Create account | 4RGE',
-  description: 'Create a free 4RGE account to learn Dart and Flutter.',
+  title: 'Create account',
+  description: 'Create a free 4RGE account for your Flutter and Dart class.',
 };
 
-export default async function SignUpPage() {
-  const providers = await getEnabledProviders();
+export default async function SignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ role?: string }>;
+}) {
+  const [providers, sp] = await Promise.all([
+    getEnabledProviders(),
+    searchParams,
+  ]);
+  const teacher = sp.role === 'teacher';
   return (
     <AuthPanel
-      title="Create your account"
+      title={teacher ? 'Set up your course' : 'Create your account'}
       subtitle={`Takes a minute. We'll email you ${CODE_NOUN} to confirm it's you.`}
       top={<StepProgress current={1} />}
       footer={
@@ -24,7 +32,7 @@ export default async function SignUpPage() {
           Already have an account?{' '}
           <Link
             href="/login"
-            className="font-bold text-cyan underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-cyan"
+            className="font-bold text-straw underline-offset-4 hover:underline"
           >
             Sign in
           </Link>
@@ -34,7 +42,7 @@ export default async function SignUpPage() {
       <div className="space-y-5">
         <OAuthButtons enabled={providers} />
         <OrDivider />
-        <SignUpForm />
+        <SignUpForm role={teacher ? 'teacher' : 'student'} />
       </div>
     </AuthPanel>
   );

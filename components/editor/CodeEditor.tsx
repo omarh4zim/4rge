@@ -276,7 +276,7 @@ export function CodeEditor({
       beforeMount={beforeMount}
       onMount={onMount}
       loading={
-        <div className="h-full w-full animate-pulse border-2 border-border bg-surface" />
+        <div className="h-full w-full animate-pulse border border-border bg-surface" />
       }
       options={{
         ariaLabel: label,

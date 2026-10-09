@@ -7,7 +7,6 @@
  */
 
 import { redirect } from 'next/navigation';
-import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { joinCodeSchema } from '@/lib/auth/schemas';
 import { JOIN_NONE, joinError } from '@/lib/courses/join';

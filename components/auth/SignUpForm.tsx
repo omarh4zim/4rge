@@ -12,7 +12,11 @@ import type { FormState } from '@/lib/auth/schemas';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function SignUpForm() {
+export function SignUpForm({
+  role = 'student',
+}: {
+  role?: 'student' | 'teacher';
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     signUp,
     {}
@@ -53,6 +57,7 @@ export function SignUpForm() {
 
   return (
     <form ref={formRef} action={action} className="space-y-5" noValidate>
+      <input type="hidden" name="role" value={role} />
       {state.error && <FormMessage>{state.error}</FormMessage>}
 
       <Field id="email" label="Email" error={err('email')}>
@@ -113,7 +118,7 @@ export function SignUpForm() {
             type="checkbox"
             checked={terms}
             onChange={(e) => setTerms(e.target.checked)}
-            className="mt-0.5 size-5 shrink-0 cursor-pointer appearance-none border-2 border-border bg-bg checked:border-cyan checked:bg-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+            className="mt-0.5 size-5 shrink-0 cursor-pointer appearance-none border border-border bg-bg checked:border-cyan checked:bg-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
             aria-describedby={
               state.fieldErrors?.terms ? 'terms-error' : undefined
             }

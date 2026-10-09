@@ -7,7 +7,7 @@ import { StepProgress } from '@/components/auth/StepProgress';
 import { VerifyForm } from '@/components/auth/VerifyForm';
 
 export const metadata: Metadata = {
-  title: 'Verify your email | 4RGE',
+  title: 'Verify your email',
 };
 
 export default async function VerifyPage({
@@ -31,13 +31,13 @@ export default async function VerifyPage({
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link
               href="/signup"
-              className="flex-1 border-2 border-cyan px-4 py-3 text-center font-mono text-xs font-bold uppercase tracking-widest text-cyan hover:bg-cyan hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+              className="flex-1 border border-cyan px-4 py-3 text-center text-[13px] font-bold text-cyan hover:bg-cyan hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
             >
               Sign up
             </Link>
             <Link
               href="/login"
-              className="flex-1 border-2 border-border px-4 py-3 text-center font-mono text-xs font-bold uppercase tracking-widest text-text hover:border-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
+              className="flex-1 border border-border px-4 py-3 text-center text-[13px] font-bold text-text hover:border-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
             >
               Sign in
             </Link>

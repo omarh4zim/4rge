@@ -101,12 +101,12 @@ export function PhoneFrame({
       className={`flex min-h-0 flex-col ${className}`}
     >
       {showControls && !dartOnly && (
-        <div className="flex h-11 shrink-0 items-center gap-1 border-b-2 border-border px-2">
+        <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-2">
           <select
             value={device}
             onChange={(e) => setDevice(e.target.value as DeviceId)}
             aria-label="Device size"
-            className="h-9 border-2 border-border bg-surface px-2 font-mono text-xs text-text focus-visible:outline-2 focus-visible:outline-cyan"
+            className="h-9 border border-border bg-surface px-2 font-mono text-xs text-text focus-visible:outline-2 focus-visible:outline-cyan"
           >
             {Object.entries(DEVICES).map(([id, v]) => (
               <option key={id} value={id}>
@@ -128,7 +128,7 @@ export function PhoneFrame({
             value={zoom}
             onChange={(e) => setZoom(e.target.value as Zoom)}
             aria-label="Zoom"
-            className="ml-auto h-9 border-2 border-border bg-surface px-2 font-mono text-xs text-text focus-visible:outline-2 focus-visible:outline-cyan"
+            className="ml-auto h-9 border border-border bg-surface px-2 font-mono text-xs text-text focus-visible:outline-2 focus-visible:outline-cyan"
           >
             <option value="fit">Fit</option>
             <option value="0.5">50%</option>
@@ -155,7 +155,7 @@ export function PhoneFrame({
                 transform: `scale(${scale})`,
                 transformOrigin: 'top left',
               }}
-              className="flex flex-col overflow-hidden rounded-[44px] border-2 border-text bg-black p-[10px] [box-shadow:6px_6px_0_var(--color-border)]"
+              className="flex flex-col overflow-hidden rounded-[44px] border border-text bg-black p-[10px]"
             >
               <div className="flex flex-1 flex-col overflow-hidden rounded-[34px] bg-white">
                 {/* Status bar: clock · punch-hole · signal/wifi/battery, plus the build indicator */}
@@ -184,7 +184,7 @@ export function PhoneFrame({
                   {!hasRun && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface p-6 text-center">
                       {status === 'compiling' ? (
-                        <div className="h-24 w-24 animate-pulse border-2 border-border bg-elevated motion-reduce:animate-none" />
+                        <div className="h-24 w-24 animate-pulse border border-border bg-elevated motion-reduce:animate-none" />
                       ) : (
                         <>
                           <Play className="h-8 w-8 text-cyan" aria-hidden />

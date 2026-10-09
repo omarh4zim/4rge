@@ -150,7 +150,14 @@ export async function signUp(
     return { error: TOO_MANY };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({ email, password });
+  // Only a hint for onboarding's first step; the account type is chosen there.
+  const intendedRole =
+    formData.get('role') === 'teacher' ? 'teacher' : 'student';
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { intended_role: intendedRole } },
+  });
   if (error) {
     if (error.code === 'weak_password')
       return { fieldErrors: { password: 'Choose a stronger password.' } };

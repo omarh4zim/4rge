@@ -32,19 +32,15 @@ function codeText(children: ReactNode): string {
 function components(runnable: boolean): Components {
   return {
     h1: ({ children }) => (
-      <h2 className="mb-4 mt-6 text-2xl font-black uppercase tracking-tight text-text">
+      <h2 className="mb-4 mt-6 text-2xl font-bold tracking-tight text-text">
         {children}
       </h2>
     ),
     h2: ({ children }) => (
-      <h3 className="mb-3 mt-6 text-lg font-bold uppercase tracking-wider text-cyan">
-        {children}
-      </h3>
+      <h3 className="mb-3 mt-6 text-lg font-bold text-cyan">{children}</h3>
     ),
     h3: ({ children }) => (
-      <h4 className="mb-2 mt-4 text-sm font-bold uppercase tracking-widest text-text">
-        {children}
-      </h4>
+      <h4 className="mb-2 mt-4 text-sm font-bold text-text">{children}</h4>
     ),
     p: ({ children }) => (
       <p className="mb-4 text-sm leading-relaxed text-text/85">{children}</p>
@@ -83,13 +79,13 @@ function components(runnable: boolean): Components {
           src={src}
           alt={alt ?? ''}
           loading="lazy"
-          className="my-4 max-w-full border-2 border-border"
+          className="my-4 max-w-full border border-border"
         />
       ) : null,
     pre: ({ children }) => {
       const lang = codeLanguage(children);
       const block = (
-        <pre className="overflow-x-auto border-2 border-border bg-black p-4 font-mono text-xs text-text [box-shadow:var(--shadow-brutal)]">
+        <pre className="overflow-x-auto border border-border bg-black p-4 font-mono text-xs text-text">
           {children}
         </pre>
       );

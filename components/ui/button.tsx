@@ -1,83 +1,72 @@
 /**
- * 4RGE Brutalist Button
- * Variants: primary | secondary | ghost | danger | outline
- * Sizes: sm | md | lg | icon
- * States: default / hover / focus-visible / active (press-down) / disabled
- *
- * PRESS STATE: shadow collapses + element translates 2px down/right on :active.
- * No gradients — flat color fills only (gradients reserved for hero/celebration).
+ * Forge buttons. Variants carry meaning, not decoration:
+ *   heat     the one action that makes something happen (Run, Check, Publish)
+ *   steel    an ordinary action
+ *   ghost    navigation and low-emphasis actions
+ *   temper   confirming something is done or correct
+ *   danger   destructive
  */
 
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  // Base — applies to every button
   [
-    'inline-flex items-center justify-center gap-2 shrink-0 select-none',
-    'font-mono font-bold uppercase tracking-widest',
-    'border-2 transition-colors',
-    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]',
-    'disabled:pointer-events-none disabled:opacity-40',
-    // Press state via .press-down utility class (CSS file)
-    'press-down',
+    'relative inline-flex shrink-0 select-none items-center justify-center gap-2',
+    'rounded-[var(--radius-md)] font-sans font-bold leading-none',
+    'transition-[background-color,box-shadow,color,transform,border-color] duration-200 ease-[var(--ease-forge)]',
+    'active:translate-y-px',
+    'disabled:pointer-events-none disabled:opacity-45',
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-straw',
     '[&_svg]:pointer-events-none [&_svg]:shrink-0',
   ],
   {
     variants: {
       variant: {
-        /** Solid cyan — primary CTA */
-        primary: [
-          'bg-[#00F0FF] text-black border-[#00F0FF]',
-          'hover:bg-transparent hover:text-[#00F0FF]',
-          '[box-shadow:var(--shadow-brutal-cyan)]',
-          'hover:[box-shadow:6px_6px_0px_0px_#00F0FF]',
+        heat: [
+          'text-[#1a0a03] bg-[linear-gradient(180deg,var(--color-ember-hot),var(--color-ember))]',
+          'shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_6px_20px_-8px_rgb(255_106_43/0.7)]',
+          'hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.4),0_10px_28px_-6px_rgb(255_106_43/0.85)]',
+          'hover:bg-[linear-gradient(180deg,#ffb27a,var(--color-ember-hot))]',
         ],
-        /** Solid green — success / submit */
-        success: [
-          'bg-[#00FF66] text-black border-[#00FF66]',
-          'hover:bg-transparent hover:text-[#00FF66]',
-          '[box-shadow:var(--shadow-brutal-green)]',
-          'hover:[box-shadow:6px_6px_0px_0px_#00FF66]',
+        steel: [
+          'border border-line bg-raised text-text shadow-[var(--shadow-bevel)]',
+          'hover:border-line-strong hover:bg-[#21304f]',
         ],
-        /** Solid red — danger / destructive */
+        ghost: ['text-muted hover:bg-raised hover:text-text'],
+        temper: [
+          'border border-temper/50 bg-temper/15 text-[#cfdcff]',
+          'hover:bg-temper/25',
+        ],
         danger: [
-          'bg-[#FF0055] text-white border-[#FF0055]',
-          'hover:bg-transparent hover:text-[#FF0055]',
-          '[box-shadow:var(--shadow-brutal-red)]',
-          'hover:[box-shadow:6px_6px_0px_0px_#FF0055]',
+          'border border-danger/50 bg-danger/12 text-[#ffd0d2]',
+          'hover:bg-danger/22',
         ],
-        /** Dark fill + colored border — secondary action */
+        // Legacy names used by older screens.
+        primary: [
+          'text-[#1a0a03] bg-[linear-gradient(180deg,var(--color-ember-hot),var(--color-ember))]',
+          'shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_6px_20px_-8px_rgb(255_106_43/0.7)]',
+        ],
         secondary: [
-          'bg-[#1A1E28] text-[#E8EAF0] border-[#262B38]',
-          'hover:border-[#00F0FF] hover:text-[#00F0FF]',
-          '[box-shadow:var(--shadow-brutal)]',
+          'border border-line bg-raised text-text shadow-[var(--shadow-bevel)]',
+          'hover:border-line-strong',
         ],
-        /** Transparent — navigation / ghost */
-        ghost: [
-          'bg-transparent text-[#8A92A6] border-transparent',
-          'hover:bg-[#1A1E28] hover:text-[#E8EAF0] hover:border-[#262B38]',
-        ],
-        /** Explicit border, no fill */
-        outline: [
-          'bg-transparent text-[#E8EAF0] border-[#262B38]',
-          'hover:border-[#00F0FF] hover:text-[#00F0FF]',
-          '[box-shadow:var(--shadow-brutal)]',
+        outline: ['border border-line text-text hover:bg-raised'],
+        success: [
+          'border border-temper/50 bg-temper/15 text-[#cfdcff] hover:bg-temper/25',
         ],
       },
       size: {
-        sm: 'h-8  px-3 text-[10px] [&_svg]:size-3.5',
-        md: 'h-10 px-4 text-xs    [&_svg]:size-4',
-        lg: 'h-12 px-6 text-sm    [&_svg]:size-4',
-        icon: 'h-9  w-9  p-0        [&_svg]:size-4',
-        'icon-sm': 'h-7 w-7 p-0    [&_svg]:size-3.5',
-        'icon-lg': 'h-11 w-11 p-0  [&_svg]:size-5',
+        sm: 'h-8 px-3 text-[13px] [&_svg]:size-3.5',
+        md: 'h-10 px-4 text-[14px] [&_svg]:size-4',
+        lg: 'h-12 px-6 text-[15px] [&_svg]:size-[18px]',
+        icon: 'h-9 w-9 p-0 [&_svg]:size-4',
+        'icon-sm': 'h-7 w-7 p-0 [&_svg]:size-3.5',
+        'icon-lg': 'h-11 w-11 p-0 [&_svg]:size-5',
       },
     },
-    defaultVariants: {
-      variant: 'secondary',
-      size: 'md',
-    },
+    defaultVariants: { variant: 'steel', size: 'md' },
   }
 );
 
@@ -85,18 +74,39 @@ export interface ButtonProps
   extends
     React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
-  asChild?: boolean;
+  /** Shows a spinner and disables the button. */
+  pending?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => {
-    const classes = [buttonVariants({ variant, size }), className]
-      .filter(Boolean)
-      .join(' ');
-
-    return <button ref={ref} className={classes} {...props} />;
-  }
+  (
+    { className, variant, size, pending, disabled, children, ...props },
+    ref
+  ) => (
+    <button
+      ref={ref}
+      className={cn(buttonVariants({ variant, size }), className)}
+      disabled={disabled || pending}
+      aria-busy={pending || undefined}
+      {...props}
+    >
+      {pending && <Spinner />}
+      {children}
+    </button>
+  )
 );
 Button.displayName = 'Button';
+
+export function Spinner({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent',
+        className
+      )}
+    />
+  );
+}
 
 export { Button, buttonVariants };

@@ -7,7 +7,7 @@ import { getEnabledProviders } from '@/lib/auth/providers';
 import type { AccountType } from '@/lib/auth/gates';
 
 export const metadata: Metadata = {
-  title: 'Settings | 4RGE',
+  title: 'Settings',
 };
 
 export default async function SettingsPage() {

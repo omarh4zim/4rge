@@ -3,7 +3,7 @@
 import { CODE_LENGTH } from '@/lib/auth/codes';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Download, LogOut, ShieldAlert } from 'lucide-react';
+import { LogOut, ShieldAlert } from 'lucide-react';
 import {
   changePassword,
   changeUsername,
@@ -49,15 +49,13 @@ function Card({
     <section
       aria-labelledby={id}
       className={[
-        'space-y-4 border-2 p-5 sm:p-6',
-        danger
-          ? 'border-danger bg-danger/5 [box-shadow:var(--shadow-brutal-red)]'
-          : 'border-border bg-surface [box-shadow:var(--shadow-brutal)]',
+        'space-y-4 border p-5 sm:p-6',
+        danger ? 'border-danger bg-danger/5' : 'border-border bg-surface',
       ].join(' ')}
     >
       <h3
         id={id}
-        className={`font-mono text-xs font-bold uppercase tracking-widest ${danger ? 'text-danger' : 'text-text'}`}
+        className={`text-[13px] font-bold ${danger ? 'text-danger' : 'text-text'}`}
       >
         {title}
       </h3>
@@ -225,15 +223,14 @@ function AccountTypeCard({
       </fieldset>
       {lockedTeacher && (
         <p className="text-sm text-muted">
-          You own courses, so you stay a Teacher until you archive or transfer
-          them.
+          You own classes, so you stay a teacher until you archive them.
         </p>
       )}
       {confirmTeacher && (
         <FormMessage tone="info">
-          Teacher accounts can create private courses and see their own
-          students&apos; work. It doesn&apos;t give access to anyone else&apos;s
-          classes. Save again to confirm.
+          Teacher accounts can create classes and see their own students&apos;
+          practice. It doesn&apos;t give access to anyone else&apos;s classes.
+          Save again to confirm.
         </FormMessage>
       )}
       <Result state={state} />
@@ -329,7 +326,7 @@ function EmailCard({ email }: { email: string }) {
             <FormMessage tone="info">{state.notice}</FormMessage>
           )}
           <div className="space-y-2">
-            <p className="font-mono text-xs font-bold uppercase tracking-widest text-text">
+            <p className="text-[13px] font-bold text-text">
               Code sent to {email}
             </p>
             <OtpInput
@@ -344,7 +341,7 @@ function EmailCard({ email }: { email: string }) {
             )}
           </div>
           <div className="space-y-2">
-            <p className="break-all font-mono text-xs font-bold uppercase tracking-widest text-text">
+            <p className="break-all text-[13px] font-bold text-text">
               Code sent to {newEmail}
             </p>
             <OtpInput
@@ -573,7 +570,7 @@ function ProvidersCard({
 
   return (
     <Card title="Sign-in methods">
-      <ul className="divide-y-2 divide-border border-2 border-border">
+      <ul className="divide-y-2 divide-border border border-border">
         {(['email', 'google'] as const).map((p) => {
           const linked = providers.includes(p);
           return (
@@ -584,9 +581,9 @@ function ProvidersCard({
               <span className="text-sm text-text">
                 {PROVIDER_LABELS[p]}{' '}
                 <span
-                  className={`font-mono text-xs ${linked ? 'text-green' : 'text-muted'}`}
+                  className={`text-[13px] ${linked ? 'text-temper' : 'text-muted'}`}
                 >
-                  {linked ? '· linked' : '· not linked'}
+                  {linked ? '(linked)' : '(not linked)'}
                 </span>
               </span>
               {p !== 'email' &&
@@ -625,7 +622,7 @@ function ProvidersCard({
 function SessionsAndDataCard() {
   const [pending, start] = useTransition();
   return (
-    <Card title="Sessions and data">
+    <Card title="Sessions">
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button
           type="button"
@@ -635,18 +632,9 @@ function SessionsAndDataCard() {
         >
           <LogOut /> {pending ? 'Signing out…' : 'Sign out everywhere'}
         </Button>
-        <a
-          href="/api/account/export"
-          download
-          className="press-down inline-flex h-10 items-center justify-center gap-2 border-2 border-border bg-elevated px-4 font-mono text-xs font-bold uppercase tracking-widest text-text [box-shadow:var(--shadow-brutal)] hover:border-cyan hover:text-cyan focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan"
-        >
-          <Download className="size-4" aria-hidden="true" /> Export my data
-        </a>
       </div>
-      <p className="text-xs text-muted">
-        Signing out everywhere ends every session, including this one. The
-        export is a JSON file with your profile, courses, progress, submissions,
-        XP and snippets.
+      <p className="text-[13px] text-muted">
+        Ends every session on every device, including this one.
       </p>
     </Card>
   );
@@ -675,12 +663,12 @@ function DeleteCard({
           className="mt-0.5 size-4 shrink-0 text-danger"
           aria-hidden="true"
         />
-        This permanently deletes your account, progress, submissions, XP and
-        snippets. It can&apos;t be undone.
+        This permanently deletes your account, your practice history and your
+        tutor questions. It can&apos;t be undone.
       </p>
       {ownsCourses ? (
         <p className="text-sm text-muted">
-          You own courses. Transfer or delete them first.
+          You own classes. Delete them first.
         </p>
       ) : (
         <form

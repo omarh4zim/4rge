@@ -91,7 +91,7 @@ export function OAuthButtons({
       {error && (
         <p
           role="alert"
-          className="border-2 border-warning bg-warning/10 px-3 py-2 text-sm text-warning"
+          className="border border-warning bg-warning/10 px-3 py-2 text-sm text-warning"
         >
           {error}
         </p>
@@ -103,12 +103,12 @@ export function OAuthButtons({
 export function OrDivider({ label = 'or with email' }: { label?: string }) {
   return (
     <div
-      className="flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-muted"
+      className="flex items-center gap-3 text-[13px] text-faint"
       role="separator"
     >
-      <span className="h-0.5 flex-1 bg-border" />
+      <span className="h-px flex-1 bg-line" />
       {label}
-      <span className="h-0.5 flex-1 bg-border" />
+      <span className="h-px flex-1 bg-line" />
     </div>
   );
 }

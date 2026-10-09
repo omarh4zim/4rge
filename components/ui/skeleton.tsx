@@ -1,88 +1,49 @@
-/**
- * 4RGE Brutalist Skeleton Loader
- * A bordered block placeholder — NOT a spinner.
- * Pulse animation via CSS. respects prefers-reduced-motion.
- */
-
 import * as React from 'react';
+import { cn } from '@/lib/utils';
 
-interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** Width of the block. Defaults to "100%" */
-  width?: string;
-  /** Height of the block. Defaults to "1rem" */
-  height?: string;
-}
-
+/** Loading placeholder: a steel block with a slow sheen (static when reduced motion). */
 function Skeleton({
   className,
-  width,
-  height,
-  style,
   ...props
-}: SkeletonProps) {
+}: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       data-slot="skeleton"
       aria-hidden="true"
-      className={[
-        'border-2 border-[#262B38] bg-[#1A1E28]',
-        'animate-pulse',
-        className,
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      style={{ width: width ?? '100%', height: height ?? '1rem', ...style }}
+      className={cn(
+        'rounded-[var(--radius-md)] border border-line bg-raised',
+        'bg-[linear-gradient(100deg,transparent_30%,rgb(255_255_255/0.05)_50%,transparent_70%)] bg-[length:200%_100%]',
+        'motion-safe:animate-[sheen_1.6s_ease-in-out_infinite]',
+        className
+      )}
       {...props}
     />
   );
 }
 
-/** Preset: a full card skeleton */
-function SkeletonCard({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+/** A page-level loading state with a heading block and N rows. */
+function SkeletonPage({
+  rows = 4,
+  label = 'Loading',
+}: {
+  rows?: number;
+  label?: string;
+}) {
   return (
     <div
-      className={[
-        'border-2 border-[#262B38] bg-[#12151C] p-5 flex flex-col gap-3',
-        '[box-shadow:var(--shadow-brutal)]',
-        className,
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      {...props}
+      role="status"
+      aria-label={label}
+      className="mx-auto w-full max-w-5xl space-y-4 p-4 sm:p-8"
     >
-      <Skeleton height="1.25rem" width="60%" />
-      <Skeleton height="0.875rem" width="90%" />
-      <Skeleton height="0.875rem" width="75%" />
-      <div className="flex gap-2 mt-2">
-        <Skeleton height="2rem" width="6rem" />
-        <Skeleton height="2rem" width="4rem" />
+      <Skeleton className="h-12 w-64" />
+      <Skeleton className="h-5 w-96 max-w-full" />
+      <div className="space-y-3 pt-4">
+        {Array.from({ length: rows }, (_, i) => (
+          <Skeleton key={i} className="h-20 w-full" />
+        ))}
       </div>
     </div>
   );
 }
 
-/** Preset: a stat tile skeleton */
-function SkeletonStat({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={[
-        'border-2 border-[#262B38] bg-[#12151C] p-4 flex flex-col gap-2 items-center',
-        className,
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      {...props}
-    >
-      <Skeleton height="2rem" width="3rem" />
-      <Skeleton height="0.75rem" width="4rem" />
-    </div>
-  );
-}
-
-export { Skeleton, SkeletonCard, SkeletonStat };
+export { Skeleton, SkeletonPage };

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ContactLine, LegalPage } from '@/components/legal/LegalPage';
 
 export const metadata: Metadata = {
-  title: 'Terms | 4RGE',
+  title: 'Terms',
   description: 'The rules for using 4RGE, in plain language.',
 };
 

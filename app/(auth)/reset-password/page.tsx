@@ -5,7 +5,7 @@ import { getPendingEmail } from '@/app/actions/auth';
 import { AuthPanel, FormMessage } from '@/components/auth/AuthPanel';
 import { ResetForm } from '@/components/auth/ResetForm';
 
-export const metadata: Metadata = { title: 'Reset password | 4RGE' };
+export const metadata: Metadata = { title: 'Reset password' };
 
 export default async function ResetPasswordPage({
   searchParams,

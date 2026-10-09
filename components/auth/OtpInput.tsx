@@ -93,7 +93,7 @@ export function OtpInput({
             aria-label={`Digit ${i + 1} of ${length}`}
             aria-invalid={hasError || undefined}
             className={[
-              'h-12 w-full min-w-0 max-w-12 border-2 bg-bg text-center font-mono text-xl font-bold text-text sm:h-14 sm:max-w-14 sm:text-2xl',
+              'h-12 w-full min-w-0 max-w-12 border bg-bg text-center font-mono text-xl font-bold text-text sm:h-14 sm:max-w-14 sm:text-2xl',
               'transition-colors duration-150 focus:outline-none disabled:opacity-40',
               hasError
                 ? 'border-danger'

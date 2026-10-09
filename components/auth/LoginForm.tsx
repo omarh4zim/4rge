@@ -111,7 +111,7 @@ export function LoginForm({
       </form>
 
       {showDevBypass && (
-        <div className="space-y-2 border-2 border-dashed border-warning p-3">
+        <div className="space-y-2 border border-dashed border-warning p-3">
           <Button
             type="button"
             variant="outline"

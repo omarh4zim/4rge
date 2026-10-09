@@ -7,7 +7,7 @@ import { getEnabledProviders } from '@/lib/auth/providers';
 import { safeNext } from '@/lib/auth/safe-next';
 
 export const metadata: Metadata = {
-  title: 'Sign in | 4RGE',
+  title: 'Sign in',
   description: 'Sign in to 4RGE to keep learning Dart and Flutter.',
 };
 

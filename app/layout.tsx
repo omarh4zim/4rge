@@ -1,49 +1,63 @@
-import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import {
+  Atkinson_Hyperlegible_Mono,
+  Atkinson_Hyperlegible_Next,
+  Big_Shoulders,
+  Big_Shoulders_Stencil,
+} from 'next/font/google';
 import './globals.css';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+const display = Big_Shoulders({
+  variable: '--font-big-shoulders',
+  subsets: ['latin'],
+  axes: ['opsz'],
+});
+
+const stamp = Big_Shoulders_Stencil({
+  variable: '--font-big-shoulders-stencil',
+  subsets: ['latin'],
+  weight: ['800'],
+});
+
+const body = Atkinson_Hyperlegible_Next({
+  variable: '--font-atkinson',
   subsets: ['latin'],
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
+const mono = Atkinson_Hyperlegible_Mono({
+  variable: '--font-atkinson-mono',
   subsets: ['latin'],
 });
 
 export const metadata: Metadata = {
   title: {
-    template: '%s | 4RGE',
-    default: '4RGE | The Zero-Setup Execution Environment',
+    template: '%s · 4RGE',
+    default: '4RGE · Your class, turned into a tutor',
   },
   description:
-    'A sandboxed, zero-setup execution environment for modern developers. Bypass the boilerplate, write raw code, and deploy directly in-browser.',
+    "Practice and an AI tutor built only from your teacher's own Flutter and Dart lectures. Every example runs in the browser.",
   openGraph: {
     title: '4RGE',
     description:
-      'A sandboxed, zero-setup execution environment for modern developers. Bypass the boilerplate, write raw code, and deploy directly in-browser.',
-    url: 'https://4rge.dev',
+      "Practice and an AI tutor built only from your teacher's own Flutter and Dart lectures.",
     siteName: '4RGE',
     locale: 'en_US',
     type: 'website',
   },
-  twitter: {
-    card: 'summary_large_image',
-    title: '4RGE',
-    description:
-      'A sandboxed, zero-setup execution environment for modern developers. Bypass the boilerplate, write raw code, and deploy directly in-browser.',
-  },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#0c1322',
+  colorScheme: 'dark',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      data-scroll-behavior="smooth"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${display.variable} ${stamp.variable} ${body.variable} ${mono.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

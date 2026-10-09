@@ -78,7 +78,7 @@ function checkResult(
   return { ok, out, done, failed };
 }
 
-describe.each(packs)('lecture pack $file', ({ file, raw }) => {
+describe.each(packs)('lecture pack $file', ({ raw }) => {
   const parsed = LecturePackSchema.safeParse(raw);
 
   it('matches the pack format', () => {

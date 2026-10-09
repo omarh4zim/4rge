@@ -231,3 +231,72 @@ test('phone width: class map and topic room fit 360 px', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.screenshot({ path: `${DIR}/14-tutor-sheet-360.png` });
 });
+
+test('an explain-only topic is got once every explain answer is in', async ({
+  page,
+}) => {
+  const { data: topic, error: te } = await admin
+    .from('topics')
+    .insert({
+      lecture_id: ids.lecture,
+      course_id: cls.id,
+      position: 2,
+      title: 'Why one codebase',
+      summary: 'Flutter draws its own widgets.',
+      status: 'published',
+      gen_status: 'ready',
+      content: {
+        sections: [
+          {
+            heading: 'One codebase',
+            body: 'Flutter draws its own widgets, so one codebase runs on Android and iOS.',
+            slides: [1],
+          },
+        ],
+        checks: [],
+      },
+    })
+    .select('id')
+    .single();
+  if (te) throw te;
+  const { data: ex, error: xe } = await admin
+    .from('exercises')
+    .insert({
+      topic_id: topic.id,
+      course_id: cls.id,
+      position: 1,
+      kind: 'explain',
+      title: 'Why one codebase?',
+      prompt:
+        'In your own words: why can one Flutter codebase run on Android and iOS?',
+      runtime: 'dart',
+      verified: true,
+    })
+    .select('id')
+    .single();
+  if (xe) throw xe;
+  await admin.from('exercise_secrets').insert({
+    exercise_id: ex.id,
+    solution:
+      'Flutter paints every pixel itself instead of using platform widgets.',
+    hints: ['Who draws the buttons?'],
+  });
+
+  const other = await createStudentIn(cls.id, 'concept');
+  await login(page, other.email!);
+  await page.goto(`/c/${cls.id}/t/${topic.id}`);
+  await expect(
+    page.getByText('Answer them all to mark the topic as got.')
+  ).toBeVisible();
+  await page.goto(`/c/${cls.id}/x/${ex.id}`);
+  await page
+    .locator('#answer')
+    .fill('Because Flutter draws the widgets itself on both phones.');
+  await page.getByRole('button', { name: 'Get feedback' }).click();
+  await expect(page.getByText('Getting there.')).toBeVisible();
+  await page.goto(`/c/${cls.id}`);
+  await expect(page.getByText('1 of 2 topics got')).toBeVisible();
+  await page.screenshot({
+    path: 'docs/verification/V8/05-explain-topic-got.png',
+  });
+});

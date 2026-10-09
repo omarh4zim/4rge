@@ -28,17 +28,17 @@ Migration: `supabase/migrations/20261008225311_v3_tutor.sql` (on top of the v2 c
 
 ## RPCs
 
-| Function                                             | Notes                                                                  |
-| ---------------------------------------------------- | ---------------------------------------------------------------------- |
-| `preview_course_by_code(code)`                       | title, code label, teacher name; shares the 10 wrong codes/hour budget |
-| `join_course_by_code(code)` → (id, title)            | published + code enabled; removed students can't rejoin                |
-| `rotate_join_code(course_id)`                        | owner only                                                             |
-| `class_roster(course_id)`                            | owner only; safe profile columns                                       |
-| `open_topic(topic_id)`                               | marks learning; owner previews leave no trace                          |
-| `record_attempt(exercise_id, passed, code, summary)` | got_it when ≥ min(2, exercises) passed; never downgrades; 600/h        |
-| `record_exam_attempt(exam_id, results)`              | totals computed server-side                                            |
-| `tutor_questions(course_id, since)`                  | owner only; usernames hidden when `anonymize_questions`                |
-| `check_rate_limit(key, max, window)`                 | service role only (auth, tutor, compile limits)                        |
+| Function                                             | Notes                                                                                                                                   |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `preview_course_by_code(code)`                       | title, code label, teacher name; shares the 10 wrong codes/hour budget                                                                  |
+| `join_course_by_code(code)` → (id, title)            | published + code enabled; removed students can't rejoin                                                                                 |
+| `rotate_join_code(course_id)`                        | owner only                                                                                                                              |
+| `class_roster(course_id)`                            | owner only; safe profile columns                                                                                                        |
+| `open_topic(topic_id)`                               | marks learning (got_it if the topic has no exercises); owner previews leave no trace                                                    |
+| `record_attempt(exercise_id, passed, code, summary)` | got_it when ≥ min(2, runnable exercises) passed, or, in an explain-only topic, every explain exercise answered; never downgrades; 600/h |
+| `record_exam_attempt(exam_id, results)`              | totals computed server-side                                                                                                             |
+| `tutor_questions(course_id, since)`                  | owner only; usernames hidden when `anonymize_questions`                                                                                 |
+| `check_rate_limit(key, max, window)`                 | service role only (auth, tutor, compile limits)                                                                                         |
 
 ## Storage
 

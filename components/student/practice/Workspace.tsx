@@ -308,7 +308,9 @@ export function Workspace({
                   ? 'success'
                   : feedback.verdict === 'error'
                     ? 'error'
-                    : 'warn'
+                    : feedback.verdict === 'saved'
+                      ? 'info'
+                      : 'warn'
               }
             >
               <span className="font-bold">

@@ -256,8 +256,10 @@ export default async function TopicPage({
             Practice
           </h2>
           <p className="mt-2 max-w-2xl text-[15.5px] text-muted">
-            Easiest first. Each one is checked by running your code for real.
-            Take them in any order; pass two to mark the topic as got.
+            {exercises.length > 0 &&
+            exercises.every((x) => x.kind === 'explain')
+              ? 'Put each idea in your own words. Answer them all to mark the topic as got.'
+              : 'Easiest first. Each one is checked by running your code for real. Take them in any order; pass two to mark the topic as got.'}
           </p>
           {exercises.length === 0 ? (
             <EmptyState title="No exercises yet" className="mt-6">

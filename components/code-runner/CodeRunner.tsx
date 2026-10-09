@@ -391,12 +391,17 @@ export function CodeRunner({
   );
 }
 
-/** Console programs still run inside the sandboxed frame; it just isn't shown. */
+/**
+ * Console programs still run inside the sandboxed frame; it just isn't shown.
+ * Invisible but inside the viewport: Chrome throttles cross-origin frames
+ * that are off screen (see useHiddenRunner).
+ */
 function HiddenFrame({ runner }: { runner: Runner }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed -left-[9999px] top-0 h-40 w-40 overflow-hidden"
+      inert
+      className="pointer-events-none fixed left-0 top-0 h-40 w-40 overflow-hidden opacity-0"
     >
       <RunFrame runner={runner} />
     </div>

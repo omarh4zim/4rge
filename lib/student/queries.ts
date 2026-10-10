@@ -139,7 +139,10 @@ export type QuickCheck = {
   choices: string[];
   answer: number;
   why: string;
+  /** The section (1-based) this check tests; it is asked right after it. */
+  section?: number;
 };
+export type Word = { term: string; meaning: string };
 export type Bridge = { lecture_label: string; title: string; why: string };
 export type WalkStep = { from: number; to: number; text: string };
 export type Predict = {
@@ -224,6 +227,8 @@ export async function topicRoom(
   const content = (topic.content ?? {}) as {
     sections?: TopicSection[];
     checks?: QuickCheck[];
+    words?: Word[];
+    example_sections?: (number | null)[];
   };
   const idx = (siblings ?? []).findIndex((s) => s.id === topicId);
   const lecture = topic.lectures!;
@@ -249,6 +254,7 @@ export async function topicRoom(
       status: topic.status,
       sections: content.sections ?? [],
       checks: content.checks ?? [],
+      words: content.words ?? [],
       bridges: (topic.bridges ?? []) as Bridge[],
       level: (progress?.level ?? 'new') as Level,
     },
@@ -259,8 +265,9 @@ export async function topicRoom(
       status: lecture.status,
     },
     slides: slides ?? [],
-    examples: (examples ?? []).map((e) => ({
+    examples: (examples ?? []).map((e, i) => ({
       ...e,
+      section: content.example_sections?.[i] ?? null,
       walkthrough: (e.walkthrough ?? []) as WalkStep[],
       predict: (e.predict ?? null) as Predict | null,
     })),

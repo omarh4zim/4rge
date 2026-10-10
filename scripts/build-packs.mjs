@@ -90,6 +90,7 @@ for (const name of folders) {
         sections: r.sections ?? [],
         checks: r.checks ?? [],
         bridges: r.bridges ?? [],
+        ...(r.words ? { words: r.words } : {}),
         examples: (r.examples ?? []).map((e) => ({
           origin: 'slides',
           slides: [],

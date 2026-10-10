@@ -440,6 +440,9 @@ export async function saveTopicDraft(
       content: {
         sections: draft.sections,
         checks: draft.checks,
+        words: draft.words ?? [],
+        // Example i (position i + 1) is shown after this section; null = after the lesson text.
+        example_sections: draft.examples.map((e) => e.section ?? null),
       } as unknown as JsonValue,
       bridges: draft.bridges as unknown as JsonValue,
       gen_status: 'ready',

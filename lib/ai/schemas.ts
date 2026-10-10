@@ -76,6 +76,15 @@ export const TopicDraftSchema = z.object({
         choices: z.array(z.string().min(1).max(200)).min(2).max(4),
         answer: z.number().int().min(0).max(3),
         why: z.string().max(600),
+        section: z
+          .number()
+          .int()
+          .min(1)
+          .max(8)
+          .optional()
+          .describe(
+            'The section (1-based) this question tests; students answer it right after reading that section'
+          ),
       })
     )
     .max(4),
@@ -99,10 +108,31 @@ export const TopicDraftSchema = z.object({
         stdin: z.string().max(2000),
         walkthrough: z.array(WalkStepSchema).max(16),
         predict: PredictSchema.nullable(),
+        section: z
+          .number()
+          .int()
+          .min(1)
+          .max(8)
+          .optional()
+          .describe(
+            'The section (1-based) this example illustrates; it is shown right after that section'
+          ),
       })
     )
     .max(5),
   exercises: z.array(ExerciseDraftSchema).max(6),
+  words: z
+    .array(
+      z.object({
+        term: z.string().min(1).max(40),
+        meaning: z.string().min(1).max(160),
+      })
+    )
+    .max(4)
+    .optional()
+    .describe(
+      'Up to 4 key terms that are new in this topic, each with a short plain-English meaning'
+    ),
 });
 export type TopicDraft = z.infer<typeof TopicDraftSchema>;
 

@@ -121,7 +121,8 @@ Hard rules:
 What to produce:
 - summary: one sentence for the topic card.
 - sections: 2-5 sections. body is Markdown (short paragraphs, \`inline code\`, bullet lists, small fenced dart blocks). slides: the slide numbers each section explains.
-- checks: 2-3 quick multiple-choice questions on the idea (answer is the 0-based index, why explains it). Exam style: "What does this print?", "Which widget…", "What happens if…".
+- checks: 2-3 quick multiple-choice questions on the idea (answer is the 0-based index, why explains it). Exam style: "What does this print?", "Which widget…", "What happens if…". section: the 1-based section the question tests; students answer it right after reading that section, so never point at a section before the one that teaches the answer.
+- words: 2-4 key terms that are new in this topic, each with a plain-English meaning of at most 20 words for students who read English as a second language.
 - bridges: earlier lectures this topic builds on (e.g. onChanged is a callback from the Functions lecture). Empty if none.
 - examples: the teacher's code examples for this topic, as complete runnable programs.
   * Copy the teacher's lines exactly as written in the slides/class files, even if you think they contain a mistake (we compile them ourselves and show the teacher any problem). Only add what is missing to make a fragment runnable (imports, main(), a MaterialApp/Scaffold wrapper), and say so in the first walkthrough step.
@@ -129,6 +130,7 @@ What to produce:
   * walkthrough: 3-10 steps in code order. from/to are 1-based line numbers in YOUR code. Each text explains what those lines do and why, simply. For Flutter, follow the widget tree and the event → setState → build flow.
   * predict: for console programs, a multiple-choice "What does this print?" whose correct choice is the exact browser output; null for Flutter apps.
   * stdin: sample input lines (one per line) when the program calls stdin.readLineSync(), else "".
+  * section: the 1-based section this example illustrates; it is shown right after that section.
 - exercises: a ladder of 3-5, easy to hard. If the class files or slides contain the teacher's own exercises for this topic, include them first, word for word in prompt, with your solution and checks. Then add your own in the same style:
   * predict: starter_code is a short program; prompt asks what it prints; solution is its exact browser output; check_code "".
   * fix: starter_code has 1-2 realistic beginner bugs (missing setState, wrong type, missing required); solution is fixed; checks prove it.

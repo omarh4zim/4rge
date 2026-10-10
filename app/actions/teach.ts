@@ -391,6 +391,7 @@ const checkSchema = z.object({
   choices: z.array(z.string().trim().min(1).max(200)).min(2).max(4),
   answer: z.number().int().min(0).max(3),
   why: z.string().trim().max(600),
+  section: z.number().int().min(1).max(12).optional(),
 });
 
 export async function updateTopic(input: {
@@ -551,9 +552,7 @@ export async function deleteExample(exampleId: string): Promise<ActionResult> {
 }
 
 /** An exercise with its secrets, for the owner's review editor only. */
-export async function loadExerciseForReview(
-  exerciseId: string
-): Promise<
+export async function loadExerciseForReview(exerciseId: string): Promise<
   ActionResult<{
     solution: string;
     checkCode: string;

@@ -486,7 +486,7 @@ export function Workspace({
     <div className="flex min-h-[calc(100dvh-4rem)] flex-col lg:h-[calc(100dvh-4rem)]">
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2.5 sm:px-6">
         <Link
-          href={`/c/${classId}/t/${topic.id}#practice`}
+          href={`/c/${classId}/t/${topic.id}?step=practice`}
           className="inline-flex items-center gap-1.5 rounded-md text-[14px] text-muted hover:text-text"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />

@@ -4,19 +4,25 @@ import { LevelMark, LEVEL_TEXT } from '@/components/ui/panel';
 import type { Level } from '@/components/ui/panel';
 import { cn } from '@/lib/utils';
 
-/** The lecture's topics, beside the lesson: where you are and how far you've got. */
+/**
+ * The lecture's topics, beside the lesson: where you are and how far you've
+ * got. The current topic opens up to show `current` (its steps).
+ */
 export function TopicRail({
   classId,
   lectureLabel,
   lectureTitle,
   topics,
   currentId,
+  current: inside,
 }: {
   classId: string;
   lectureLabel: string;
   lectureTitle: string;
   topics: { id: string; title: string; level: Level }[];
   currentId: string;
+  /** Shown under the current topic (the lesson's step list). */
+  current?: React.ReactNode;
 }) {
   const got = topics.filter((t) => t.level === 'got_it').length;
   return (
@@ -46,7 +52,7 @@ export function TopicRail({
                 href={`/c/${classId}/t/${t.id}`}
                 aria-current={current ? 'page' : undefined}
                 className={cn(
-                  'flex items-start gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2 text-[13.5px] leading-snug',
+                  'flex items-start gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-1.5 text-[13.5px] leading-snug',
                   current
                     ? 'bg-raised font-bold text-text shadow-[inset_2px_0_0_var(--color-ember)]'
                     : 'text-muted hover:bg-raised/60 hover:text-text'
@@ -58,6 +64,11 @@ export function TopicRail({
                   <span className="sr-only">, {LEVEL_TEXT[t.level]}</span>
                 </span>
               </Link>
+              {current && inside && (
+                <div className="mb-2 ml-3.5 mt-1 border-l border-line pl-2">
+                  {inside}
+                </div>
+              )}
             </li>
           );
         })}

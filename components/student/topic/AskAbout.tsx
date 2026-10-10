@@ -15,7 +15,7 @@ export function AskAbout({ heading }: { heading: string }) {
       className="inline-flex h-11 items-center @4xl:h-9 gap-1.5 whitespace-nowrap rounded-full border border-tutor/35 bg-tutor/8 px-3 text-[13px] font-bold text-[#e5d8ff] hover:border-tutor/70"
     >
       <Sparkles className="size-3.5 text-tutor" aria-hidden="true" />
-      Ask the tutor about this
+      Say it more simply
     </button>
   );
 }

@@ -11,63 +11,65 @@ import {
 } from 'react';
 
 /**
- * Where the student is on a topic page: the part (Understand, Examples,
- * Practice) and the section on screen. The tutor follows it, and any
- * "Ask the tutor" button hands it a question.
- *
- * Parts are marked with `data-part`, sections with `data-section="Heading"`.
+ * What the student is looking at on a topic page, so the tutor can follow:
+ * in step mode the lesson player pins the current step; when the whole
+ * lesson is shown, the step on screen is measured while scrolling. Steps
+ * are marked with `data-step="<index>"` and `data-focus="<what it is about>"`.
+ * Any "ask the tutor" button hands the tutor a question through here.
  */
 
-export type Part = 'understand' | 'examples' | 'practice';
-
 type Reading = {
-  part: Part;
-  section: string | null;
-  /** A question waiting for the tutor (from an "Ask the tutor" button). */
+  /** What the tutor offers help with (a section, an example), or null. */
+  focus: string | null;
+  /** While scrolling the whole lesson: the step on screen. */
+  onScreen: number;
+  /** Step mode pins the focus; undefined goes back to following the scroll. */
+  pin: (focus: string | null | undefined) => void;
+  /** A question waiting for the tutor (from an "ask the tutor" button). */
   pending: string | null;
   ask: (question: string) => void;
   takePending: () => void;
   /** The tutor sheet on screens without the tutor column. */
   sheetOpen: boolean;
   setSheetOpen: (open: boolean) => void;
+  /** Quick questions missed on this page: after two, the tutor offers help. */
+  missed: number;
+  noteMiss: () => void;
 };
 
 const ReadingContext = createContext<Reading | null>(null);
 
 /** The line under the sticky bars where "what you're reading" is measured. */
-const READ_LINE = 180;
+const READ_LINE = 200;
 /** Where the tutor sits beside the lesson (Tailwind xl). */
 const WIDE = '(min-width: 1280px)';
 
 export function ReadingProvider({ children }: { children: React.ReactNode }) {
-  const [part, setPart] = useState<Part>('understand');
-  const [section, setSection] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState<{
+    index: number;
+    focus: string | null;
+  }>({ index: 0, focus: null });
+  const [pinned, setPinned] = useState<string | null | undefined>(undefined);
   const [pending, setPending] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [missed, setMissed] = useState(0);
 
   useEffect(() => {
     let frame = 0;
     const measure = () => {
       frame = 0;
-      let partEl: HTMLElement | null = null;
-      for (const el of document.querySelectorAll<HTMLElement>('[data-part]'))
-        if (el.getBoundingClientRect().top < READ_LINE) partEl = el;
-      // At the very bottom the last part is the one being read.
-      if (
-        window.innerHeight + window.scrollY >=
-        document.documentElement.scrollHeight - 4
-      )
-        partEl = document.querySelector<HTMLElement>('[data-part="practice"]');
-      const nextPart = (partEl?.dataset.part ?? 'understand') as Part;
-      // The section on screen, counted only inside that part.
-      let nextSection: string | null = null;
-      for (const el of (partEl ?? document).querySelectorAll<HTMLElement>(
-        '[data-section]'
-      ))
-        if (el.getBoundingClientRect().top < READ_LINE)
-          nextSection = el.dataset.section ?? null;
-      setPart(nextPart);
-      setSection(nextSection);
+      let index = 0;
+      let focus: string | null = null;
+      for (const el of document.querySelectorAll<HTMLElement>('[data-step]')) {
+        if (el.getClientRects().length === 0) continue; // hidden step
+        if (el.getBoundingClientRect().top < READ_LINE) {
+          index = Number(el.dataset.step);
+          focus = el.dataset.focus || null;
+        }
+      }
+      setScrolled((s) =>
+        s.index === index && s.focus === focus ? s : { index, focus }
+      );
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -87,17 +89,21 @@ export function ReadingProvider({ children }: { children: React.ReactNode }) {
     if (!window.matchMedia(WIDE).matches) setSheetOpen(true);
   }, []);
   const takePending = useCallback(() => setPending(null), []);
+  const noteMiss = useCallback(() => setMissed((m) => m + 1), []);
   const value = useMemo(
     () => ({
-      part,
-      section,
+      focus: pinned !== undefined ? pinned : scrolled.focus,
+      onScreen: scrolled.index,
+      pin: setPinned,
       pending,
       ask,
       takePending,
       sheetOpen,
       setSheetOpen,
+      missed,
+      noteMiss,
     }),
-    [part, section, pending, ask, takePending, sheetOpen]
+    [pinned, scrolled, pending, ask, takePending, sheetOpen, missed, noteMiss]
   );
   return (
     <ReadingContext.Provider value={value}>{children}</ReadingContext.Provider>

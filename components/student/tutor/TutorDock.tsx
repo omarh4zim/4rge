@@ -4,25 +4,27 @@ import { useEffect, useRef } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Dialog } from '@/components/ui/dialog';
 import { useReading, useWide } from '@/components/student/topic/Reading';
+import { cn } from '@/lib/utils';
 import { TutorPanel, type TutorHandle } from './TutorPanel';
 
 type Props = Omit<
   React.ComponentProps<typeof TutorPanel>,
-  'focus' | 'handleRef' | 'className'
+  'focus' | 'handleRef' | 'className' | 'nudge'
 >;
 
 /**
- * The tutor follows the student down the page: on wide screens it is a
- * column that stays in view (the page puts it in a sticky aside); on
- * smaller ones a floating "Ask the tutor" button opens it as a sheet. Both
- * know the section on screen and take questions from "Ask the tutor"
- * buttons in the lesson.
+ * The tutor follows the student through the lesson: on wide screens it is a
+ * column beside it; on smaller ones a sheet, opened from the floating "Ask
+ * the tutor" button or from the lesson's own bar. Both know the step on
+ * screen, take questions from "ask the tutor" buttons, and offer help after
+ * two missed questions.
  */
 export function TutorDock({
   variant,
+  floating = true,
   ...props
-}: Props & { variant: 'column' | 'sheet' }) {
-  const { section, pending, takePending, sheetOpen, setSheetOpen } =
+}: Props & { variant: 'column' | 'sheet'; floating?: boolean }) {
+  const { focus, pending, takePending, sheetOpen, setSheetOpen, missed } =
     useReading();
   const wide = useWide();
   const panel = useRef<TutorHandle>(null);
@@ -38,7 +40,12 @@ export function TutorDock({
   const tutor = (
     <TutorPanel
       {...props}
-      focus={section}
+      focus={focus}
+      nudge={
+        missed >= 2 && focus
+          ? `Go over "${focus}" with me again, slowly, with one small example.`
+          : null
+      }
       handleRef={panel}
       className="h-full"
     />
@@ -48,14 +55,17 @@ export function TutorDock({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setSheetOpen(true)}
-        className="fixed bottom-5 right-5 z-30 inline-flex h-13 items-center gap-2 rounded-full border border-tutor/50 bg-[#1d1838] px-5 py-3.5 font-bold text-[#e5d8ff] shadow-[0_10px_30px_-8px_rgb(165_124_240/0.6)]"
-      >
-        <Sparkles className="size-5 text-tutor" aria-hidden="true" />
-        Ask the tutor
-      </button>
+      {floating && (
+        <button
+          type="button"
+          onClick={() => setSheetOpen(true)}
+          className="fixed bottom-5 right-5 z-30 inline-flex h-13 items-center gap-2 rounded-full border border-tutor/50 bg-[#1d1838] px-5 py-3.5 font-bold text-[#e5d8ff] shadow-[0_10px_30px_-8px_rgb(165_124_240/0.6)]"
+        >
+          <Sparkles className="size-5 text-tutor" aria-hidden="true" />
+          Ask the tutor
+          <MissedDot show={missed >= 2} />
+        </button>
+      )}
       <Dialog
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
@@ -65,5 +75,28 @@ export function TutorDock({
         <div className="h-[72dvh] p-3">{sheetOpen && tutor}</div>
       </Dialog>
     </>
+  );
+}
+
+/** A small dot on a tutor button once two quick questions were missed. */
+export function MissedDot({
+  show,
+  className,
+}: {
+  show: boolean;
+  className?: string;
+}) {
+  if (!show) return null;
+  return (
+    <span
+      className={cn(
+        'absolute -right-0.5 -top-0.5 size-3 rounded-full border-2 border-bg bg-ember',
+        className
+      )}
+    >
+      <span className="sr-only">
+        : help is ready for the questions you missed
+      </span>
+    </span>
   );
 }

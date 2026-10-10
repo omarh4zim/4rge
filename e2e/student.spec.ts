@@ -77,7 +77,7 @@ test('joins by code and sees the topic map', async ({ page }) => {
   await page.screenshot({ path: `${DIR}/02-class-map.png`, fullPage: true });
 });
 
-test('topic room: understand, slides, quick check, walkthrough, predict, run with input', async ({
+test('topic room: one step at a time, with Next naming the next step', async ({
   page,
 }) => {
   await login(page, email);
@@ -85,7 +85,26 @@ test('topic room: understand, slides, quick check, walkthrough, predict, run wit
   await expect(
     page.getByRole('heading', { level: 1, name: 'Classes and objects' })
   ).toBeVisible();
+  await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Before you start' })
+  ).toBeVisible();
   await page.screenshot({ path: `${DIR}/03-topic-room.png` });
+  await page.getByRole('button', { name: /^Next: / }).click();
+  await expect(page).toHaveURL(/\?step=2$/);
+  await expect(page.getByText(/^Step 2 of \d+$/)).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
+});
+
+test('topic room, read all: slides, quick check, walkthrough, predict, run with input', async ({
+  page,
+}) => {
+  await login(page, email);
+  await page.goto(`/c/${cls.id}/t/${ids.topic}?view=all`);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Classes and objects' })
+  ).toBeVisible();
 
   await page.getByRole('button', { name: 'Slide 3' }).click();
   await expect(page.getByRole('dialog')).toContainText('Create a simple class');
@@ -97,12 +116,13 @@ test('topic room: understand, slides, quick check, walkthrough, predict, run wit
 
   await page.getByRole('button', { name: 'Walk me through it' }).click();
   await expect(page.getByText('Step 1 of 3')).toBeVisible();
-  await page.getByRole('button', { name: 'Next step' }).click();
+  await page.getByRole('button', { name: 'Next line step' }).click();
   await expect(page.getByText('readLineSync() reads one line')).toBeVisible();
   await page.getByRole('button', { name: 'Your age is 19' }).click();
   await expect(page.getByText('You called it.')).toBeVisible();
   await page
-    .locator('#examples')
+    .locator('section[data-focus^="Example"]')
+    .first()
     .screenshot({ path: `${DIR}/05-example-walkthrough.png` });
 
   await page.getByRole('button', { name: 'Run it' }).click();
@@ -110,7 +130,8 @@ test('topic room: understand, slides, quick check, walkthrough, predict, run wit
     timeout: 120_000,
   });
   await page
-    .locator('#examples')
+    .locator('section[data-focus^="Example"]')
+    .first()
     .screenshot({ path: `${DIR}/06-example-ran-with-input.png` });
 });
 

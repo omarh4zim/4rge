@@ -58,7 +58,7 @@ Rules for generated content:
 Sign up → username (blocking) → class code → class home.
 
 - **Class home (topic map):** lectures in order, topics inside, each with the student's own level (New · Learning · Got it). "Continue" button, "new this week" marker.
-- **Topic room:** Understand · Examples · Practice in one page, all open, plus the tutor panel.
+- **Topic room:** one topic as short steps, one idea each (reports/Step by step coding lesson UX.md): a start step (what it's about, up to 4 "words you'll see", how long it takes), then each section followed by the quick checks that test it (answer first, then the why) and the examples that illustrate it, then practice. "Step 3 of 11", a step list, Back and "Next: <step>", one URL per step, nothing locked; "Read all" shows the whole topic on one page for revision. The tutor panel follows the step and is offered at mistakes ("Explain it another way", "Explain these lines", after two missed questions).
   - "Walk me through it" steps through example code line by line.
   - Predict-then-run prompts before running examples.
   - Console input: an Input box feeds `stdin.readLineSync()` so console examples run in the browser.

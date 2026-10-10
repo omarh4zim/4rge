@@ -2,7 +2,14 @@
 
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Footprints, Play, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Footprints,
+  Play,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Chip, Panel } from '@/components/ui/panel';
 import { Notice } from '@/components/ui/states';
@@ -10,6 +17,7 @@ import type { Predict, WalkStep } from '@/lib/student/queries';
 import { cn } from '@/lib/utils';
 import { SlideRefs } from './SlideRefs';
 import { InlineCode } from '@/components/content/InlineCode';
+import { useReading } from './Reading';
 
 const CodeRunner = dynamic(
   () => import('@/components/code-runner/CodeRunner').then((m) => m.CodeRunner),
@@ -90,17 +98,24 @@ export function ExampleCard({
   example,
   slides,
   lectureLabel,
+  asStep = false,
 }: {
   example: ExampleView;
   slides: { number: number; text: string }[];
   lectureLabel: string;
+  /** The example is a step of the lesson: its title is the step heading. */
+  asStep?: boolean;
 }) {
+  const { ask } = useReading();
   const [step, setStep] = useState<number | null>(null);
-  const [picked, setPicked] = useState<number | null>(null);
+  // Predict first (PRIMM): a choice, or 'unsure' for "Not sure".
+  const [picked, setPicked] = useState<number | 'unsure' | null>(null);
   const [running, setRunning] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
   const walk = example.walkthrough;
   const current = step !== null ? walk[step] : null;
+  const predict = example.predict;
+  const mustPredict = predict !== null && picked === null;
   const fixNote = example.compile_error
     ?.split('\n')
     .find((l) => l.startsWith('Suggested fix:'))
@@ -110,10 +125,35 @@ export function ExampleCard({
     example.original_code &&
     example.original_code !== example.code;
 
+  function explainLines(from: number, to: number) {
+    const lines = example.code
+      .split('\n')
+      .slice(from - 1, to)
+      .join('\n')
+      .slice(0, 800);
+    const which = from === to ? `line ${from}` : `lines ${from} to ${to}`;
+    ask(
+      `In the example "${example.title}", explain ${which} in simple words:\n` +
+        '```dart\n' +
+        lines +
+        '\n```'
+    );
+  }
+
+  const Title = asStep ? 'h2' : 'h3';
   return (
     <Panel className="@container overflow-hidden">
       <div className="flex flex-wrap items-center gap-3 px-5 pb-3 pt-5">
-        <h3 className="text-[26px]">{example.title}</h3>
+        <Title
+          tabIndex={asStep ? -1 : undefined}
+          data-step-heading={asStep ? '' : undefined}
+          className={cn(
+            'outline-none',
+            asStep ? 'text-[30px] leading-none' : 'text-[26px]'
+          )}
+        >
+          {example.title}
+        </Title>
         <Chip tone={example.origin === 'ai' ? 'tutor' : 'straw'}>
           {ORIGIN[example.origin] ?? 'Example'}
         </Chip>
@@ -137,7 +177,7 @@ export function ExampleCard({
             <button
               type="button"
               className="font-bold underline underline-offset-2"
-              onClick={() => setShowOriginal((s) => !s)}
+              onClick={() => setShowOriginal((v) => !v)}
             >
               {showOriginal
                 ? 'Hide the slide version'
@@ -163,6 +203,11 @@ export function ExampleCard({
               stdin={example.stdin ? example.stdin : null}
               runtime={example.runtime}
             />
+            <p className="mt-3 rounded-[var(--radius-md)] border border-line bg-raised p-3.5 text-[14.5px]">
+              <span className="font-bold">Your turn: </span>
+              change one value in the code, guess what will change, then press
+              Run again. Nothing can break.
+            </p>
             <Button
               variant="ghost"
               size="sm"
@@ -180,7 +225,14 @@ export function ExampleCard({
                 highlight={current ? [current.from, current.to] : null}
               />
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button variant="heat" onClick={() => setRunning(true)}>
+                <Button
+                  variant={mustPredict ? 'steel' : 'heat'}
+                  disabled={mustPredict}
+                  aria-describedby={
+                    mustPredict ? `predict-first-${example.id}` : undefined
+                  }
+                  onClick={() => setRunning(true)}
+                >
                   <Play aria-hidden="true" /> Run it
                 </Button>
                 {walk.length > 0 &&
@@ -193,7 +245,7 @@ export function ExampleCard({
                       <Button
                         variant="steel"
                         size="icon"
-                        aria-label="Previous step"
+                        aria-label="Previous line step"
                         disabled={step === 0}
                         onClick={() => setStep(step - 1)}
                       >
@@ -202,7 +254,7 @@ export function ExampleCard({
                       <Button
                         variant="steel"
                         size="icon"
-                        aria-label="Next step"
+                        aria-label="Next line step"
                         disabled={step === walk.length - 1}
                         onClick={() => setStep(step + 1)}
                       >
@@ -214,8 +266,16 @@ export function ExampleCard({
                     </>
                   ))}
               </div>
+              {mustPredict && (
+                <p
+                  id={`predict-first-${example.id}`}
+                  className="mt-2 text-[13.5px] text-muted"
+                >
+                  Answer the question first, or tap Not sure.
+                </p>
+              )}
             </div>
-            {(example.predict || current) && (
+            {(predict || current) && (
               <div className="order-first space-y-4 @4xl:sticky @4xl:top-32 @4xl:order-none">
                 {current && (
                   <div
@@ -231,20 +291,31 @@ export function ExampleCard({
                     <p className="mt-1 text-[15.5px] leading-relaxed">
                       {current.text}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => explainLines(current.from, current.to)}
+                      className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-tutor/35 bg-tutor/8 px-3 text-[13px] font-bold text-[#e5d8ff] hover:border-tutor/70"
+                    >
+                      <Sparkles
+                        className="size-3.5 text-tutor"
+                        aria-hidden="true"
+                      />
+                      Explain these lines
+                    </button>
                   </div>
                 )}
-                {example.predict && (
+                {predict && (
                   <div className="rounded-[var(--radius-md)] border border-ember/30 bg-ember/6 p-4">
                     <p className="text-[13.5px] text-muted">
                       Before you run it
                     </p>
                     <p className="mt-1 text-[16px] font-bold">
-                      <InlineCode text={example.predict.question} />
+                      <InlineCode text={predict.question} />
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      {example.predict.choices.map((c, i) => {
+                      {predict.choices.map((c, i) => {
                         const isAnswer =
-                          picked !== null && i === example.predict!.answer;
+                          picked !== null && i === predict.answer;
                         const wrong = picked === i && !isAnswer;
                         return (
                           <button
@@ -254,7 +325,7 @@ export function ExampleCard({
                             onClick={() => setPicked(i)}
                             className={cn(
                               // pre-line: an answer can be several printed lines.
-                              'min-h-10 whitespace-pre-line rounded-[var(--radius-md)] border px-3.5 py-2 text-left font-mono text-[14px]',
+                              'min-h-11 whitespace-pre-line rounded-[var(--radius-md)] border px-3.5 py-2 text-left font-mono text-[14px]',
                               isAnswer
                                 ? 'border-temper/60 bg-temper/12'
                                 : wrong
@@ -267,6 +338,15 @@ export function ExampleCard({
                         );
                       })}
                     </div>
+                    {picked === null && (
+                      <button
+                        type="button"
+                        onClick={() => setPicked('unsure')}
+                        className="mt-2 min-h-11 px-1 text-[14px] text-muted underline-offset-4 hover:text-text hover:underline"
+                      >
+                        Not sure
+                      </button>
+                    )}
                     {picked !== null && (
                       <p
                         role="status"
@@ -275,17 +355,20 @@ export function ExampleCard({
                         <span
                           className={cn(
                             'font-bold',
-                            picked === example.predict.answer
+                            picked === predict.answer
                               ? 'text-[#cfdcff]'
-                              : 'text-[#ffd0d2]'
+                              : picked === 'unsure'
+                                ? 'text-text'
+                                : 'text-[#ffd0d2]'
                           )}
                         >
-                          {picked === example.predict.answer
+                          {picked === predict.answer
                             ? 'You called it. '
-                            : 'Not this time. '}
+                            : picked === 'unsure'
+                              ? 'The answer is marked. '
+                              : 'Not this time. '}
                         </span>
-                        <InlineCode text={example.predict.why} /> Now run it and
-                        see.
+                        <InlineCode text={predict.why} /> Now run it and see.
                       </p>
                     )}
                   </div>

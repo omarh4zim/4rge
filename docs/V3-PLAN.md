@@ -5,24 +5,24 @@ The human asked for the whole rebuild to run end to end (2026-10-09), so phases 
 
 ## Routes
 
-| Area    | Route                                                                           | Screen                                                |
-| ------- | ------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Public  | `/`                                                                             | Landing (3D hero, how it works, for teachers)         |
-| Auth    | `/login` `/signup` `/verify` `/forgot-password` `/reset-password` `/onboarding` | Auth + onboarding (student: username → code)          |
-| Student | `/classes`                                                                      | My classes + join by code                             |
-|         | `/c/[classId]`                                                                  | Topic map                                             |
-|         | `/c/[classId]/t/[topicId]`                                                      | Topic room (Understand · Examples · Practice + tutor) |
-|         | `/c/[classId]/x/[exerciseId]`                                                   | Practice workspace (editor, run, Check, tutor)        |
-|         | `/c/[classId]/exams/[examId]`                                                   | Exam prep                                             |
-|         | `/settings`                                                                     | Account                                               |
-| Teacher | `/teach`                                                                        | Classes                                               |
-|         | `/teach/[classId]`                                                              | Class pulse                                           |
-|         | `/teach/[classId]/lectures`                                                     | Lectures + upload                                     |
-|         | `/teach/[classId]/lectures/[lectureId]`                                         | Review editor (topics sidebar, sections, publish)     |
-|         | `/teach/[classId]/students`                                                     | Students × topics grid, CSV                           |
-|         | `/teach/[classId]/exams`                                                        | Exam prep sets                                        |
-|         | `/teach/[classId]/settings`                                                     | Name, join code, archive                              |
-| Legal   | `/privacy` `/terms`                                                             |                                                       |
+| Area    | Route                                                                           | Screen                                            |
+| ------- | ------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Public  | `/`                                                                             | Landing (3D hero, how it works, for teachers)     |
+| Auth    | `/login` `/signup` `/verify` `/forgot-password` `/reset-password` `/onboarding` | Auth + onboarding (student: username → code)      |
+| Student | `/classes`                                                                      | My classes + join by code                         |
+|         | `/c/[classId]`                                                                  | Topic map                                         |
+|         | `/c/[classId]/t/[topicId]`                                                      | Topic room: steps (`?step=n`), Read all, tutor    |
+|         | `/c/[classId]/x/[exerciseId]`                                                   | Practice workspace (editor, run, Check, tutor)    |
+|         | `/c/[classId]/exams/[examId]`                                                   | Exam prep                                         |
+|         | `/settings`                                                                     | Account                                           |
+| Teacher | `/teach`                                                                        | Classes                                           |
+|         | `/teach/[classId]`                                                              | Class pulse                                       |
+|         | `/teach/[classId]/lectures`                                                     | Lectures + upload                                 |
+|         | `/teach/[classId]/lectures/[lectureId]`                                         | Review editor (topics sidebar, sections, publish) |
+|         | `/teach/[classId]/students`                                                     | Students × topics grid, CSV                       |
+|         | `/teach/[classId]/exams`                                                        | Exam prep sets                                    |
+|         | `/teach/[classId]/settings`                                                     | Name, join code, archive                          |
+| Legal   | `/privacy` `/terms`                                                             |                                                   |
 
 ## Phases
 

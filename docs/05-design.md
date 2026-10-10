@@ -18,7 +18,7 @@
 | `tutor`                | `#a57cf0`                         | the AI tutor's space                                                                                    |
 | `danger`               | `#f2545b`                         | errors, destructive actions                                                                             |
 
-Topic levels use the `LevelMark` diamond (an ingot): outline (new) → glowing ember (learning) → straw-to-blue temper (got it). The logo is the same ingot.
+Topic levels use the `LevelMark` diamond (an ingot): outline (new) → glowing ember (learning) → straw-to-blue temper (got it). The logo is the "anvil 4": a 4 whose crossbar is an anvil face with its horn and whose stem runs into the anvil foot, hot (straw → ember) above the face and steel below, with a straw spark where the hammer struck; beside it the stencil-stamped "4RGE". The tab icon (`app/icon.svg`, `favicon.ico`, `apple-icon.png`) is the same mark on a blued-steel square.
 
 ## Type
 
@@ -40,7 +40,7 @@ Radius follows hierarchy: chips 6 px, controls 10 px, panels 14 px, hero surface
 
 ## Components (`components/ui`)
 
-`Button` (heat · steel · ghost · temper · danger; `pending`), `Input`/`Textarea`, `Label`/`Field`, `Panel` (steel · raised · heat · tutor · inset), `Chip`, `LevelMark`, `Skeleton`/`SkeletonPage`, `EmptyState`/`ErrorState`/`Notice`, `Tooltip`. Brand: `components/brand/Wordmark` (`Ingot`, `Wordmark`).
+`Button` (heat · steel · ghost · temper · danger; `pending`), `Input`/`Textarea`, `Label`/`Field`, `Panel` (steel · raised · heat · tutor · inset), `Chip`, `LevelMark`, `Skeleton`/`SkeletonPage`, `EmptyState`/`ErrorState`/`Notice`, `Tooltip`. Brand: `components/brand/Wordmark` (`Mark`, `Wordmark`).
 
 ## Voice
 

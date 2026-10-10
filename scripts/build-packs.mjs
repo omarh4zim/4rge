@@ -2,7 +2,9 @@
 /**
  * Builds lecture packs (lib/teach/pack.ts) from authoring folders.
  *
- *   node scripts/build-packs.mjs <srcDir> <outDir>
+ *   node scripts/build-packs.mjs <srcDir> <outDir> [folder...]
+ *
+ * Naming folders builds only those lectures.
  *
  * Each folder in <srcDir> holds a `lecture.json`:
  *   { pdf?, files?: [{ path, kind }], position, label, title, summary,
@@ -21,9 +23,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { extractText, getDocumentProxy } from 'unpdf';
 
-const [srcDir, outDir] = process.argv.slice(2);
+const [srcDir, outDir, ...only] = process.argv.slice(2);
 if (!srcDir || !outDir) {
-  console.error('usage: node scripts/build-packs.mjs <srcDir> <outDir>');
+  console.error('usage: node scripts/build-packs.mjs <srcDir> <outDir> [folder...]');
   process.exit(1);
 }
 
@@ -61,6 +63,7 @@ const folders = fs
   .readdirSync(srcDir, { withFileTypes: true })
   .filter((d) => d.isDirectory() && fs.existsSync(path.join(srcDir, d.name, 'lecture.json')))
   .map((d) => d.name)
+  .filter((n) => !only.length || only.includes(n))
   .sort();
 
 for (const name of folders) {

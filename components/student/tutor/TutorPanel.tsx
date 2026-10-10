@@ -36,6 +36,7 @@ export function TutorPanel({
   getLastResult,
   questionsLeft,
   handleRef,
+  focus = null,
   className,
 }: {
   courseId: string;
@@ -45,6 +46,8 @@ export function TutorPanel({
   getLastResult?: () => string | null;
   questionsLeft: number | null;
   handleRef?: React.Ref<TutorHandle>;
+  /** The section the student is reading; the tutor offers questions about it. */
+  focus?: string | null;
   className?: string;
 }) {
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -78,7 +81,8 @@ export function TutorPanel({
           : q;
       const { data } = await q;
       if (!cancelled) {
-        setMessages((data ?? []) as Msg[]);
+        // Earlier thread first, then anything asked while it loaded.
+        setMessages((m) => [...((data ?? []) as Msg[]), ...m]);
         setLoaded(true);
       }
     })();
@@ -251,6 +255,36 @@ export function TutorPanel({
         )}
       </div>
 
+      {focus && !exerciseId && (
+        <div className="border-t border-tutor/20 px-3 pb-1 pt-2.5">
+          <p className="truncate px-1 text-[12.5px] text-muted">
+            You&apos;re reading{' '}
+            <span className="font-bold text-text">{focus}</span>
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {[
+              [
+                'Explain it simply',
+                `Explain "${focus}" more simply, with a small example.`,
+              ],
+              [
+                'Quiz me on it',
+                `Ask me one exam-style question about "${focus}", then check my answer.`,
+              ],
+            ].map(([label, q]) => (
+              <button
+                key={label}
+                type="button"
+                disabled={busy}
+                onClick={() => ask(q)}
+                className="min-h-9 rounded-full border border-tutor/35 bg-tutor/8 px-3 py-1.5 text-[13px] hover:border-tutor/70 disabled:opacity-50"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {notice && (
         <div className="px-4 pb-2">
           <Notice tone="warn">{notice}</Notice>

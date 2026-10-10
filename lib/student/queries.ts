@@ -227,6 +227,18 @@ export async function topicRoom(
   };
   const idx = (siblings ?? []).findIndex((s) => s.id === topicId);
   const lecture = topic.lectures!;
+  // This student's level on every topic of the lecture (the topic list beside the lesson).
+  const { data: levels } = await supabase
+    .from('topic_progress')
+    .select('topic_id, level')
+    .eq('user_id', userId)
+    .in(
+      'topic_id',
+      (siblings ?? []).map((s) => s.id)
+    );
+  const levelOf = new Map(
+    (levels ?? []).map((l) => [l.topic_id, l.level as Level])
+  );
   return {
     course: course!,
     isOwner: course?.owner_id === userId,
@@ -256,6 +268,12 @@ export async function topicRoom(
       ...x,
       state: tried.get(x.id) ?? 'new',
     })),
+    lectureTopics: (siblings ?? []).map((s) => ({
+      id: s.id,
+      title: s.title,
+      level: levelOf.get(s.id) ?? ('new' as Level),
+    })),
+    position: idx + 1,
     prev: idx > 0 ? siblings![idx - 1] : null,
     next:
       idx >= 0 && idx < (siblings?.length ?? 0) - 1 ? siblings![idx + 1] : null,

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Presentation } from 'lucide-react';
 import { Dialog } from '@/components/ui/dialog';
+import { cn } from '@/lib/utils';
 
 /**
  * "From slide 9" chips. Tapping one shows the text of the teacher's slide,
@@ -12,17 +13,19 @@ export function SlideRefs({
   numbers,
   slides,
   lectureLabel,
+  className,
 }: {
   numbers: number[];
   slides: { number: number; text: string }[];
   lectureLabel: string;
+  className?: string;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const known = numbers.filter((n) => slides.some((s) => s.number === n));
   if (known.length === 0) return null;
   const slide = slides.find((s) => s.number === open);
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
+    <div className={cn('mt-3 flex flex-wrap items-center gap-2', className)}>
       {known.map((n) => (
         <button
           key={n}

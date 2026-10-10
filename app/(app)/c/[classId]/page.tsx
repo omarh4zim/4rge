@@ -169,7 +169,7 @@ export default async function ClassPage({
                     )}
                     aria-hidden="true"
                   >
-                    {/\d+/.exec(l.label)?.[0] ?? l.position}
+                    {/\d+[A-Za-z]?/.exec(l.label)?.[0] ?? l.position}
                   </div>
                   <Panel className="p-5 sm:p-6">
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

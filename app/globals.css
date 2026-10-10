@@ -10,6 +10,8 @@
    ============================================================= */
 
 @theme {
+  /* Wide desktops: the practice workspace adds the tutor as a fourth column. */
+  --breakpoint-3xl: 112.5rem;
   /* ── Steel (base) ───────────────────────────────────────── */
   --color-bg: #0c1322;
   --color-surface: #121b2e;

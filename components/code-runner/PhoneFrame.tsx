@@ -141,7 +141,7 @@ export function PhoneFrame({
       {/* In Dart-only mode the stage is hidden but stays mounted: the same frame runs the program. */}
       <div
         ref={stage}
-        className={`relative min-h-0 flex-1 overflow-auto ${dartOnly ? 'hidden' : ''}`}
+        className={`relative min-h-0 flex-1 overflow-auto bg-[radial-gradient(ellipse_at_50%_45%,color-mix(in_oklab,var(--color-ember)_10%,transparent),transparent_70%)] ${dartOnly ? 'hidden' : ''}`}
       >
         <div className="flex min-h-full min-w-full items-center justify-center p-2">
           <div
@@ -155,7 +155,7 @@ export function PhoneFrame({
                 transform: `scale(${scale})`,
                 transformOrigin: 'top left',
               }}
-              className="flex flex-col overflow-hidden rounded-[44px] border border-text bg-black p-[10px]"
+              className="flex flex-col overflow-hidden rounded-[44px] border border-text bg-black p-[10px] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.8)]"
             >
               <div className="flex flex-1 flex-col overflow-hidden rounded-[34px] bg-white">
                 {/* Status bar: clock · punch-hole · signal/wifi/battery, plus the build indicator */}

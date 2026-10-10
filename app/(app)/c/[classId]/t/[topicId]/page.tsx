@@ -61,6 +61,55 @@ function Difficulty({ n }: { n: number }) {
   );
 }
 
+/** Wide screens: every part of the topic, one click away, beside the lesson. */
+function Outline({
+  sections,
+  hasChecks,
+  examples,
+  practiceCount,
+}: {
+  sections: string[];
+  hasChecks: boolean;
+  examples: { id: string; title: string }[];
+  practiceCount: number;
+}) {
+  const link =
+    'block rounded-md px-2.5 py-1.5 text-[13.5px] leading-snug text-muted hover:bg-raised hover:text-text';
+  const group =
+    'block px-2.5 pb-1 pt-4 font-display text-[18px] font-extrabold text-text first:pt-0';
+  return (
+    <nav
+      aria-label="On this page"
+      className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto pr-1"
+    >
+      <a href="#understand" className={group}>
+        Understand
+      </a>
+      {sections.map((h, i) => (
+        <a key={i} href={`#section-${i + 1}`} className={link}>
+          {h}
+        </a>
+      ))}
+      {hasChecks && (
+        <a href="#check-yourself" className={link}>
+          Check yourself
+        </a>
+      )}
+      <a href="#examples" className={group}>
+        Examples
+      </a>
+      {examples.map((e) => (
+        <a key={e.id} href={`#example-${e.id}`} className={link}>
+          {e.title}
+        </a>
+      ))}
+      <a href="#practice" className={group}>
+        Practice ({practiceCount})
+      </a>
+    </nav>
+  );
+}
+
 export default async function TopicPage({
   params,
 }: {
@@ -93,8 +142,16 @@ export default async function TopicPage({
   } = data;
 
   return (
-    <div className="mx-auto grid w-full max-w-[1400px] gap-10 px-4 py-8 sm:px-8 xl:grid-cols-[minmax(0,1fr)_400px]">
+    <div className="mx-auto grid w-full max-w-[1920px] gap-10 px-4 py-8 sm:px-8 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[230px_minmax(0,1fr)_400px]">
       {!isOwner && <MarkOpened topicId={topic.id} />}
+      <aside className="hidden min-w-0 pt-24 2xl:block">
+        <Outline
+          sections={topic.sections.map((s) => s.heading)}
+          hasChecks={topic.checks.length > 0}
+          examples={examples.map((e) => ({ id: e.id, title: e.title }))}
+          practiceCount={exercises.length}
+        />
+      </aside>
       <article className="min-w-0">
         <nav aria-label="Breadcrumb" className="text-[14px] text-muted">
           <Link
@@ -161,7 +218,7 @@ export default async function TopicPage({
 
         <nav
           aria-label="On this page"
-          className="sticky top-16 z-20 -mx-4 mt-8 flex gap-1 border-b border-line bg-bg/90 px-4 backdrop-blur-md sm:-mx-8 sm:px-8"
+          className="sticky top-16 z-20 -mx-4 mt-8 flex gap-1 border-b border-line bg-bg/90 px-4 backdrop-blur-md sm:-mx-8 sm:px-8 2xl:hidden"
         >
           {[
             ['understand', 'Understand'],
@@ -192,9 +249,9 @@ export default async function TopicPage({
               examples, or ask the tutor.
             </EmptyState>
           ) : (
-            <div className="mt-6 space-y-10">
+            <div className="mt-6 max-w-[900px] space-y-10">
               {topic.sections.map((s, i) => (
-                <div key={i}>
+                <div key={i} id={`section-${i + 1}`} className="scroll-mt-32">
                   <h3 className="text-[30px]">{s.heading}</h3>
                   <Markdown className="mt-3" runnable>
                     {s.body}
@@ -209,7 +266,10 @@ export default async function TopicPage({
             </div>
           )}
           {topic.checks.length > 0 && (
-            <div className="mt-10">
+            <div
+              id="check-yourself"
+              className="mt-10 max-w-[900px] scroll-mt-32"
+            >
               <h3 className="text-[28px]">Check yourself</h3>
               <p className="mt-1 text-[15px] text-muted">
                 Quick questions like the ones on the exam. Nothing is recorded.
@@ -237,12 +297,13 @@ export default async function TopicPage({
           ) : (
             <div className="mt-6 space-y-6">
               {examples.map((e) => (
-                <ExampleCard
-                  key={e.id}
-                  example={e}
-                  slides={slides}
-                  lectureLabel={lecture.label}
-                />
+                <div key={e.id} id={`example-${e.id}`} className="scroll-mt-32">
+                  <ExampleCard
+                    example={e}
+                    slides={slides}
+                    lectureLabel={lecture.label}
+                  />
+                </div>
               ))}
             </div>
           )}
@@ -267,7 +328,7 @@ export default async function TopicPage({
               Your teacher hasn&apos;t published exercises for this topic.
             </EmptyState>
           ) : (
-            <ol className="mt-6 space-y-3">
+            <ol className="mt-6 grid gap-3 3xl:grid-cols-2">
               {exercises.map((x) => (
                 <li key={x.id}>
                   <Link

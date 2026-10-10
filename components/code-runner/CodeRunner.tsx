@@ -273,40 +273,63 @@ export function CodeRunner({
     </RunnerToolbar>
   );
 
+  // Code on the left, the result (phone, or console output) on the right.
+  // The phone keeps the same element whatever the width, so a running app
+  // is never remounted.
   if (compact) {
+    const phone = runtime !== 'dart';
     return (
       <div
-        className={`flex flex-col overflow-hidden rounded-[var(--radius-md)] border border-line bg-bg ${className}`}
+        className={`@container overflow-hidden rounded-[var(--radius-md)] border border-line bg-bg ${className}`}
       >
         {toolbar}
-        {inputBox}
-        <div className="h-64">{editor}</div>
-        {runtime !== 'dart' ? (
-          <PhoneFrame
-            runner={runner}
-            showControls={false}
-            className={`border-t border-line ${mode === 'dart' ? 'h-32' : 'h-[28rem]'}`}
-          />
-        ) : (
-          <HiddenFrame runner={runner} />
-        )}
-        <Console runner={runner} className="h-44 border-t border-line" />
+        <div className="grid @3xl:grid-cols-[minmax(0,1fr)_minmax(340px,42%)]">
+          <div className="flex min-w-0 flex-col">
+            {phone && inputBox}
+            <div className="h-72 @3xl:h-[26rem]">{editor}</div>
+            {phone && (
+              <Console runner={runner} className="h-40 border-t border-line" />
+            )}
+          </div>
+          {phone ? (
+            <PhoneFrame
+              runner={runner}
+              showControls={false}
+              className={`border-t border-line @3xl:border-l @3xl:border-t-0 ${mode === 'dart' ? 'h-32 @3xl:h-auto' : 'h-[32rem] @3xl:h-auto'}`}
+            />
+          ) : (
+            <div className="flex min-h-0 flex-col border-t border-line @3xl:border-l @3xl:border-t-0">
+              {inputBox}
+              <HiddenFrame runner={runner} />
+              <Console
+                runner={runner}
+                collapsible={false}
+                className="h-48 @3xl:h-auto @3xl:flex-1"
+              />
+            </div>
+          )}
+        </div>
       </div>
     );
   }
 
   if (desktop && runtime === 'dart') {
-    // Console programs have no screen: the editor gets the full width.
+    // Console programs have no screen: the output takes the right column.
     return (
       <div className={`flex min-h-0 flex-col ${className}`}>
         {toolbar}
-        {inputBox}
-        <div className="min-h-0 flex-1">{editor}</div>
-        <HiddenFrame runner={runner} />
-        <Console
-          runner={runner}
-          className="h-56 shrink-0 border-t border-line"
-        />
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_clamp(340px,34vw,620px)]">
+          <div className="min-h-0">{editor}</div>
+          <div className="flex min-h-0 flex-col border-l border-line">
+            {inputBox}
+            <HiddenFrame runner={runner} />
+            <Console
+              runner={runner}
+              collapsible={false}
+              className="min-h-0 flex-1"
+            />
+          </div>
+        </div>
       </div>
     );
   }
@@ -315,15 +338,17 @@ export function CodeRunner({
     return (
       <div className={`flex min-h-0 flex-col ${className}`}>
         {toolbar}
-        {inputBox}
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,3fr)_minmax(320px,2fr)]">
-          <div className="min-h-0 border-r border-border">{editor}</div>
-          <PhoneFrame runner={runner} />
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_clamp(340px,32vw,560px)]">
+          <div className="flex min-h-0 flex-col">
+            {inputBox}
+            <div className="min-h-0 flex-1">{editor}</div>
+            <Console
+              runner={runner}
+              className="h-44 shrink-0 border-t border-line"
+            />
+          </div>
+          <PhoneFrame runner={runner} className="border-l border-line" />
         </div>
-        <Console
-          runner={runner}
-          className="h-48 shrink-0 border-t border-border"
-        />
       </div>
     );
   }

@@ -483,7 +483,7 @@ export function Workspace({
   );
 
   return (
-    <div className="flex min-h-[calc(100dvh-4rem)] flex-col">
+    <div className="flex min-h-[calc(100dvh-4rem)] flex-col lg:h-[calc(100dvh-4rem)]">
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-2.5 sm:px-6">
         <Link
           href={`/c/${classId}/t/${topic.id}#practice`}
@@ -505,7 +505,7 @@ export function Workspace({
           )}
           <Button
             variant="steel"
-            className="2xl:hidden"
+            className="3xl:hidden"
             onClick={() => setTutorOpen(true)}
           >
             <Sparkles aria-hidden="true" /> Tutor
@@ -513,8 +513,8 @@ export function Workspace({
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[380px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)_400px]">
-        <div className="min-h-0 space-y-5 overflow-y-auto border-b border-line p-5 lg:max-h-[calc(100dvh-7.5rem)] lg:border-b-0 lg:border-r">
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)] 3xl:grid-cols-[380px_minmax(0,1fr)_380px]">
+        <div className="min-h-0 space-y-5 overflow-y-auto border-b border-line p-5 lg:border-b-0 lg:border-r">
           {taskPanel}
           {results}
         </div>
@@ -544,7 +544,7 @@ export function Workspace({
             />
           )}
         </div>
-        <div className="hidden min-h-0 border-l border-line p-3 2xl:block">
+        <div className="hidden min-h-0 border-l border-line p-3 3xl:block">
           <TutorPanel
             courseId={classId}
             exerciseId={exercise.id}
@@ -552,7 +552,7 @@ export function Workspace({
             getLastResult={lastResult}
             questionsLeft={questionsLeft}
             handleRef={tutor}
-            className="h-[calc(100dvh-8rem)]"
+            className="h-full"
           />
         </div>
       </div>
@@ -562,7 +562,7 @@ export function Workspace({
         onClose={() => setTutorOpen(false)}
         title="Tutor"
         side="right"
-        className="2xl:hidden"
+        className="3xl:hidden"
       >
         <div className="h-[calc(100dvh-4rem)] p-3">
           {tutorOpen && (

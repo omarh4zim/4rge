@@ -28,7 +28,8 @@ export const AUTH_PATHS = [
 ];
 
 const PUBLIC_EXACT = ['/', '/terms', '/privacy'];
-const PUBLIC_PREFIXES: string[] = [];
+// The private demo entrance (/demo/<token>); the page itself checks the token.
+const PUBLIC_PREFIXES: string[] = ['/demo/'];
 
 function matches(path: string, base: string): boolean {
   return path === base || path.startsWith(base + '/');

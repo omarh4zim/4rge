@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Wordmark } from '@/components/brand/Wordmark';
+import { DemoTips } from '@/components/demo/DemoTips';
 import { NavLinks } from './NavLinks';
 import { UserMenu } from './UserMenu';
 
@@ -54,6 +55,7 @@ export function AppShell({
       <main id="main" className="flex flex-1 flex-col">
         {children}
       </main>
+      <DemoTips />
     </div>
   );
 }

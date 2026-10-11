@@ -253,7 +253,10 @@ export function LessonPlayer({
         <div ref={article} className="@container min-w-0 pt-6">
           {header}
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div
+            data-tour="progress"
+            className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2"
+          >
             <p className="text-[14px] font-bold text-muted" aria-live="polite">
               {all ? 'The whole topic' : `Step ${index + 1} of ${total}`}
             </p>

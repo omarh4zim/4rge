@@ -65,3 +65,6 @@ run-frame/.cache
 
 # Local database backups (contain user data), never commit
 /.backups/
+
+# Toolchain downloads from the R0 compile spike (hundreds of MB)
+spikes/r0-compile/.cache/

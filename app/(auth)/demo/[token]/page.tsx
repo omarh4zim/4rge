@@ -21,17 +21,21 @@ export default async function DemoPage({
   return (
     <div className="w-full max-w-[640px]">
       <p className="text-[15px] font-bold text-ember-hot">
-        A student prototype, shared only with you
+        A side project, shared only with you
       </p>
       <h1 className="mt-2 text-[clamp(40px,6vw,60px)] leading-[0.95]">
         {guest ? `Hi ${guest},` : 'Welcome,'}
       </h1>
       <p className="mt-4 text-[17px] leading-relaxed text-muted">
-        I am one of your students. For my senior project I built 4RGE, an idea
-        for helping students who fall behind: a course&apos;s own lectures
-        become short practice steps, code that runs in the browser, and a tutor
-        that gives hints instead of answers. To show what it could look like, I
-        used your course material.
+        It&apos;s Omar. This is 4RGE, a project I&apos;ve been building on my
+        own because I think the idea is worth it. It is like Boot.dev, with one
+        big difference: it is built from a teacher&apos;s own course. Their
+        lectures become short practice steps, code runs right in the browser,
+        and a tutor gives hints instead of answers.
+      </p>
+      <p className="mt-3 text-[17px] leading-relaxed text-muted">
+        It works for any programming course, not only Flutter. To show you what
+        it looks like, I used CSC 311.
       </p>
       <p className="mt-3 text-[17px] leading-relaxed text-muted">
         It is private. No student has seen it, and I will not share it or use

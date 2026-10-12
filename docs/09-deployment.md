@@ -11,7 +11,7 @@
 ## Env vars (never commit; `.env.example` lists them)
 
 Web: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `GEMINI_API_KEY` (server only), `GEMINI_MODEL` (tutor and other student features, default `gemini-3.5-flash-lite`), `GEMINI_FALLBACK_MODEL` (default `gemini-3.1-flash-lite`; empty turns it off), `GEMINI_IMPORT_MODEL` (lecture import, default `gemini-3.8-flash`), `NEXT_PUBLIC_RUN_FRAME_ORIGIN`, `NEXT_PUBLIC_COMPILE_ARTIFACTS_URL` (default the backend's `/artifacts`), optional `COMPILE_SERVICE_URL`/`COMPILE_SERVICE_TOKEN` (only for a self-hosted dart_services), `NEXT_PUBLIC_CONTACT_EMAIL`.
-Private demo (optional, server only): `DEMO_TOKEN` (16+ characters; the demo lives at `/demo/<DEMO_TOKEN>` and does not exist without it), `DEMO_GUEST_NAME` (the greeting), `DEMO_STUDENT_EMAIL`/`DEMO_STUDENT_PASSWORD` and `DEMO_TEACHER_EMAIL`/`DEMO_TEACHER_PASSWORD` (prepared accounts the demo signs into with one click; visitors get guided tips and a switch between the two).
+Private demo (optional, server only): `DEMO_TOKEN` (16+ characters; the demo lives at `/demo/<DEMO_TOKEN>` and does not exist without it), `DEMO_GUEST_NAME` (the greeting), `DEMO_STUDENT_EMAIL` and `DEMO_TEACHER_EMAIL` (prepared accounts the demo signs into with one click; no passwords are stored: the server opens the session with the service role; visitors get guided tips and a switch between the two).
 Run frame project (build time): `RUN_FRAME_PARENT_ORIGINS` (comma list of app origins), optional `NEXT_PUBLIC_COMPILE_ARTIFACTS_URL`.
 Tests: `AI_FAKE=1` (set by `playwright.config.ts`), `DARTPAD_LIVE=1` for the live compiler unit test.
 

@@ -4,9 +4,9 @@ import { timingSafeEqual } from 'node:crypto';
 /**
  * The private demo: one secret link (/demo/<DEMO_TOKEN>) that signs a
  * visitor into a prepared student or teacher account with one click, for
- * showing the app to a teacher before they have an account. Everything,
- * including the greeting name, comes from server-only env vars; with no
- * DEMO_TOKEN set the demo does not exist.
+ * showing the app to a teacher before they have an account. No passwords
+ * are kept anywhere: the server opens a session for the account itself
+ * (app/actions/demo.ts). With no DEMO_TOKEN set the demo does not exist.
  */
 export type DemoRole = 'student' | 'teacher';
 
@@ -17,14 +17,8 @@ export function demoConfig() {
     token,
     guest: process.env.DEMO_GUEST_NAME ?? '',
     accounts: {
-      student: {
-        email: process.env.DEMO_STUDENT_EMAIL ?? '',
-        password: process.env.DEMO_STUDENT_PASSWORD ?? '',
-      },
-      teacher: {
-        email: process.env.DEMO_TEACHER_EMAIL ?? '',
-        password: process.env.DEMO_TEACHER_PASSWORD ?? '',
-      },
+      student: process.env.DEMO_STUDENT_EMAIL ?? '',
+      teacher: process.env.DEMO_TEACHER_EMAIL ?? '',
     },
   };
 }

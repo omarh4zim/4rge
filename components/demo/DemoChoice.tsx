@@ -17,15 +17,15 @@ const SIDES: {
   {
     role: 'student',
     title: 'The student view',
-    body: 'Study a topic step by step, answer quick questions, predict and run the examples, practise, and ask the tutor.',
-    action: 'Open the student view',
+    body: 'How a student would study a topic: short steps, a quick question after each part, examples to run, practice, and a tutor.',
+    action: 'Look at the student side',
     Icon: GraduationCap,
   },
   {
     role: 'teacher',
     title: 'The teacher view',
-    body: 'Your lectures as topics, every exercise checked by running it, and a class view of who is behind and what they ask.',
-    action: 'Open the teacher view',
+    body: 'What a teacher would see: the lectures as topics, exercises checked by running them, and who is falling behind.',
+    action: 'Look at the teacher side',
     Icon: Presentation,
   },
 ];

@@ -20,24 +20,29 @@ export default async function DemoPage({
   const guest = demoConfig()!.guest;
   return (
     <div className="w-full max-w-[640px]">
-      <p className="text-[15px] font-bold text-ember-hot">A private preview</p>
+      <p className="text-[15px] font-bold text-ember-hot">
+        A student prototype, shared only with you
+      </p>
       <h1 className="mt-2 text-[clamp(40px,6vw,60px)] leading-[0.95]">
         {guest ? `Hi ${guest},` : 'Welcome,'}
       </h1>
       <p className="mt-4 text-[17px] leading-relaxed text-muted">
-        4RGE turns your own CSC 311 lectures into a practice space and a tutor
-        for every student in the class: short steps from your slides, exam-style
-        questions, code that runs in the browser, and an AI tutor that only uses
-        your material and never gives away the answer.
+        I am one of your students. For my senior project I built 4RGE, an idea
+        for helping students who fall behind: a course&apos;s own lectures
+        become short practice steps, code that runs in the browser, and a tutor
+        that gives hints instead of answers. To show what it could look like, I
+        used your course material.
       </p>
       <p className="mt-3 text-[17px] leading-relaxed text-muted">
-        Pick a side to try it. No sign-up needed.
+        It is private. No student has seen it, and I will not share it or use
+        your material without your permission. What I would value most is your
+        honest opinion.
       </p>
       <DemoChoice token={token} />
       <p className="mt-6 text-[14px] text-faint">
-        Small tips point things out as you go, and you can turn them off. A
-        button at the bottom left switches between the two sides at any time.
-        Nothing here is shared with students.
+        Short tips explain each screen, and you can turn them off. A button at
+        the bottom left switches between the two sides. Any feedback helps,
+        including &quot;this would not work&quot;.
       </p>
     </div>
   );

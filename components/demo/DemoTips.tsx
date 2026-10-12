@@ -30,16 +30,16 @@ const TOURS: Tour[] = [
     tips: [
       {
         title: 'The whole course, as a map',
-        body: 'Every lecture you taught, split into topics. Students pick any topic in any order; nothing is locked and nothing is graded.',
+        body: 'Each lecture of the course, split into topics. A student could pick any topic in any order; nothing is locked and nothing is graded.',
         target: { sel: 'section[aria-labelledby="topics-title"]' },
       },
       {
         title: 'Where each student stands',
-        body: 'The small diamond on each topic shows New, Learning or Got it. It moves when the student practises, so they can see what to revise before the exam.',
+        body: 'The small diamond on each topic shows New, Learning or Got it. It moves as the student practises, so they would see what to revise before the exam.',
       },
       {
         title: 'Try a topic',
-        body: 'Continue opens the next topic to work on. Open one to see a lesson the way a student does.',
+        body: 'Continue opens the next topic to work on. Open one to see a lesson the way a student would.',
         target: { sel: 'a', text: 'Continue' },
       },
     ],
@@ -50,16 +50,16 @@ const TOURS: Tour[] = [
     tips: [
       {
         title: 'One idea per step',
-        body: 'Your lecture, written from your slides as short steps. "Step 3 of 12", Back and Next: no long page to scroll through.',
+        body: 'A lecture, rewritten from the slides as short steps. "Step 3 of 12", Back and Next: no long page to scroll through.',
         target: { sel: '[data-tour="progress"]' },
       },
       {
         title: 'A question right after each part',
-        body: 'Students answer an exam-style question from memory, then read why. The slide buttons open your original slide.',
+        body: 'The student answers an exam-style question from memory, then reads why. The slide buttons open the original slide.',
       },
       {
-        title: 'A tutor that only uses your material',
-        body: 'It knows the step the student is on, explains it more simply or quizzes them, and never writes an exercise solution. You set how many questions each student gets a day.',
+        title: 'A tutor that stays on the course',
+        body: 'It knows the step the student is on, explains it more simply or quizzes them, and never writes an exercise solution. It uses only the course material, with a daily question limit per student.',
         target: { sel: 'aside[aria-label="Tutor"]' },
       },
       {
@@ -75,12 +75,12 @@ const TOURS: Tour[] = [
     tips: [
       {
         title: 'Practice with real code',
-        body: 'Students write Dart or Flutter here. Check compiles and runs it in the browser against hidden tests; nothing is judged by matching text.',
+        body: 'A student writes Dart or Flutter here. Check compiles and runs it in the browser against hidden tests; nothing is judged by matching text.',
         target: { sel: 'button', text: 'Check' },
       },
       {
         title: 'A live phone',
-        body: 'Flutter apps run on a phone beside the code, so students see the screen they built.',
+        body: 'Flutter apps run on a phone beside the code, so the student sees the screen they built.',
         target: { sel: 'section[aria-label="Phone preview"]' },
       },
       {
@@ -95,19 +95,23 @@ const TOURS: Tour[] = [
     match: /^\/teach\/[^/]+$/,
     tips: [
       {
-        title: 'Your class this week',
-        body: 'Who practised, who is falling behind, the hardest topics, and the questions students asked the tutor, so you know what to repeat in class.',
+        title: 'The class this week',
+        body: 'Who practised, who is falling behind, the hardest topics, and the questions students asked the tutor, so a teacher would know what to go over again.',
         target: { sel: '[aria-label="This week"]' },
       },
       {
-        title: 'Your lectures',
-        body: 'Each lecture is a draft until you publish it. You can read and edit every step; every exercise was checked by running its solution.',
+        title: 'The lectures',
+        body: 'Each lecture stays a draft until the teacher publishes it, and every step can be read and edited. Every exercise here was checked by running its solution.',
         target: { sel: 'nav a', text: 'Lectures' },
       },
       {
         title: 'Students join with a code',
-        body: 'Classes are private. Students join only with your class code, and the Students tab shows every student on every topic.',
+        body: 'A class is private: students could join only with the teacher’s code. The Students tab shows each student on each topic.',
         target: { sel: 'nav a', text: 'Students' },
+      },
+      {
+        title: 'What do you think?',
+        body: 'This is only a prototype. What seems useful, what is wrong, and what is missing for a course like this matters more to me than anything else here.',
       },
     ],
   },
@@ -116,8 +120,8 @@ const TOURS: Tour[] = [
     match: /^\/teach\/[^/]+\/lectures$/,
     tips: [
       {
-        title: 'From your slides to topics',
-        body: 'A lecture PDF, plus any class code, becomes topics with examples and exercises. You review and publish; drafts stay invisible to students.',
+        title: 'From slides to topics',
+        body: 'A lecture PDF, plus any class code, becomes topics with examples and exercises. The teacher reviews and publishes; drafts stay invisible to students.',
       },
     ],
   },

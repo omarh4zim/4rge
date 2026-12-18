@@ -1,7 +1,7 @@
 /**
  * Prompt builders (docs/00-vision.md §3–6). Everything we pass in (slides,
  * class code, student code and questions) is wrapped in tags and declared to
- * be data, so text inside it can't change the rules (CLAUDE.md #9).
+ * be data, so text inside it can't change the rules (docs/RULES.md #9).
  */
 
 export type ClassContext = {

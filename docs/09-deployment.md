@@ -25,7 +25,7 @@ Tests: `AI_FAKE=1` (set by `playwright.config.ts`), `DARTPAD_LIVE=1` for the liv
 
 ## Deploying the database
 
-`supabase db push --linked --dry-run` first, then the human says "push". Migrations since v2: `20261008225311_v3_tutor`, `20261009000358_v3_class_cards`, `20261009004446_v3_select_own_new_rows`, `20261009181208_v3_concept_topics_done` (applied to dev 2026-10-09). The v3 migration **drops** the v2 tables (quests, items, XP, snippets, live class, notifications); back up the dev data first if it matters. **Done for the dev project on 2026-10-09** (backup of its data and schema in the git-ignored `.backups/`; all five pending migrations applied, verified: v3 tables with RLS, no policies on `exercise_secrets`, users kept).
+`supabase db push --linked --dry-run` first, then a real push after review. Migrations since v2: `20261008225311_v3_tutor`, `20261009000358_v3_class_cards`, `20261009004446_v3_select_own_new_rows`, `20261009181208_v3_concept_topics_done` (applied to dev 2026-10-09). The v3 migration **drops** the v2 tables (quests, items, XP, snippets, live class, notifications); back up the dev data first if it matters. **Done for the dev project on 2026-10-09** (backup of its data and schema in the git-ignored `.backups/`; all five pending migrations applied, verified: v3 tables with RLS, no policies on `exercise_secrets`, users kept).
 
 ## 👤 One-time setup only a human can do
 

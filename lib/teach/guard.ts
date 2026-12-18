@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { requireOnboardedUser } from '@/lib/auth/require-user';
 
 /**
- * Every /teach/[classId] page re-checks ownership (CLAUDE.md #6). Being
+ * Every /teach/[classId] page re-checks ownership (docs/RULES.md #6). Being
  * enrolled in someone else's class (RLS lets you read its row) isn't enough.
  */
 export async function requireClassOwner(classId: string) {

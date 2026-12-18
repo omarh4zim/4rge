@@ -1,8 +1,0 @@
-PASS  COUNTER  (analyze errors: 0, other issues: 0, compile: 200)
-PASS  TODO  (analyze errors: 0, other issues: 0, compile: 200)
-PASS  NAVIGATION  (analyze errors: 0, other issues: 0, compile: 200)
-PASS  FORM  (analyze errors: 0, other issues: 0, compile: 200)
-PASS  GRID  (analyze errors: 0, other issues: 0, compile: 200)
-PASS  DART_CONSOLE  (analyze errors: 0, other issues: 0, compile: 200)
-
-all 6 templates compile

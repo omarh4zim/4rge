@@ -44,7 +44,7 @@ There's no domain yet, so the dev project sends codes through **Gmail SMTP with 
 
 ## Consequences
 
-- 👤 **Needs the human in R2:** a domain whose DNS they control, a Resend account, and SMTP credentials pasted into Supabase → Auth → SMTP. Plus the templates Claude Code writes, pasted into Supabase → Auth → Email Templates. Until then the app works locally (mail catcher) and for project-team addresses only.
+- 👤 **Needs manual setup in R2:** a domain whose DNS they control, a Resend account, and SMTP credentials pasted into Supabase → Auth → SMTP. Plus the email templates, pasted into Supabase → Auth → Email Templates. Until then the app works locally (mail catcher) and for project-team addresses only.
 - Templates live in the repo (`supabase/templates/*.html`, referenced from `supabase/config.toml` for local) so they're reviewed like code. The hosted project needs them pasted manually. The dev and prod projects must be kept in sync by hand, and that's on the 09 launch checklist.
 - The link-based `emailRedirectTo` flow and the `/api/auth/callback` duplicate route are removed in R2. `/auth/callback` stays for OAuth only.
 - Deliverability now depends on DNS records. If SPF/DKIM break, sign-ups silently stop. R9.3 adds an uptime/synthetic check for "sign-up email arrives".

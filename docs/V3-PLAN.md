@@ -1,7 +1,7 @@
 # 4RGE v3 — Build Plan
 
 Spec: `00-vision.md`. Branch: `v3` (the old R0–R4 work is preserved on `rebuild`).
-The human asked for the whole rebuild to run end to end (2026-10-09), so phases run back to back; each still ends with evidence in `docs/verification/V<n>/`.
+The whole rebuild runs end to end (decided 2026-10-09), so phases run back to back; each still ends with evidence in `docs/verification/V<n>/`.
 
 ## Routes
 
@@ -28,7 +28,7 @@ The human asked for the whole rebuild to run end to end (2026-10-09), so phases 
 
 ### V0 — Cleanup
 
-Delete everything §8 of the spec lists (catalog, sandbox/snippets, public profiles, leaderboard, dashboard, items workspace, gamification, notifications, about/changelog, GitHub OAuth, self-learner, compile service, content pipeline, spikes, root backups). Archive v2 docs. Rewrite `CLAUDE.md`.
+Delete everything §8 of the spec lists (catalog, sandbox/snippets, public profiles, leaderboard, dashboard, items workspace, gamification, notifications, about/changelog, GitHub OAuth, self-learner, compile service, content pipeline, spikes, root backups). Archive v2 docs. Rewrite the project rules.
 **Done when:** `pnpm lint`, `tsc --noEmit`, `pnpm test` pass; no route or import references removed features.
 
 ### V1 — Design system "Forge" + landing + auth
@@ -63,9 +63,9 @@ Classes, lecture upload + import progress, review editor with publish, students 
 
 ### V7 — Verify
 
-Full lint/tsc/unit/pgTAP/e2e, screenshots, security review, verifier verdict, `docs/verification/V7/REPORT.md`.
+Full lint/tsc/unit/pgTAP/e2e, screenshots, security review, screenshots in `docs/verification/V7/`.
 
 ### V8 — Course content as lecture packs
 
-The human asked (2026-10-09) for the lectures to be written outside the app and the API key used only for tutoring. Lecture packs (`lib/teach/pack.ts`, `scripts/build-packs.mjs`, "Import a lecture pack" on the Lectures page) carry finished topics through the same save path as AI drafts. The CSC 311 packs live in the git-ignored `assets/pack` (teacher's material).
+Decided 2026-10-09: the lectures are written outside the app and the API key used only for tutoring. Lecture packs (`lib/teach/pack.ts`, `scripts/build-packs.mjs`, "Import a lecture pack" on the Lectures page) carry finished topics through the same save path as AI drafts. The CSC 311 packs live in the git-ignored `assets/pack` (teacher's material).
 **Done when:** the demo pack e2e passes (import → every exercise verified in the browser → student sees it); every real pack validates, its console code passes on the Dart VM (`DART_VM=1`), its Flutter code analyzes clean, and `PACKS=assets/pack` verifies every exercise in the browser.

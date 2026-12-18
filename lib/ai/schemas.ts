@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * Shapes the AI must return. Every response is validated with these before
- * anything is stored; AI output is data, never instructions (CLAUDE.md #9).
+ * anything is stored; AI output is data, never instructions (docs/RULES.md #9).
  */
 
 const slides = z.array(z.number().int().min(1)).max(40);

@@ -1,8 +1,8 @@
 # 4RGE — Product Spec v3 (LOCKED)
 
 > Source of truth. If the code disagrees with this file, the code is wrong.
-> Anything not listed here is out of scope. Changing this file needs the human's OK.
-> Supersedes the v2 spec in `archive/v2/00-vision.md` (decided 2026-10-09).
+> Anything not listed here is out of scope. Changing this file needs the product owner's OK.
+> Supersedes the v2 spec (decided 2026-10-09).
 
 ## 1. What 4RGE is
 

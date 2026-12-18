@@ -1,4 +1,4 @@
--- R1 verifier findings (docs/verification/R1/REPORT.md). The earlier v2
+-- R1 review findings. The earlier v2
 -- migrations are applied on dev, so fixes go here instead of editing them.
 
 -- 1. A removed student could self-update removed → left, then rejoin by code.

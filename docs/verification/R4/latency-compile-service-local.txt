@@ -1,4 +1,0 @@
-http://localhost:8085, 10 runs each
-full compile           median   815 ms   p95   944 ms   (R0 median 726 ms)
-hot-reload compile     median   780 ms   p95   898 ms   (R0 median 655 ms)
-analyze                median    85 ms   p95   119 ms   (R0 median 46 ms)

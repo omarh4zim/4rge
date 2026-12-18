@@ -1,6 +1,6 @@
 # 4RGE — Docs
 
-Start with `../CLAUDE.md` (standing rules), then `00-vision.md` (the locked product) and `V3-PLAN.md` (phases and routes).
+Start with [RULES.md](RULES.md) (standing rules), then `00-vision.md` (the locked product) and `V3-PLAN.md` (phases and routes).
 
 | File                                                   | Purpose                                                       |
 | ------------------------------------------------------ | ------------------------------------------------------------- |
@@ -14,7 +14,4 @@ Start with `../CLAUDE.md` (standing rules), then `00-vision.md` (the locked prod
 | [09-deployment.md](09-deployment.md)                   | $0 hosting, env vars, human setup                             |
 | [11-auth-and-onboarding.md](11-auth-and-onboarding.md) | Login, signup, verify, onboarding, gates                      |
 | `decisions/`                                           | ADRs                                                          |
-| `verification/V<n>/`                                   | Screenshots + REPORT.md per phase                             |
-| `archive/`                                             | Superseded plans (v1, v2). Don't follow.                      |
-
-Claude Code extras live in `../.claude/`: skills (`verify-phase`, `supabase-migration`, `ui-component`, `code-runner-change`, `write-exercise`) and agents (`verifier`, `security-reviewer`).
+| `verification/V<n>/`                                   | Screenshots per phase                                         |

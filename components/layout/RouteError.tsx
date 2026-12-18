@@ -6,7 +6,7 @@ import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/states';
 
-/** Shared error state for route segments (CLAUDE.md: every screen has one). */
+/** Shared error state for route segments (docs/RULES.md: every screen has one). */
 export function RouteError({
   error,
   reset,

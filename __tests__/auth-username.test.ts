@@ -25,7 +25,7 @@ describe('usernameProblem', () => {
 describe('usernameFromSource', () => {
   it('cleans OAuth handles and email local parts', () => {
     expect(usernameFromSource('Jane.Doe-99')).toBe('jane_doe_99');
-    expect(usernameFromSource('your-address@gmail.com')).toBe('your_address');
+    expect(usernameFromSource('student42@example.com')).toBe('student42');
     expect(usernameFromSource('José')).toBe('jose');
     expect(usernameFromSource('42_answer')).toBe('answer');
   });
